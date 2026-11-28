@@ -110,24 +110,24 @@ export default function ChangePasswordView() {
       </div>
 
       <div className="row justify-content-center">
-        <div className="col-lg-6">
-          <div className="card border shadow-sm rounded-4 p-4 bg-white">
+        <div className="col-lg-8" style={{ maxWidth: "680px" }}>
+          <div className="card border shadow-sm rounded-4 px-4 py-3 bg-white">
             {isFirstLogin && (
-              <div className="alert alert-info py-2.5 px-3 small rounded-3 mb-3 d-flex align-items-center">
+              <div className="alert alert-info py-2 px-3 small rounded-3 mb-2.5 d-flex align-items-center">
                 <i className="bi bi-shield-check me-2 fs-5 flex-shrink-0 text-primary"></i>
-                <div>
+                <div style={{ fontSize: "0.825rem" }}>
                   <strong>First-time account activation:</strong> Please choose a new, secure password to replace your temporary registration credentials.
                 </div>
               </div>
             )}
 
             {error && (
-              <div className="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+              <div className="alert alert-danger alert-dismissible fade show shadow-sm py-2 px-3 mb-2.5 small" role="alert">
                 <i className="bi bi-exclamation-triangle-fill me-2"></i>
                 {error}
                 <button
                   type="button"
-                  className="btn-close"
+                  className="btn-close py-2"
                   onClick={() => setError(null)}
                   aria-label="Close"
                 ></button>
@@ -135,7 +135,7 @@ export default function ChangePasswordView() {
             )}
 
             {success && (
-              <div className="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+              <div className="alert alert-success alert-dismissible fade show shadow-sm py-2 px-3 mb-2.5 small" role="alert">
                 <i className="bi bi-check-circle-fill me-2"></i>
                 {success}
               </div>
@@ -144,16 +144,16 @@ export default function ChangePasswordView() {
             <form onSubmit={handleSubmit} noValidate>
               {/* Current Password (only if NOT first login) */}
               {!isFirstLogin && (
-                <div className="mb-3">
-                  <label className="form-label text-dark fw-semibold small">Current Password</label>
+                <div className="mb-2.5">
+                  <label className="form-label text-dark fw-semibold small mb-1">Current Password</label>
                   <div className="position-relative">
                     <div className="input-group">
-                      <span className="input-group-text bg-light border-end-0 text-muted">
+                      <span className="input-group-text bg-light border-end-0 text-muted py-1.5">
                         <i className="bi bi-lock"></i>
                       </span>
                       <input
                         type={showCurrent ? "text" : "password"}
-                        className="form-control border-start-0 pe-5"
+                        className="form-control border-start-0 pe-5 py-1.5"
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder="Enter your current password"
@@ -174,16 +174,16 @@ export default function ChangePasswordView() {
               )}
 
               {/* New Password */}
-              <div className="mb-3">
-                <label className="form-label text-dark fw-semibold small">New Password</label>
+              <div className="mb-2.5">
+                <label className="form-label text-dark fw-semibold small mb-1">New Password</label>
                 <div className="position-relative">
                   <div className="input-group">
-                    <span className="input-group-text bg-light border-end-0 text-muted">
+                    <span className="input-group-text bg-light border-end-0 text-muted py-1.5">
                       <i className="bi bi-key"></i>
                     </span>
                     <input
                       type={showNew ? "text" : "password"}
-                      className="form-control border-start-0 pe-5"
+                      className="form-control border-start-0 pe-5 py-1.5"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Enter your new password"
@@ -202,38 +202,82 @@ export default function ChangePasswordView() {
                 </div>
               </div>
 
-              {/* Password Requirements Checklist */}
-              <div className="card p-3 mb-3 bg-light border">
-                <div className="small fw-semibold text-secondary mb-2">Password Policy Requirements:</div>
-                <div className={`small mb-1 d-flex align-items-center gap-2 ${hasLength ? "text-success fw-medium" : "text-muted"}`}>
-                  <i className={`bi ${hasLength ? "bi-check-circle-fill text-success" : "bi-circle"}`}></i>
-                  <span>Minimum 8 characters in length</span>
+              {/* Password Security & Requirements Grid */}
+              <div className="p-3 mb-3 rounded-3 border bg-light bg-opacity-50">
+                <div className="d-flex align-items-center mb-2.5">
+                  <span className="small fw-bold text-dark d-flex align-items-center gap-1.5">
+                    <i className="bi bi-shield-check text-primary"></i> Password Security Requirements:
+                  </span>
                 </div>
-                <div className={`small mb-1 d-flex align-items-center gap-2 ${hasUpper ? "text-success fw-medium" : "text-muted"}`}>
-                  <i className={`bi ${hasUpper ? "bi-check-circle-fill text-success" : "bi-circle"}`}></i>
-                  <span>At least one uppercase letter (A-Z) (recommended)</span>
-                </div>
-                <div className={`small mb-1 d-flex align-items-center gap-2 ${hasLower ? "text-success fw-medium" : "text-muted"}`}>
-                  <i className={`bi ${hasLower ? "bi-check-circle-fill text-success" : "bi-circle"}`}></i>
-                  <span>At least one lowercase letter (a-z) (recommended)</span>
-                </div>
-                <div className={`small d-flex align-items-center gap-2 ${hasNumber ? "text-success fw-medium" : "text-muted"}`}>
-                  <i className={`bi ${hasNumber ? "bi-check-circle-fill text-success" : "bi-circle"}`}></i>
-                  <span>At least one numeric digit (0-9) (recommended)</span>
+
+                {/* 2-Column Responsive Badges */}
+                <div className="row g-2">
+                  <div className="col-sm-6">
+                    <div
+                      className={`p-2 rounded-2 border d-flex align-items-center gap-2 small transition-all ${
+                        hasLength
+                          ? "bg-success-subtle text-success border-success-subtle fw-medium"
+                          : "bg-white text-muted border-light-subtle"
+                      }`}
+                      style={{ fontSize: "0.78rem" }}
+                    >
+                      <i className={`bi ${hasLength ? "bi-check-circle-fill text-success" : "bi-circle text-muted"}`}></i>
+                      <span>At least 8 characters</span>
+                    </div>
+                  </div>
+                  <div className="col-sm-6">
+                    <div
+                      className={`p-2 rounded-2 border d-flex align-items-center gap-2 small transition-all ${
+                        hasNumber
+                          ? "bg-success-subtle text-success border-success-subtle fw-medium"
+                          : "bg-white text-muted border-light-subtle"
+                      }`}
+                      style={{ fontSize: "0.78rem" }}
+                    >
+                      <i className={`bi ${hasNumber ? "bi-check-circle-fill text-success" : "bi-circle text-muted"}`}></i>
+                      <span>At least 1 number (0-9)</span>
+                    </div>
+                  </div>
+                  <div className="col-sm-6">
+                    <div
+                      className={`p-2 rounded-2 border d-flex align-items-center gap-2 small transition-all ${
+                        hasUpper
+                          ? "bg-success-subtle text-success border-success-subtle fw-medium"
+                          : "bg-white text-muted border-light-subtle"
+                      }`}
+                      style={{ fontSize: "0.78rem" }}
+                    >
+                      <i className={`bi ${hasUpper ? "bi-check-circle-fill text-success" : "bi-circle text-muted"}`}></i>
+                      <span>Uppercase letter (A-Z)</span>
+                    </div>
+                  </div>
+                  <div className="col-sm-6">
+                    <div
+                      className={`p-2 rounded-2 border d-flex align-items-center gap-2 small transition-all ${
+                        hasLower
+                          ? "bg-success-subtle text-success border-success-subtle fw-medium"
+                          : "bg-white text-muted border-light-subtle"
+                      }`}
+                      style={{ fontSize: "0.78rem" }}
+                    >
+                      <i className={`bi ${hasLower ? "bi-check-circle-fill text-success" : "bi-circle text-muted"}`}></i>
+                      <span>Lowercase letter (a-z)</span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
               {/* Confirm New Password */}
-              <div className="mb-4">
-                <label className="form-label text-dark fw-semibold small">Confirm New Password</label>
+              <div className="mb-3">
+                <label className="form-label text-dark fw-semibold small mb-1">Confirm New Password</label>
                 <div className="position-relative">
                   <div className="input-group">
-                    <span className="input-group-text bg-light border-end-0 text-muted">
+                    <span className="input-group-text bg-light border-end-0 text-muted py-1.5">
                       <i className="bi bi-check2-circle"></i>
                     </span>
                     <input
                       type={showConfirm ? "text" : "password"}
-                      className="form-control border-start-0 pe-5"
+                      className="form-control border-start-0 pe-5 py-1.5"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Confirm your new password"
@@ -257,6 +301,7 @@ export default function ChangePasswordView() {
                 type="submit"
                 disabled={loading}
                 className="btn btn-primary-datadrix w-100 py-2 fw-semibold"
+                style={{ height: "42px" }}
               >
                 {loading
                   ? "Activating Account..."

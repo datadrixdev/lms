@@ -13,7 +13,10 @@ export default async function DashboardPage() {
     redirect("/onboarding");
   }
 
-  const { account, student } = session;
+  const { account, student, deviceLocked } = session;
+  if (deviceLocked) {
+    redirect("/my-devices");
+  }
   if (account.role === "admin") {
     redirect("/admin/dashboard");
   }

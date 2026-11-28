@@ -53,77 +53,17 @@ function LoginForm() {
   }
 
   return (
-    <div className="auth-wrapper single-frame-body" style={{ minHeight: "calc(100vh - 60px)" }}>
+    <div className="auth-wrapper single-frame-body" style={{ minHeight: "100vh" }}>
       <div className="container" style={{ maxWidth: "1080px" }}>
         <div className="row align-items-center justify-content-between g-3 g-lg-4 my-auto">
-          {/* Left Column: Data Science & LMS Showcase */}
-          <div className="col-lg-6 d-none d-lg-block text-white">
-            <div
-              className="d-inline-flex align-items-center gap-2 px-2 py-1 rounded-pill mb-2"
-              style={{
-                background: "rgba(37, 99, 235, 0.25)",
-                border: "1px solid rgba(96, 165, 250, 0.4)",
-                color: "#93c5fd",
-                fontSize: "0.725rem",
-                fontWeight: 700,
-                letterSpacing: "0.05em",
-                textTransform: "uppercase",
-              }}
-            >
-              <i className="bi bi-cpu-fill text-info"></i> Datadrix Institute of Data &amp; AI
-            </div>
-
-            <h1
-              className="h2 fw-bold mb-2 text-white"
-              style={{ lineHeight: 1.25, letterSpacing: "-0.02em" }}
-            >
-              Enterprise LMS &amp; Advanced Data Technologies
-            </h1>
-
-            <p className="mb-3" style={{ color: "#cbd5e1", fontSize: "0.875rem", lineHeight: 1.5 }}>
-              Welcome to your official academic portal. Access industry-vetted data science curriculums, interactive Python &amp; machine learning lab environments, and project evaluation benchmarks.
-            </p>
-
-            <div className="auth-hero-feature">
-              <div className="auth-feature-icon">
-                <i className="bi bi-diagram-3-fill"></i>
-              </div>
-              <div>
-                <div className="fw-bold text-white" style={{ fontSize: "0.825rem" }}>
-                  Data Science, AI &amp; MLOps
-                </div>
-                <div style={{ fontSize: "0.725rem", color: "#94a3b8" }}>
-                  Hands-on training in Python, Pandas, Scikit-Learn, PyTorch, and Docker.
-                </div>
-              </div>
-            </div>
-
-            <div className="auth-hero-feature">
-              <div className="auth-feature-icon">
-                <i className="bi bi-terminal-fill"></i>
-              </div>
-              <div>
-                <div className="fw-bold text-white" style={{ fontSize: "0.825rem" }}>
-                  Practical Lab Environments
-                </div>
-                <div style={{ fontSize: "0.725rem", color: "#94a3b8" }}>
-                  Real-world datasets, starter code repositories, and sequential lecture modules.
-                </div>
-              </div>
-            </div>
-
-            <div className="auth-hero-feature">
-              <div className="auth-feature-icon">
-                <i className="bi bi-patch-check-fill"></i>
-              </div>
-              <div>
-                <div className="fw-bold text-white" style={{ fontSize: "0.825rem" }}>
-                  Accredited Technical Certification
-                </div>
-                <div style={{ fontSize: "0.725rem", color: "#94a3b8" }}>
-                  Official credential validation with verifiable graduate portfolios.
-                </div>
-              </div>
+          {/* Left Column: Datadrix Hero Brand Showcase */}
+          <div className="col-lg-6 d-none d-lg-flex align-items-center justify-content-center pe-lg-4">
+            <div className="datadrix-hero-glow-card">
+              <img
+                src="/images/datadrix-hero.png"
+                alt="Datadrix"
+                className="datadrix-hero-img img-fluid"
+              />
             </div>
           </div>
 
@@ -157,7 +97,7 @@ function LoginForm() {
 
               <form onSubmit={handleSubmit} noValidate>
                 <div className="mb-3">
-                  <label className="form-label">Registered Email or Mobile Number</label>
+                  <label className="form-label">Registered Email</label>
                   <div className="input-group">
                     <span className="input-group-text bg-light border-end-0 text-muted">
                       <i className="bi bi-person-badge"></i>
@@ -165,7 +105,7 @@ function LoginForm() {
                     <input
                       type="text"
                       className="form-control border-start-0"
-                      placeholder="student@example.com or 10-digit mobile"
+                      placeholder="student@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required

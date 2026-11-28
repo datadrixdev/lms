@@ -375,6 +375,8 @@ export default function CompetitionsView({
   userName = "Student",
   userId = "guest",
 }: CompetitionsViewProps) {
+  const PAGE_SIZE = 5;
+  const [currentPage, setCurrentPage] = useState<number>(1);
   // Ensure we always have at least a default case study if DB is empty
   const studiesList: CaseStudyRecord[] =
     caseStudies.length > 0
@@ -497,8 +499,9 @@ export default function CompetitionsView({
         if (data.success && Array.isArray(data.submissions)) {
           data.submissions.forEach((sub: any) => {
             if (!loadedSubs[sub.case_study_id]) {
+              const isPassed = Boolean(sub.passed_benchmark);
               loadedSubs[sub.case_study_id] = {
-                submitted: true,
+                submitted: isPassed,
                 model: sub.model_name,
                 accuracy: sub.formatted_score,
                 attempts: 1,
@@ -513,7 +516,7 @@ export default function CompetitionsView({
                 ],
                 problemType: sub.problem_type,
                 targetMetric: sub.target_metric,
-                passedBenchmark: Boolean(sub.passed_benchmark),
+                passedBenchmark: isPassed,
               };
             }
           });
@@ -654,8 +657,9 @@ export default function CompetitionsView({
       };
       historyList.unshift(newEntry);
 
+      const isPassed = Boolean(resultData.passedBenchmark);
       const submissionData: StoredSubmission = {
-        submitted: true,
+        submitted: isPassed,
         model: selectedFile.name,
         accuracy: formattedAcc,
         attempts: prevAttempts + 1,
@@ -664,7 +668,7 @@ export default function CompetitionsView({
         problemType: resultData.problemType,
         targetMetric: targetMetricName,
         metrics: resultData.metrics,
-        passedBenchmark: resultData.passedBenchmark,
+        passedBenchmark: isPassed,
       };
 
       localStorage.setItem(getSubmissionKey(modalTargetId), JSON.stringify(submissionData));
@@ -679,12 +683,12 @@ export default function CompetitionsView({
   }
 
   const totalCount = studiesList.length;
-  const completedCount = studiesList.filter((cs) => Boolean(submissions[cs.id]?.submitted)).length;
+  const completedCount = studiesList.filter((cs) => Boolean(submissions[cs.id]?.passedBenchmark)).length;
   const todoCount = totalCount - completedCount;
 
   // Filter studies based on status filter and search query
   const filteredStudies = studiesList.filter((cs) => {
-    const isCompleted = Boolean(submissions[cs.id]?.submitted);
+    const isCompleted = Boolean(submissions[cs.id]?.passedBenchmark);
     if (statusFilter === "completed" && !isCompleted) return false;
     if (statusFilter === "todo" && isCompleted) return false;
 
@@ -696,6 +700,13 @@ export default function CompetitionsView({
     const category = (cs.category || "").toLowerCase();
     return title.includes(q) || desc.includes(q) || course.includes(q) || category.includes(q);
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, searchQuery]);
+
+  const totalPages = Math.ceil(filteredStudies.length / PAGE_SIZE) || 1;
+  const paginatedStudies = filteredStudies.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function resolveImageUrl(url: string | null) {
     if (!url) return "/images/ecommerce-churn-banner.jpg";
@@ -1262,9 +1273,10 @@ export default function CompetitionsView({
       )}
 
       {/* Case Study Cards */}
-      {filteredStudies.map((cs) => {
+      <div id="caseStudiesWrapper"></div>
+      {paginatedStudies.map((cs) => {
         const sub = submissions[cs.id];
-        const isSubmitted = Boolean(sub?.submitted);
+        const isSubmitted = Boolean(sub?.passedBenchmark);
         const isRetakeOpen = Boolean(retakeStates[cs.id]);
         const currentTab = getActiveTab(cs.id);
         const isInteractiveHidden = isSubmitted && !isRetakeOpen && currentTab !== "leaderboard";
@@ -1933,6 +1945,64 @@ export default function CompetitionsView({
         );
       })}
 
+      {/* Case Study Pagination Controls */}
+      {totalPages > 1 && (
+        <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 py-3 px-4 bg-white border rounded-4 shadow-sm mb-5">
+          <div className="text-muted small">
+            Showing <span className="fw-semibold text-dark">{(currentPage - 1) * PAGE_SIZE + 1}</span> to{" "}
+            <span className="fw-semibold text-dark">
+              {Math.min(currentPage * PAGE_SIZE, filteredStudies.length)}
+            </span>{" "}
+            of <span className="fw-semibold text-dark">{filteredStudies.length}</span> case studies
+          </div>
+          <div className="d-flex align-items-center gap-1.5">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary px-2.5 py-1 d-flex align-items-center gap-1"
+              disabled={currentPage === 1}
+              onClick={() => {
+                setCurrentPage((prev) => Math.max(1, prev - 1));
+                document.getElementById("caseStudiesWrapper")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <i className="bi bi-chevron-left"></i>
+              <span className="d-none d-sm-inline">Previous</span>
+            </button>
+
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+              <button
+                key={pageNum}
+                type="button"
+                className={`btn btn-sm px-3 py-1 fw-semibold ${
+                  currentPage === pageNum
+                    ? "btn-primary-datadrix text-white shadow-xs"
+                    : "btn-outline-light text-dark border"
+                }`}
+                onClick={() => {
+                  setCurrentPage(pageNum);
+                  document.getElementById("caseStudiesWrapper")?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                {pageNum}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary px-2.5 py-1 d-flex align-items-center gap-1"
+              disabled={currentPage === totalPages}
+              onClick={() => {
+                setCurrentPage((prev) => Math.min(totalPages, prev + 1));
+                document.getElementById("caseStudiesWrapper")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <span className="d-none d-sm-inline">Next</span>
+              <i className="bi bi-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Empty Search State */}
       {filteredStudies.length === 0 && (
         <div className="card border shadow-sm rounded-4 p-5 text-center bg-white mb-5">
@@ -2011,54 +2081,83 @@ export default function CompetitionsView({
               {submitSuccess && lastEvaluationResult ? (
                 <div>
                   <div className="modal-body px-3 py-3 position-relative overflow-hidden text-center animate-score-reveal">
-                    {/* Confetti Particles */}
-                    <div
-                      className="position-absolute top-0 start-0 w-100 h-100 overflow-hidden"
-                      style={{ zIndex: 10, pointerEvents: "none" }}
-                    >
-                      {[...Array(30)].map((_, i) => (
-                        <div
-                          key={i}
-                          className="confetti-particle"
-                          style={{
-                            left: `${(i * 3.3) % 100}%`,
-                            top: "-10px",
-                            backgroundColor: [
-                              "#6366f1",
-                              "#10b981",
-                              "#f59e0b",
-                              "#ec4899",
-                              "#3b82f6",
-                              "#8b5cf6",
-                              "#14b8a6",
-                            ][i % 7],
-                            animationDelay: `${(i * 0.08).toFixed(2)}s`,
-                            transform: `scale(${0.7 + (i % 5) * 0.12})`,
-                          }}
-                        />
-                      ))}
-                    </div>
+                    {/* Confetti Particles (Only if Benchmark Beat) */}
+                    {lastEvaluationResult.passedBenchmark && (
+                      <div
+                        className="position-absolute top-0 start-0 w-100 h-100 overflow-hidden"
+                        style={{ zIndex: 10, pointerEvents: "none" }}
+                      >
+                        {[...Array(30)].map((_, i) => (
+                          <div
+                            key={i}
+                            className="confetti-particle"
+                            style={{
+                              left: `${(i * 3.3) % 100}%`,
+                              top: "-10px",
+                              backgroundColor: [
+                                "#6366f1",
+                                "#10b981",
+                                "#f59e0b",
+                                "#ec4899",
+                                "#3b82f6",
+                                "#8b5cf6",
+                                "#14b8a6",
+                              ][i % 7],
+                              animationDelay: `${(i * 0.08).toFixed(2)}s`,
+                              transform: `scale(${0.7 + (i % 5) * 0.12})`,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
 
                     {/* Trophy & Badges */}
                     <div className="mb-2">
                       <div
-                        className="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success shadow-xs"
+                        className={`d-inline-flex align-items-center justify-content-center rounded-circle ${
+                          lastEvaluationResult.passedBenchmark
+                            ? "bg-success-subtle text-success"
+                            : "bg-warning-subtle text-warning"
+                        } shadow-xs`}
                         style={{ width: "48px", height: "48px" }}
                       >
-                        <i className="bi bi-patch-check-fill fs-3 text-success"></i>
+                        <i
+                          className={`bi ${
+                            lastEvaluationResult.passedBenchmark
+                              ? "bi-patch-check-fill fs-3 text-success"
+                              : "bi-exclamation-triangle-fill fs-4 text-warning"
+                          }`}
+                        ></i>
                       </div>
                     </div>
 
                     <div className="d-flex align-items-center justify-content-center gap-1.5 mb-2 flex-wrap">
-                      <span className="badge bg-success text-white px-2 py-0.5 rounded-pill" style={{ fontSize: "0.7rem" }}>
-                        <i className="bi bi-shield-fill-check me-1"></i> COMPLETED &bull; VERIFIED
-                      </span>
+                      {lastEvaluationResult.passedBenchmark ? (
+                        <span className="badge bg-success text-white px-2 py-0.5 rounded-pill" style={{ fontSize: "0.7rem" }}>
+                          <i className="bi bi-shield-fill-check me-1"></i> BENCHMARK ACHIEVED &bull; COMPLETED
+                        </span>
+                      ) : (
+                        <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5 rounded-pill" style={{ fontSize: "0.7rem" }}>
+                          <i className="bi bi-exclamation-circle-fill me-1"></i> BENCHMARK NOT MET &bull; TO DO
+                        </span>
+                      )}
                       <span className="badge bg-primary-subtle text-primary text-uppercase px-2 py-0.5 rounded-pill" style={{ fontSize: "0.7rem" }}>
                         {lastEvaluationResult.problemType}
                       </span>
                     </div>
 
-                    <h6 className="fw-bold text-dark mb-2">Model Evaluated Successfully!</h6>
+                    <h6 className="fw-bold text-dark mb-2">
+                      {lastEvaluationResult.passedBenchmark
+                        ? "Model Evaluated & Benchmark Achieved!"
+                        : "Model Evaluated — Below Benchmark"}
+                    </h6>
+
+                    {!lastEvaluationResult.passedBenchmark && (
+                      <div className="alert alert-warning py-2 px-3 small rounded-3 mb-2 text-start" style={{ fontSize: "0.78rem" }}>
+                        <i className="bi bi-info-circle-fill me-1"></i>
+                        Score of <strong>{lastEvaluationResult.formattedScore}</strong> did not reach the minimum benchmark requirement (<strong>{lastEvaluationResult.benchmarkRequired}</strong>). This case study remains in <strong>To Do</strong> until the benchmark is satisfied. Please retrain your model and retry!
+                      </div>
+                    )}
 
                     {/* Highlight Score Card */}
                     <div className="card border rounded-3 p-2.5 mb-2 bg-light-subtle glowing-success-card">

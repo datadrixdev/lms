@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ClassNoteRecord } from "@/lib/db";
 
@@ -64,11 +64,32 @@ interface LearningMaterialsViewProps {
 
 export default function LearningMaterialsView({ notes, course, isAdmin }: LearningMaterialsViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [viewingDeck, setViewingDeck] = useState<ClassNoteRecord | null>(null);
   const [openCategories, setOpenCategories] = useState<{ [key: string]: boolean }>({
     "python-programming": true,
     "mysql-database": true,
+    "data-cleaning": true,
+    "statistics": true,
     "machine-learning": true,
+    "deep-learning": true,
+    "projects": true,
   });
+
+  // Intercept print / save hotkeys when viewing protected deck
+  useEffect(() => {
+    if (!viewingDeck) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S" || e.key === "p" || e.key === "P")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (e.key === "Escape") {
+        setViewingDeck(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [viewingDeck]);
 
   const toggleCategory = (id: string) => {
     setOpenCategories((prev) => ({
@@ -79,15 +100,21 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
 
   const filteredCategories = CATEGORIES.map((cat) => {
     const catNotes = notes.filter((n) => {
+      const catLower = cat.name.toLowerCase();
+      const catIdLower = cat.id.toLowerCase().replace(/-/g, " ");
+      const modLower = (n.module_name || "").toLowerCase();
+      const titleLower = (n.title || "").toLowerCase();
+
       const matchCat =
-        n.module_name?.toLowerCase().includes(cat.name.toLowerCase()) ||
-        n.title.toLowerCase().includes(cat.name.toLowerCase()) ||
-        cat.id === "python-programming"; // default fallback
+        (modLower && (modLower.includes(catLower) || catLower.includes(modLower) || modLower.includes(catIdLower))) ||
+        titleLower.includes(catLower) ||
+        titleLower.includes(catIdLower);
+
       if (!searchQuery) return matchCat;
       const matchQuery =
-        n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        n.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        cat.name.toLowerCase().includes(searchQuery.toLowerCase());
+        titleLower.includes(searchQuery.toLowerCase()) ||
+        (n.content || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+        catLower.includes(searchQuery.toLowerCase());
       return matchCat && matchQuery;
     });
     return { ...cat, notes: catNotes };
@@ -269,8 +296,12 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
                     <div className="row g-3">
                       {cat.notes.map((note) => (
                         <div key={note.id} className="col-md-6 col-lg-4">
-                          <div className="card h-100 border rounded-3 p-3 bg-white shadow-xs">
-                            <div className="d-flex align-items-start gap-2 mb-2">
+                          <div
+                            className="card h-100 border rounded-3 p-3 bg-white shadow-xs"
+                            style={{ cursor: "pointer", transition: "all 0.2s ease" }}
+                            onClick={() => setViewingDeck(note)}
+                          >
+                            <div className="d-flex align-items-start gap-2 mb-3">
                               <i className="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
                               <div className="overflow-hidden">
                                 <div className="fw-semibold text-dark text-truncate" title={note.title}>
@@ -279,18 +310,17 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
                                 <small className="text-muted">{note.page_count} Pages &bull; {note.file_size_mb} MB</small>
                               </div>
                             </div>
-                            <p className="text-secondary small mb-3 line-clamp-2" style={{ fontSize: "0.785rem" }}>
-                              {note.content}
-                            </p>
-                            <div className="mt-auto d-flex gap-2">
-                              <a
-                                href={`/docs/notes/${note.pdf_filename || "datadrix_note_module01.pdf"}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="btn btn-sm btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-1"
+                            <div className="mt-auto d-flex gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setViewingDeck(note);
+                                }}
+                                className="btn btn-sm btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-1.5 fw-medium"
                               >
-                                <i className="bi bi-eye"></i> View Deck
-                              </a>
+                                <i className="bi bi-eye"></i> View Notes
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -303,6 +333,74 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
           );
         })}
       </div>
+
+      {/* 100% Full Screen Secured Deck Viewer */}
+      {viewingDeck && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex flex-column"
+          style={{
+            zIndex: 99999,
+            width: "100vw",
+            height: "100vh",
+            backgroundColor: "#0b0f19",
+            margin: 0,
+            padding: 0,
+            overflow: "hidden",
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {/* Top Fullscreen Header Bar */}
+          <div
+            className="d-flex align-items-center justify-content-between px-3 px-md-4 py-2 border-bottom flex-shrink-0"
+            style={{
+              height: "54px",
+              backgroundColor: "#0f172a",
+              borderColor: "#1e293b",
+            }}
+          >
+            <div className="d-flex align-items-center gap-2 overflow-hidden me-3">
+              <i className="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
+              <div className="overflow-hidden">
+                <h5 className="mb-0 fw-bold text-white text-truncate" title={viewingDeck.title} style={{ fontSize: "0.95rem" }}>
+                  {viewingDeck.title}
+                </h5>
+                <div className="d-flex align-items-center gap-2 text-white-50 small d-none d-sm-flex" style={{ fontSize: "0.72rem" }}>
+                  <span>{viewingDeck.module_name || "Course Notes"}</span>
+                  <span>&bull;</span>
+                  <span>{viewingDeck.page_count} Pages</span>
+                </div>
+              </div>
+              <span className="badge bg-danger-subtle text-danger border border-danger-subtle ms-2 px-2.5 py-1 small d-none d-md-inline-flex align-items-center gap-1">
+                <i className="bi bi-shield-lock-fill"></i> Protected Material &bull; Download Disabled
+              </span>
+            </div>
+
+            <div className="d-flex align-items-center gap-2">
+              <span className="text-white-50 small d-none d-lg-inline me-1" style={{ fontSize: "0.75rem" }}>
+                Press <kbd className="bg-dark text-light border border-secondary px-1.5 py-0.5 rounded">Esc</kbd> to exit
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-light d-flex align-items-center gap-1.5 px-3 py-1.5 rounded-pill fw-medium"
+                onClick={() => setViewingDeck(null)}
+              >
+                <i className="bi bi-fullscreen-exit"></i>
+                <span>Close Full Screen</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Full Screen Iframe Content */}
+          <div className="flex-grow-1 w-100 position-relative bg-black" style={{ minHeight: 0 }}>
+            <iframe
+              src={`/docs/notes/${viewingDeck.pdf_filename || "datadrix_note_module01.pdf"}#toolbar=0&navpanes=0&scrollbar=1`}
+              title={viewingDeck.title}
+              className="w-100 h-100 border-0"
+              style={{ display: "block", width: "100%", height: "100%" }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import {
   db,
   getAccountByEmail,
@@ -6,8 +7,10 @@ import {
   getStudentByPhone,
   getStudentByEmail,
   getStudentByAccountId,
+  getUserDevices,
 } from "@/lib/db";
-import { verifyWerkzeugPassword, hashWerkzeugPassword, createSession } from "@/lib/auth";
+import { verifyWerkzeugPassword, hashWerkzeugPassword, createSession, DEVICE_COOKIE_NAME } from "@/lib/auth";
+import { mongoUpdate } from "@/lib/mongodb";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -98,13 +101,24 @@ export async function POST(req: Request) {
       db.prepare(
         "UPDATE lms_accounts SET must_change_password = 0, updated_at = ? WHERE id = ?"
       ).run(now, account.id);
+      mongoUpdate("lms_accounts", { id: account.id }, { must_change_password: 0, updated_at: now });
       account.must_change_password = 0;
     }
 
     await createSession(account);
 
-    const redirectUrl =
+    let redirectUrl =
       account.role === "admin" ? "/admin/dashboard" : "/dashboard";
+
+    if (account.role === "student") {
+      const devices = getUserDevices(account.id);
+      const cookieStore = await cookies();
+      const token = cookieStore.get(DEVICE_COOKIE_NAME)?.value;
+      const existing = token ? devices.find((d) => d.device_token === token) : undefined;
+      if (!existing && devices.length >= 3) {
+        redirectUrl = "/my-devices";
+      }
+    }
 
     return NextResponse.json({ success: true, redirectUrl });
   } catch (err: any) {

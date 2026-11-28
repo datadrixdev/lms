@@ -11,6 +11,9 @@ export default async function LearningMaterialsPage() {
   if (session.needsOnboarding) {
     redirect("/onboarding");
   }
+  if (session.deviceLocked) {
+    redirect("/my-devices");
+  }
 
   const { student, account } = session;
   const course = student?.course || "Data Science & Machine Learning";

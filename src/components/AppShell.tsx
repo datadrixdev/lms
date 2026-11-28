@@ -11,12 +11,7 @@ export default async function AppShell({ children }: AppShellProps) {
   const session = await getSession();
 
   if (!session) {
-    return (
-      <>
-        <Navbar user={null} />
-        <main>{children}</main>
-      </>
-    );
+    return <main>{children}</main>;
   }
 
   const { account, student, deviceLocked, needsOnboarding } = session;

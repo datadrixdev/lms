@@ -675,12 +675,73 @@ export default function DashboardClient({
             </div>
           </div>
 
-          {/* 4. Datadrix Institute Support Card */}
-          <div className="p-3 bg-white rounded-3 border text-center shadow-sm">
-            <div className="text-muted small mb-1">Need help with batch scheduling or portal access?</div>
-            <div className="fw-bold text-dark small">Datadrix Academic Administration</div>
-            <div className="text-primary small mt-1">
-              <i className="bi bi-envelope me-1"></i> support@datadrix.com &bull; <i className="bi bi-telephone ms-1 me-1"></i> +91 98765 00000
+          {/* 4. Redesigned Datadrix Academic Administration Support Card */}
+          <div className="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4" style={{ border: "1px solid #e2e8f0" }}>
+            <div
+              className="p-3 text-white"
+              style={{
+                background: "linear-gradient(135deg, #1e293b 0%, #0f172a 100%)",
+                borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+              }}
+            >
+              <div className="d-flex align-items-center justify-content-between mb-2">
+                <span className="badge bg-primary text-white border-0 px-2.5 py-1 fw-semibold" style={{ fontSize: "0.7rem", letterSpacing: "0.03em" }}>
+                  <i className="bi bi-headset me-1"></i> ACADEMIC HELPDESK
+                </span>
+                <span className="badge bg-success bg-opacity-25 text-success-emphasis border border-success border-opacity-25 d-flex align-items-center gap-1 px-2 py-0.5" style={{ fontSize: "0.68rem" }}>
+                  <span className="rounded-circle bg-success" style={{ width: "6px", height: "6px" }}></span> Active
+                </span>
+              </div>
+              <h3 className="h6 fw-bold text-white mb-1">Need Scheduling or Portal Help?</h3>
+              <p className="small mb-0" style={{ color: "#cbd5e1", fontSize: "0.78rem", lineHeight: 1.45 }}>
+                Our administration desk is here for batch rescheduling, portal credentials, and academic queries.
+              </p>
+            </div>
+
+            <div className="p-3 bg-white">
+              <div className="d-flex flex-column gap-2">
+                {/* Email Channel */}
+                <a
+                  href="mailto:support@datadrix.com"
+                  className="p-2.5 rounded-3 border d-flex align-items-center justify-content-between text-decoration-none text-dark transition-all"
+                  style={{ backgroundColor: "#f8fafc" }}
+                >
+                  <div className="d-flex align-items-center gap-2.5">
+                    <div
+                      className="rounded-2 p-1.5 bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
+                      style={{ width: "32px", height: "32px", fontSize: "0.95rem" }}
+                    >
+                      <i className="bi bi-envelope-at-fill"></i>
+                    </div>
+                    <div>
+                      <div className="fw-semibold text-dark small" style={{ fontSize: "0.8rem" }}>Email Academic Support</div>
+                      <div className="text-muted" style={{ fontSize: "0.72rem" }}>support@datadrix.com</div>
+                    </div>
+                  </div>
+                  <i className="bi bi-arrow-up-right text-muted small"></i>
+                </a>
+
+                {/* Telephone Channel */}
+                <a
+                  href="tel:+919876500000"
+                  className="p-2.5 rounded-3 border d-flex align-items-center justify-content-between text-decoration-none text-dark transition-all"
+                  style={{ backgroundColor: "#f8fafc" }}
+                >
+                  <div className="d-flex align-items-center gap-2.5">
+                    <div
+                      className="rounded-2 p-1.5 bg-success-subtle text-success d-flex align-items-center justify-content-center"
+                      style={{ width: "32px", height: "32px", fontSize: "0.95rem" }}
+                    >
+                      <i className="bi bi-telephone-fill"></i>
+                    </div>
+                    <div>
+                      <div className="fw-semibold text-dark small" style={{ fontSize: "0.8rem" }}>Direct Administration Line</div>
+                      <div className="text-muted" style={{ fontSize: "0.72rem" }}>+91 98765 00000</div>
+                    </div>
+                  </div>
+                  <span className="badge bg-light text-secondary border px-2 py-0.5" style={{ fontSize: "0.68rem" }}>Mon–Sat</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>

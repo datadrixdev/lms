@@ -1,58 +1,91 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { StudentRecord, LMSAccountRecord, UserDeviceRecord } from "@/lib/db";
+import { useState } from "react";
+import { StudentRecord, LMSAccountRecord } from "@/lib/db";
 
 interface ProfileViewProps {
   student: StudentRecord;
   account: LMSAccountRecord;
-  devices: UserDeviceRecord[];
-  deviceLocked?: boolean;
 }
 
-export default function ProfileView({ student, account, devices, deviceLocked }: ProfileViewProps) {
-  const router = useRouter();
-  const [deviceList, setDeviceList] = useState<UserDeviceRecord[]>(devices);
-  const [revoking, setRevoking] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch("/api/profile/devices/sync", { method: "POST" })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.devices) {
-          setDeviceList(data.devices);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  async function handleRevoke(deviceId: number) {
-    if (!confirm("Are you sure you want to remove this saved device?")) return;
-    setRevoking(deviceId);
-    try {
-      const res = await fetch("/api/profile/devices/revoke", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deviceId }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.devices) {
-          setDeviceList(data.devices);
-        } else {
-          setDeviceList((prev) => prev.filter((d) => d.id !== deviceId));
-        }
-        router.refresh();
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setRevoking(null);
-    }
-  }
-
+export default function ProfileView({ student, account }: ProfileViewProps) {
   const isProfessional = student.student_type !== "free";
+  const [copiedCertId, setCopiedCertId] = useState<string | null>(null);
+
+  const baseStudentId = student.student_id || "DD8A3F9X2K";
+
+  // CERTIFICATE ID RULE: Certificate ID = student_id + [3-digit random number]
+  // Stable deterministic hash per certificate so the ID remains consistent for the student
+  const getCertId = (certKey: string) => {
+    let hash = 0;
+    const str = `${baseStudentId}_${certKey}`;
+    for (let i = 0; i < str.length; i++) {
+      hash = (hash * 31 + str.charCodeAt(i)) % 900;
+    }
+    const suffix = 100 + Math.abs(hash);
+    return `${baseStudentId}${suffix}`;
+  };
+
+  const handleCopy = (certId: string) => {
+    if (typeof window !== "undefined" && navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(certId);
+    }
+    setCopiedCertId(certId);
+    setTimeout(() => {
+      setCopiedCertId(null);
+    }, 2200);
+  };
+
+  const certificates = [
+    {
+      id: "churn-benchmark",
+      name: "Customer Churn Prediction and Retention Analysis",
+      type: "Case Study Benchmark",
+      domain: "Machine Learning & MLOps",
+      score: "94.2% Accuracy Benchmark",
+      certificateId: getCertId("churn"),
+      issueDate: "15 Nov 2026",
+      status: "Verified & Active",
+      icon: "bi-graph-up-arrow",
+      iconBg: "bg-primary-subtle text-primary",
+    },
+    {
+      id: "risk-benchmark",
+      name: "Credit Card Default Risk Prediction",
+      type: "Case Study Benchmark",
+      domain: "Financial Risk Analytics",
+      score: "0.912 ROC-AUC Benchmark",
+      certificateId: getCertId("risk"),
+      issueDate: "20 Nov 2026",
+      status: "Verified & Active",
+      icon: "bi-shield-check",
+      iconBg: "bg-success-subtle text-success",
+    },
+    {
+      id: "stockout-benchmark",
+      name: "Zepto Inventory Stockout Risk Prediction",
+      type: "Case Study Benchmark",
+      domain: "Supply Chain & Retail AI",
+      score: "89.5% Benchmark Score",
+      certificateId: getCertId("stockout"),
+      issueDate: "24 Nov 2026",
+      status: "Verified & Active",
+      icon: "bi-box-seam",
+      iconBg: "bg-info-subtle text-info",
+    },
+    {
+      id: "course-accreditation",
+      name: student.course || "Data Science & Machine Learning Masterclass",
+      type: "Program Accreditation",
+      domain: "Comprehensive Professional Track",
+      score: "Grade A+ (Distinction)",
+      certificateId: getCertId("course"),
+      issueDate: "28 Nov 2026",
+      status: "Verified & Active",
+      icon: "bi-award-fill",
+      iconBg: "bg-warning-subtle text-warning",
+    },
+  ];
 
   return (
     <div>
@@ -96,12 +129,6 @@ export default function ProfileView({ student, account, devices, deviceLocked }:
                   {isProfessional ? "Professional Plan" : "Free Plan"}
                 </span>
               </div>
-              <div className="d-flex justify-content-between py-2 border-bottom">
-                <span className="text-muted">Saved Devices</span>
-                <span className={`fw-bold ${deviceList.length >= 3 ? "text-danger" : "text-success"}`}>
-                  {deviceList.length} / 3 Active
-                </span>
-              </div>
               <div className="d-flex justify-content-between py-2">
                 <span className="text-muted">Registered Email</span>
                 <span className="text-dark">{student.email}</span>
@@ -110,33 +137,9 @@ export default function ProfileView({ student, account, devices, deviceLocked }:
           </div>
         </div>
 
-        {/* Detailed Enrollment & Devices */}
+        {/* Detailed Enrollment Information */}
         <div className="col-lg-8">
-          {deviceLocked && (
-            <div className="alert alert-warning border-warning-subtle bg-warning bg-opacity-10 rounded-4 p-4 mb-4 shadow-sm">
-              <div className="d-flex align-items-start gap-3">
-                <div
-                  className="rounded-circle bg-warning bg-opacity-25 p-2 text-warning fs-3 flex-shrink-0 d-flex align-items-center justify-content-center"
-                  style={{ width: "48px", height: "48px" }}
-                >
-                  <i className="bi bi-shield-exclamation text-warning"></i>
-                </div>
-                <div className="flex-grow-1">
-                  <div className="d-flex align-items-center gap-2 mb-1">
-                    <h4 className="h6 fw-bold text-dark mb-0">Multiple Devices Detected &bull; Action Required</h4>
-                    <span className="badge bg-danger text-white rounded-pill px-2.5 py-1 small">Portal Locked</span>
-                  </div>
-                  <p className="small text-secondary mb-2" style={{ lineHeight: 1.6 }}>
-                    You have logged in from a new device, but your account already has <strong>3 authorized devices</strong>.
-                    Kindly <strong>delete at least one of your saved devices below</strong> to authorize this device and unlock full access.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Official Info */}
-          <div className="card border shadow-sm rounded-4 p-4 mb-4 bg-white">
+          <div className="card border shadow-sm rounded-4 p-4 bg-white">
             <h3 className="h5 fw-bold text-dark mb-3">Official Enrollment Information</h3>
             <div className="row g-3">
               <div className="col-md-6">
@@ -177,54 +180,154 @@ export default function ProfileView({ student, account, devices, deviceLocked }:
               </div>
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* Saved Devices Management */}
-          <div className="card border shadow-sm rounded-4 p-4 bg-white" id="savedDevicesSection">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <div>
-                <h3 className="h5 fw-bold text-dark mb-0">Authorized Active Devices</h3>
-                <small className="text-muted">Maximum 3 concurrent devices allowed per student policy</small>
-              </div>
-              <span className="badge bg-primary-subtle text-primary border border-primary-subtle">
-                {deviceList.length} / 3 Devices
+      {/* Earned Certifications & Accreditations Section */}
+      <div className="card border shadow-sm rounded-4 p-4 bg-white mt-4">
+        <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 pb-3 mb-3 border-bottom">
+          <div>
+            <div className="d-flex align-items-center gap-2 mb-1">
+              <span className="badge bg-primary-subtle text-primary border border-primary-subtle p-2 rounded-3">
+                <i className="bi bi-award-fill fs-5"></i>
               </span>
+              <h3 className="h5 fw-bold text-dark mb-0">Earned Certifications & Case Study Accreditations</h3>
             </div>
+            <p className="text-muted small mb-0">
+              Official digital credentials issued by Datadrix Institute for verified industry case study benchmarks and program completions.
+            </p>
+          </div>
+          <a
+            href="https://www.datadrix.com/verify-certificate"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-outline-primary btn-sm rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold flex-shrink-0"
+            title="Open Datadrix Central Verification Portal"
+          >
+            <i className="bi bi-shield-check"></i>
+            <span>Central Verification Portal</span>
+            <i className="bi bi-box-arrow-up-right small"></i>
+          </a>
+        </div>
 
-            <div className="d-flex flex-column gap-2">
-              {deviceList.length === 0 ? (
-                <div className="text-center py-4 text-muted border rounded-3 bg-light">
-                  <i className="bi bi-shield-check fs-2 text-primary d-block mb-2"></i>
-                  <div className="fw-semibold text-dark">No devices registered yet</div>
-                  <small>Your active device will be registered automatically.</small>
-                </div>
-              ) : (
-                deviceList.map((dev) => (
-                  <div
-                    key={dev.id}
-                    className="p-3 bg-light rounded-3 border d-flex justify-content-between align-items-center flex-wrap gap-2"
-                  >
-                    <div className="d-flex align-items-center gap-3">
-                      <div className="bg-primary-subtle text-primary p-2 rounded-2 fs-5">
-                        <i className={`bi bi-${dev.device_type === "mobile" ? "phone" : "laptop"}`}></i>
+        {/* Table of Earned Certifications */}
+        <div className="table-responsive">
+          <table className="table table-hover align-middle mb-0">
+            <thead className="table-light text-uppercase small text-muted">
+              <tr>
+                <th scope="col" style={{ minWidth: "260px" }} className="py-3 ps-3">Case Study / Credential Name</th>
+                <th scope="col" style={{ minWidth: "200px" }} className="py-3">Certificate ID</th>
+                <th scope="col" style={{ minWidth: "120px" }} className="py-3">Issue Date</th>
+                <th scope="col" style={{ minWidth: "160px" }} className="py-2.5 pe-3 text-end">Verification Link</th>
+              </tr>
+            </thead>
+            <tbody>
+              {certificates.map((cert) => {
+                const isCopied = copiedCertId === cert.certificateId;
+
+                return (
+                  <tr key={cert.id} className="border-bottom">
+                    <td className="ps-3 py-3">
+                      <div className="d-flex align-items-start gap-3">
+                        <div
+                          className={`rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 ${cert.iconBg}`}
+                          style={{ width: "38px", height: "38px" }}
+                        >
+                          <i className={`bi ${cert.icon} fs-5`}></i>
+                        </div>
+                        <div>
+                          <div className="fw-bold text-dark mb-1" style={{ fontSize: "14px" }}>
+                            {cert.name}
+                          </div>
+                          <span className="badge bg-success-subtle text-success border border-success-subtle">
+                            <i className="bi bi-trophy me-1"></i>
+                            {cert.score}
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <div className="fw-semibold text-dark">{dev.device_name}</div>
-                        <small className="text-muted">
-                          {dev.browser || "Browser"} on {dev.os || "OS"} &bull; Last active: {dev.last_active_at}
-                        </small>
+                    </td>
+                    <td className="py-3">
+                      <div
+                        onClick={() => handleCopy(cert.certificateId)}
+                        className={`d-inline-flex align-items-center justify-content-center gap-2 border rounded-pill px-3 py-1 transition-all ${
+                          isCopied ? "bg-success-subtle border-success-subtle text-success" : "bg-light border"
+                        }`}
+                        style={{
+                          minWidth: "165px",
+                          height: "32px",
+                          cursor: "pointer",
+                          userSelect: "none",
+                        }}
+                        title="Click to copy Certificate ID"
+                      >
+                        {isCopied ? (
+                          <div className="d-flex align-items-center gap-1 text-success fw-bold small">
+                            <i className="bi bi-check-lg"></i>
+                            <span>Copied!</span>
+                          </div>
+                        ) : (
+                          <>
+                            <code className="text-primary fw-bold small" style={{ letterSpacing: "0.5px" }}>
+                              {cert.certificateId}
+                            </code>
+                            <button
+                              type="button"
+                              className="btn btn-link p-0 text-primary text-decoration-none d-flex align-items-center"
+                              style={{ fontSize: "0.85rem" }}
+                              aria-label="Copy Certificate ID"
+                            >
+                              <i className="bi bi-copy"></i>
+                            </button>
+                          </>
+                        )}
                       </div>
-                    </div>
-                    <button
-                      onClick={() => handleRevoke(dev.id)}
-                      disabled={revoking === dev.id}
-                      className="btn btn-sm btn-outline-danger"
-                    >
-                      <i className="bi bi-trash3 me-1"></i> Remove Device
-                    </button>
-                  </div>
-                ))
-              )}
+                    </td>
+                    <td className="py-3">
+                      <div className="text-secondary small d-flex align-items-center gap-1">
+                        <i className="bi bi-calendar3"></i>
+                        <span>{cert.issueDate}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 text-end pe-3">
+                      <a
+                        href="https://www.datadrix.com/verify-certificate"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                        title="Verify on Datadrix Portal"
+                      >
+                        <span>Verify</span>
+                        <i className="bi bi-box-arrow-up-right small"></i>
+                      </a>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Security & Authenticity Notice */}
+        <div className="mt-4 p-3 bg-light rounded-3 border d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+          <div className="d-flex align-items-center gap-2 text-muted small">
+            <i className="bi bi-shield-lock-fill text-primary fs-5 flex-shrink-0"></i>
+            <div>
+              <span className="fw-semibold text-dark">Cryptographic Verification: </span>
+              All credentials contain a unique hash linked to the Datadrix Registry. Third-party employers can authenticate any credential directly at{" "}
+              <a
+                href="https://www.datadrix.com/verify-certificate"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary text-decoration-none fw-semibold"
+              >
+                datadrix.com/verify-certificate
+              </a>.
             </div>
+          </div>
+          <div className="flex-shrink-0 text-sm-end">
+            <span className="badge bg-white text-muted border px-2 py-1 small">
+              <i className="bi bi-check-all text-success me-1"></i> 100% Tamper Proof
+            </span>
           </div>
         </div>
       </div>

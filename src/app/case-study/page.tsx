@@ -11,6 +11,9 @@ export default async function CaseStudyPage() {
   if (session.needsOnboarding) {
     redirect("/onboarding");
   }
+  if (session.deviceLocked) {
+    redirect("/my-devices");
+  }
 
   const { student, account } = session;
   const isAdmin = account.role === "admin";

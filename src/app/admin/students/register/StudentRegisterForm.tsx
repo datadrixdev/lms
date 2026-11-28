@@ -108,11 +108,13 @@ export default function StudentRegisterForm() {
               <input
                 type="text"
                 className="form-control"
-                placeholder="e.g. DTX-2026-005"
+                placeholder="e.g. DD8X3F9K2P (Optional - auto-generated)"
                 value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                required
+                onChange={(e) => setStudentId(e.target.value.toUpperCase())}
               />
+              <small className="text-muted" style={{ fontSize: "0.75rem" }}>
+                10-character ID starting with DD. Auto-generated uniquely if left blank.
+              </small>
             </div>
 
             <div className="col-md-6">

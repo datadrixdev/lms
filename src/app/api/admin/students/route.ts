@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession, hashWerkzeugPassword } from "@/lib/auth";
-import { db, toggleStudentStatus, getAllStudents, StudentRecord, LMSAccountRecord } from "@/lib/db";
+import { db, toggleStudentStatus, deleteStudent, getAllStudents, StudentRecord, LMSAccountRecord, generateUniqueStudentId } from "@/lib/db";
+import { mongoInsert, mongoUpdate } from "@/lib/mongodb";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -60,7 +61,10 @@ export async function POST(req: Request) {
 
     const now = new Date().toISOString().replace("T", " ").substring(0, 19);
     const cleanEmail = (data.email || "").trim().toLowerCase();
-    const cleanStudentId = (data.student_id || "").trim();
+    let cleanStudentId = (data.student_id || "").trim().toUpperCase();
+    if (!cleanStudentId || !/^DD[A-Z0-9]{8}$/.test(cleanStudentId)) {
+      cleanStudentId = generateUniqueStudentId();
+    }
     const cleanPhoneDigits = (data.phone || "").replace(/[^0-9]/g, "").slice(-10);
     const initialPassword = cleanPhoneDigits || (data.phone || "").trim().replace(/\s+/g, "") || "Datadrix@123";
     const defaultPasswordHash = hashWerkzeugPassword(initialPassword);
@@ -100,6 +104,19 @@ export async function POST(req: Request) {
         existingStudent.id
       );
 
+      mongoUpdate("students", { id: existingStudent.id }, {
+        student_id: cleanStudentId || existingStudent.student_id,
+        username: data.username || existingStudent.username,
+        email: cleanEmail,
+        phone: data.phone || existingStudent.phone,
+        course: data.course || existingStudent.course,
+        start_date: data.start_date || existingStudent.start_date,
+        duration: data.duration || existingStudent.duration,
+        student_type: targetType,
+        is_active: 1,
+        updated_at: now,
+      });
+
       // Check if account already exists for this email or student
       const existingAccount = db.prepare(`
         SELECT * FROM lms_accounts
@@ -118,13 +135,36 @@ export async function POST(req: Request) {
             updated_at = ?
           WHERE id = ?
         `).run(existingStudent.id, defaultPasswordHash, now, existingAccount.id);
+
+        mongoUpdate("lms_accounts", { id: existingAccount.id }, {
+          student_id: existingStudent.id,
+          password_hash: defaultPasswordHash,
+          must_change_password: 0,
+          is_active_account: 1,
+          failed_login_attempts: 0,
+          locked_until: null,
+          updated_at: now,
+        });
       } else {
-        db.prepare(`
+        const accRes = db.prepare(`
           INSERT INTO lms_accounts (
             student_id, email, password_hash, role, must_change_password,
             is_active_account, failed_login_attempts, created_at, updated_at
           ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?)
         `).run(existingStudent.id, cleanEmail, defaultPasswordHash, now, now);
+
+        mongoInsert("lms_accounts", {
+          id: Number(accRes.lastInsertRowid),
+          student_id: existingStudent.id,
+          email: cleanEmail,
+          password_hash: defaultPasswordHash,
+          role: "student",
+          must_change_password: 0,
+          is_active_account: 1,
+          failed_login_attempts: 0,
+          created_at: now,
+          updated_at: now,
+        });
       }
 
       return NextResponse.json({ success: true, studentId: existingStudent.id, updated: true });
@@ -157,6 +197,21 @@ export async function POST(req: Request) {
 
     const studentId = Number(result.lastInsertRowid);
 
+    mongoInsert("students", {
+      id: studentId,
+      student_id: cleanStudentId,
+      username: data.username,
+      email: cleanEmail,
+      phone: data.phone,
+      course: data.course,
+      start_date: data.start_date,
+      duration: data.duration,
+      is_active: 1,
+      created_at: now,
+      updated_at: now,
+      student_type: targetType,
+    });
+
     if (existingAccount) {
       db.prepare(`
         UPDATE lms_accounts SET
@@ -169,6 +224,16 @@ export async function POST(req: Request) {
           updated_at = ?
         WHERE id = ?
       `).run(studentId, defaultPasswordHash, now, existingAccount.id);
+
+      mongoUpdate("lms_accounts", { id: existingAccount.id }, {
+        student_id: studentId,
+        password_hash: defaultPasswordHash,
+        must_change_password: 0,
+        is_active_account: 1,
+        failed_login_attempts: 0,
+        locked_until: null,
+        updated_at: now,
+      });
     } else {
       const accountStmt = db.prepare(`
         INSERT INTO lms_accounts (
@@ -177,7 +242,20 @@ export async function POST(req: Request) {
         ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?)
       `);
 
-      accountStmt.run(studentId, cleanEmail, defaultPasswordHash, now, now);
+      const accRes = accountStmt.run(studentId, cleanEmail, defaultPasswordHash, now, now);
+
+      mongoInsert("lms_accounts", {
+        id: Number(accRes.lastInsertRowid),
+        student_id: studentId,
+        email: cleanEmail,
+        password_hash: defaultPasswordHash,
+        role: "student",
+        must_change_password: 0,
+        is_active_account: 1,
+        failed_login_attempts: 0,
+        created_at: now,
+        updated_at: now,
+      });
     }
 
     return NextResponse.json({ success: true, studentId });
@@ -206,6 +284,43 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({ success: true });
   } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  const session = await getSession();
+  if (!session || session.account.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    let id: number | null = null;
+    try {
+      const body = await req.json();
+      if (body && body.id) id = Number(body.id);
+    } catch {
+      // Fallback to query parameter
+    }
+
+    if (!id) {
+      const url = new URL(req.url);
+      const paramId = url.searchParams.get("id");
+      if (paramId) id = Number(paramId);
+    }
+
+    if (!id) {
+      return NextResponse.json({ error: "Missing student ID" }, { status: 400 });
+    }
+
+    const success = deleteStudent(id);
+    if (!success) {
+      return NextResponse.json({ error: "Student not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    console.error("DELETE student error:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

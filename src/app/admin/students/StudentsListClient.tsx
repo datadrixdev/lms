@@ -15,6 +15,7 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
   const [syncing, setSyncing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [message, setMessage] = useState<{ type: "success" | "danger" | "info"; text: string } | null>(null);
 
   // Sync state whenever server component re-renders with fresh initialStudents
@@ -96,6 +97,38 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
       setMessage({ type: "danger", text: err.message || "Failed to update student status" });
     } finally {
       setActionLoading(null);
+    }
+  }
+
+  async function handleDeleteStudent(id: number, username: string, studentId: string) {
+    if (
+      !confirm(
+        `Are you sure you want to permanently delete student "${username}" (${studentId})?\n\nThis will remove their enrollment record, active sessions, and associated student LMS account.`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingId(id);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/students", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to delete student");
+      }
+
+      setMessage({ type: "success", text: `Student ${username} (${studentId}) was permanently deleted.` });
+      setStudents((prev) => prev.filter((s) => s.id !== id));
+      router.refresh();
+    } catch (err: any) {
+      setMessage({ type: "danger", text: err.message || "Failed to delete student" });
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -238,21 +271,43 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
                       )}
                     </td>
                     <td className="text-end pe-4">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(s.id, s.is_active === 1, s.username)}
-                        disabled={actionLoading === s.id}
-                        className={`btn btn-sm ${
-                          s.is_active === 1 ? "btn-outline-danger" : "btn-outline-success"
-                        }`}
-                        title={s.is_active === 1 ? "Suspend access" : "Restore access"}
-                      >
-                        {actionLoading === s.id
-                          ? "Updating..."
-                          : s.is_active === 1
-                          ? "Disable"
-                          : "Activate"}
-                      </button>
+                      <div className="d-inline-flex gap-2 justify-content-end">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(s.id, s.is_active === 1, s.username)}
+                          disabled={actionLoading === s.id || deletingId === s.id}
+                          className={`btn btn-sm ${
+                            s.is_active === 1 ? "btn-outline-secondary" : "btn-outline-success"
+                          }`}
+                          title={s.is_active === 1 ? "Suspend access" : "Restore access"}
+                        >
+                          {actionLoading === s.id ? (
+                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                          ) : s.is_active === 1 ? (
+                            "Disable"
+                          ) : (
+                            "Activate"
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStudent(s.id, s.username, s.student_id)}
+                          disabled={actionLoading === s.id || deletingId === s.id}
+                          className="btn btn-sm btn-outline-danger"
+                          title="Permanently delete student"
+                        >
+                          {deletingId === s.id ? (
+                            <>
+                              <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                              Deleting...
+                            </>
+                          ) : (
+                            <>
+                              <i className="bi bi-trash me-1"></i> Delete
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

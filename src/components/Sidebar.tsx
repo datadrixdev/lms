@@ -214,9 +214,16 @@ export default function Sidebar({ isAdmin, deviceLocked }: SidebarProps) {
       >
         <i className="bi bi-person-badge-fill"></i>
         <span>My Profile</span>
+      </Link>
+      <Link
+        href="/my-devices"
+        className={`nav-link-datadrix ${isActive("/my-devices") || isActive("/my-device") ? "active" : ""}`}
+      >
+        <i className="bi bi-laptop-fill"></i>
+        <span>My Devices</span>
         {deviceLocked && (
           <span className="badge bg-warning text-dark ms-auto rounded-pill px-2" style={{ fontSize: "0.68rem" }}>
-            <i className="bi bi-exclamation-circle-fill me-1"></i>Action
+            <i className="bi bi-exclamation-circle-fill me-1"></i>3 Locked
           </span>
         )}
       </Link>

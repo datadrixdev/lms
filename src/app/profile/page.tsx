@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getUserDevices } from "@/lib/db";
 import ProfileView from "./ProfileView";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function ProfilePage() {
   const session = await getSession();
@@ -12,8 +14,7 @@ export default async function ProfilePage() {
     redirect("/onboarding");
   }
 
-  const { student, account, deviceLocked } = session;
-  const devices = getUserDevices(account.id);
+  const { student, account } = session;
 
   return (
     <ProfileView
@@ -34,8 +35,6 @@ export default async function ProfilePage() {
         }
       }
       account={account}
-      devices={devices}
-      deviceLocked={deviceLocked}
     />
   );
 }

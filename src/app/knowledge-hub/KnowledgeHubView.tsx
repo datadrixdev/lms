@@ -156,12 +156,18 @@ function formatTime(seconds: number): string {
 }
 
 export default function KnowledgeHubView({ problems, course, accountId }: KnowledgeHubViewProps) {
+  const PAGE_SIZE = 5;
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [expandedSolutions, setExpandedSolutions] = useState<{ [key: number]: boolean }>({});
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [copiedSolutionId, setCopiedSolutionId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategory, selectedDifficulty, searchQuery]);
 
   // Video Modal State
   const [activeVideo, setActiveVideo] = useState<KnowledgeProblemRecord | null>(null);
@@ -397,6 +403,9 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
     return matchCat && matchDiff && matchSearch;
   });
 
+  const totalPages = Math.ceil(filteredProblems.length / PAGE_SIZE) || 1;
+  const paginatedProblems = filteredProblems.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
   const progressPct = totalDurationSec > 0 ? Math.min(100, Math.max(0, (currentSec / totalDurationSec) * 100)) : 0;
 
   return (
@@ -593,8 +602,9 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
       {/* Problems List */}
       <div id="problemsWrapper">
         {filteredProblems.length > 0 ? (
-          <div className="d-flex flex-column gap-4 mb-5" id="problemsContainer">
-            {filteredProblems.map((p) => {
+          <>
+            <div className="d-flex flex-column gap-4 mb-4" id="problemsContainer">
+              {paginatedProblems.map((p) => {
               const isExpanded = Boolean(expandedSolutions[p.id]);
               const isCopied = copiedId === p.id;
               const isSolutionCopied = copiedSolutionId === p.id;
@@ -805,7 +815,66 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
               );
             })}
           </div>
-        ) : (
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 py-3 px-4 bg-white border rounded-4 shadow-sm mb-5">
+              <div className="text-muted small">
+                Showing <span className="fw-semibold text-dark">{(currentPage - 1) * PAGE_SIZE + 1}</span> to{" "}
+                <span className="fw-semibold text-dark">
+                  {Math.min(currentPage * PAGE_SIZE, filteredProblems.length)}
+                </span>{" "}
+                of <span className="fw-semibold text-dark">{filteredProblems.length}</span> challenges
+              </div>
+              <div className="d-flex align-items-center gap-1.5">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary px-2.5 py-1 d-flex align-items-center gap-1"
+                  disabled={currentPage === 1}
+                  onClick={() => {
+                    setCurrentPage((prev) => Math.max(1, prev - 1));
+                    document.getElementById("problemsWrapper")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  <i className="bi bi-chevron-left"></i>
+                  <span className="d-none d-sm-inline">Previous</span>
+                </button>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    className={`btn btn-sm px-3 py-1 fw-semibold ${
+                      currentPage === pageNum
+                        ? "btn-primary-datadrix text-white shadow-xs"
+                        : "btn-outline-light text-dark border"
+                    }`}
+                    onClick={() => {
+                      setCurrentPage(pageNum);
+                      document.getElementById("problemsWrapper")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary px-2.5 py-1 d-flex align-items-center gap-1"
+                  disabled={currentPage === totalPages}
+                  onClick={() => {
+                    setCurrentPage((prev) => Math.min(totalPages, prev + 1));
+                    document.getElementById("problemsWrapper")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  <span className="d-none d-sm-inline">Next</span>
+                  <i className="bi bi-chevron-right"></i>
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
           <div className="card border shadow-sm rounded-4 p-5 text-center bg-white mb-5">
             <div className="mb-3 text-muted display-4">
               <i className="bi bi-journal-x"></i>
