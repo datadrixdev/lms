@@ -96,14 +96,12 @@ export default function ProfileView({ student, account, devices, deviceLocked }:
                   {isProfessional ? "Professional Plan" : "Free Plan"}
                 </span>
               </div>
-              {isProfessional && (
-                <div className="d-flex justify-content-between py-2 border-bottom">
-                  <span className="text-muted">Saved Devices</span>
-                  <span className={`fw-bold ${deviceList.length >= 3 ? "text-danger" : "text-success"}`}>
-                    {deviceList.length} / 3 Active
-                  </span>
-                </div>
-              )}
+              <div className="d-flex justify-content-between py-2 border-bottom">
+                <span className="text-muted">Saved Devices</span>
+                <span className={`fw-bold ${deviceList.length >= 3 ? "text-danger" : "text-success"}`}>
+                  {deviceList.length} / 3 Active
+                </span>
+              </div>
               <div className="d-flex justify-content-between py-2">
                 <span className="text-muted">Registered Email</span>
                 <span className="text-dark">{student.email}</span>
@@ -181,20 +179,26 @@ export default function ProfileView({ student, account, devices, deviceLocked }:
           </div>
 
           {/* Saved Devices Management */}
-          {isProfessional && (
-            <div className="card border shadow-sm rounded-4 p-4 bg-white" id="savedDevicesSection">
-              <div className="d-flex justify-content-between align-items-center mb-3">
-                <div>
-                  <h3 className="h5 fw-bold text-dark mb-0">Authorized Active Devices</h3>
-                  <small className="text-muted">Maximum 3 concurrent devices allowed per student policy</small>
-                </div>
-                <span className="badge bg-primary-subtle text-primary border border-primary-subtle">
-                  {deviceList.length} / 3 Devices
-                </span>
+          <div className="card border shadow-sm rounded-4 p-4 bg-white" id="savedDevicesSection">
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h3 className="h5 fw-bold text-dark mb-0">Authorized Active Devices</h3>
+                <small className="text-muted">Maximum 3 concurrent devices allowed per student policy</small>
               </div>
+              <span className="badge bg-primary-subtle text-primary border border-primary-subtle">
+                {deviceList.length} / 3 Devices
+              </span>
+            </div>
 
-              <div className="d-flex flex-column gap-2">
-                {deviceList.map((dev) => (
+            <div className="d-flex flex-column gap-2">
+              {deviceList.length === 0 ? (
+                <div className="text-center py-4 text-muted border rounded-3 bg-light">
+                  <i className="bi bi-shield-check fs-2 text-primary d-block mb-2"></i>
+                  <div className="fw-semibold text-dark">No devices registered yet</div>
+                  <small>Your active device will be registered automatically.</small>
+                </div>
+              ) : (
+                deviceList.map((dev) => (
                   <div
                     key={dev.id}
                     className="p-3 bg-light rounded-3 border d-flex justify-content-between align-items-center flex-wrap gap-2"
@@ -218,10 +222,10 @@ export default function ProfileView({ student, account, devices, deviceLocked }:
                       <i className="bi bi-trash3 me-1"></i> Remove Device
                     </button>
                   </div>
-                ))}
-              </div>
+                ))
+              )}
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>
