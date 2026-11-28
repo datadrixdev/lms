@@ -64,8 +64,8 @@ export async function syncDatabaseFromMongo() {
 
     for (const table of tables) {
       const docs = await mdb.collection(table).find({}).toArray();
+      db.prepare(`DELETE FROM ${table}`).run();
       if (docs && docs.length > 0) {
-        db.prepare(`DELETE FROM ${table}`).run();
         const first = docs[0];
         const keys = Object.keys(first).filter((k) => k !== "_id");
         if (keys.length === 0) continue;
@@ -348,8 +348,15 @@ export function registerUserDevice(
   return result;
 }
 
-export function deleteUserDevice(deviceId: number, accountId: number) {
-  mongoDelete("user_devices", { id: deviceId, account_id: accountId });
+export async function deleteUserDevice(deviceId: number, accountId: number) {
+  try {
+    await mongoDelete("user_devices", {
+      $or: [{ id: Number(deviceId) }, { id: String(deviceId) }],
+      account_id: { $in: [Number(accountId), String(accountId)] },
+    });
+  } catch (err) {
+    console.error("MongoDB deleteUserDevice error:", err);
+  }
   return db
     .prepare("DELETE FROM user_devices WHERE id = ? AND account_id = ?")
     .run(deviceId, accountId);

@@ -48,16 +48,18 @@ export default function MyDevicesClient({
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.devices) {
-          setDeviceList(data.devices);
-        } else {
-          setDeviceList((prev) => prev.filter((d) => d.id !== deviceId));
+        const nextList: UserDeviceRecord[] = data.devices || deviceList.filter((d) => d.id !== deviceId);
+        setDeviceList(nextList);
+        if (nextList.length < 3) {
+          setShowLockModal(false);
         }
         setMessage({
           type: "success",
-          text: "Device removed successfully. An authorization slot is now free.",
+          text: "Device removed! Access unlocked. Redirecting to dashboard...",
         });
-        router.refresh();
+        setTimeout(() => {
+          window.location.href = "/dashboard";
+        }, 800);
       } else {
         const data = await res.json();
         setMessage({ type: "danger", text: data.error || "Failed to remove device." });

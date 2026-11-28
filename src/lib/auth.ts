@@ -224,14 +224,16 @@ export async function getSession(): Promise<{
     let deviceLocked = false;
     if (account.role === "student" && !needsOnboarding) {
       const devices = getUserDevices(account.id);
-      const deviceToken = cookieStore.get(DEVICE_COOKIE_NAME)?.value;
-      if (deviceToken) {
-        const existing = devices.find((d) => d.device_token === deviceToken);
-        if (!existing && devices.length >= 3) {
+      if (devices.length < 3) {
+        deviceLocked = false;
+      } else {
+        const deviceToken = cookieStore.get(DEVICE_COOKIE_NAME)?.value;
+        if (deviceToken) {
+          const existing = devices.find((d) => d.device_token === deviceToken);
+          deviceLocked = !existing;
+        } else {
           deviceLocked = true;
         }
-      } else if (devices.length >= 3) {
-        deviceLocked = true;
       }
     }
 
