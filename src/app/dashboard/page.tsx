@@ -12,9 +12,6 @@ export default async function DashboardPage() {
   if (session.needsOnboarding) {
     redirect("/onboarding");
   }
-  if (Boolean(session.account.must_change_password)) {
-    redirect("/change-password?first_login=1");
-  }
 
   const { account, student } = session;
   if (account.role === "admin") {

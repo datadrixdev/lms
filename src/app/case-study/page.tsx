@@ -11,9 +11,6 @@ export default async function CaseStudyPage() {
   if (session.needsOnboarding) {
     redirect("/onboarding");
   }
-  if (Boolean(session.account.must_change_password)) {
-    redirect("/change-password?first_login=1");
-  }
 
   const { student, account } = session;
   const isAdmin = account.role === "admin";

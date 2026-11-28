@@ -236,9 +236,10 @@ export function getStudentByPhone(phone: string): (StudentRecord & { account_id?
   if (!cleanPhone || cleanPhone.length < 10) return undefined;
   
   const all = db.prepare(`
-    SELECT s.*, a.id as account_id
+    SELECT s.*, COALESCE(a.id, a2.id) as account_id
     FROM students s
     LEFT JOIN lms_accounts a ON a.student_id = s.id
+    LEFT JOIN lms_accounts a2 ON LOWER(a2.email) = LOWER(s.email) AND a.id IS NULL
   `).all() as (StudentRecord & { account_id?: number })[];
   
   return all.find((s) => (s.phone || "").replace(/[^0-9]/g, "").endsWith(cleanPhone));

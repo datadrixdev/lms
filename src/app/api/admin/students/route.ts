@@ -61,8 +61,8 @@ export async function POST(req: Request) {
     const now = new Date().toISOString().replace("T", " ").substring(0, 19);
     const cleanEmail = (data.email || "").trim().toLowerCase();
     const cleanStudentId = (data.student_id || "").trim();
-    const cleanPhone = (data.phone || "").trim().replace(/\s+/g, "");
-    const initialPassword = cleanPhone || "Datadrix@123";
+    const cleanPhoneDigits = (data.phone || "").replace(/[^0-9]/g, "").slice(-10);
+    const initialPassword = cleanPhoneDigits || (data.phone || "").trim().replace(/\s+/g, "") || "Datadrix@123";
     const defaultPasswordHash = hashWerkzeugPassword(initialPassword);
     const targetType = data.student_type || "professional";
 
@@ -110,16 +110,20 @@ export async function POST(req: Request) {
         db.prepare(`
           UPDATE lms_accounts SET
             student_id = ?,
+            password_hash = ?,
+            must_change_password = 0,
             is_active_account = 1,
+            failed_login_attempts = 0,
+            locked_until = NULL,
             updated_at = ?
           WHERE id = ?
-        `).run(existingStudent.id, now, existingAccount.id);
+        `).run(existingStudent.id, defaultPasswordHash, now, existingAccount.id);
       } else {
         db.prepare(`
           INSERT INTO lms_accounts (
             student_id, email, password_hash, role, must_change_password,
             is_active_account, failed_login_attempts, created_at, updated_at
-          ) VALUES (?, ?, ?, 'student', 1, 1, 0, ?, ?)
+          ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?)
         `).run(existingStudent.id, cleanEmail, defaultPasswordHash, now, now);
       }
 
@@ -157,16 +161,20 @@ export async function POST(req: Request) {
       db.prepare(`
         UPDATE lms_accounts SET
           student_id = ?,
+          password_hash = ?,
+          must_change_password = 0,
           is_active_account = 1,
+          failed_login_attempts = 0,
+          locked_until = NULL,
           updated_at = ?
         WHERE id = ?
-      `).run(studentId, now, existingAccount.id);
+      `).run(studentId, defaultPasswordHash, now, existingAccount.id);
     } else {
       const accountStmt = db.prepare(`
         INSERT INTO lms_accounts (
           student_id, email, password_hash, role, must_change_password,
           is_active_account, failed_login_attempts, created_at, updated_at
-        ) VALUES (?, ?, ?, 'student', 1, 1, 0, ?, ?)
+        ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?)
       `);
 
       accountStmt.run(studentId, cleanEmail, defaultPasswordHash, now, now);
