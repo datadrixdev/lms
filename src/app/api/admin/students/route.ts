@@ -1,6 +1,24 @@
 import { NextResponse } from "next/server";
 import { getSession, hashWerkzeugPassword } from "@/lib/auth";
-import { db, toggleStudentStatus, StudentRecord } from "@/lib/db";
+import { db, toggleStudentStatus, getAllStudents, StudentRecord, LMSAccountRecord } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+export async function GET() {
+  const session = await getSession();
+  if (!session || session.account.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const students = getAllStudents();
+    return NextResponse.json({ success: true, students });
+  } catch (err: any) {
+    console.error("GET students error:", err);
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -41,6 +59,77 @@ export async function POST(req: Request) {
     }
 
     const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+    const cleanEmail = (data.email || "").trim().toLowerCase();
+    const cleanStudentId = (data.student_id || "").trim();
+    const cleanPhone = (data.phone || "").trim().replace(/\s+/g, "");
+    const initialPassword = cleanPhone || "Datadrix@123";
+    const defaultPasswordHash = hashWerkzeugPassword(initialPassword);
+    const targetType = data.student_type || "professional";
+
+    // Check if student already exists by email or student_id
+    const existingStudent = db.prepare(`
+      SELECT * FROM students
+      WHERE LOWER(email) = ? OR LOWER(student_id) = ?
+    `).get(cleanEmail, cleanStudentId.toLowerCase()) as StudentRecord | undefined;
+
+    if (existingStudent) {
+      // Update existing student record to specified tier (e.g. professional)
+      db.prepare(`
+        UPDATE students SET
+          student_id = ?,
+          username = ?,
+          email = ?,
+          phone = ?,
+          course = ?,
+          start_date = ?,
+          duration = ?,
+          student_type = ?,
+          is_active = 1,
+          updated_at = ?
+        WHERE id = ?
+      `).run(
+        cleanStudentId || existingStudent.student_id,
+        data.username || existingStudent.username,
+        cleanEmail,
+        data.phone || existingStudent.phone,
+        data.course || existingStudent.course,
+        data.start_date || existingStudent.start_date,
+        data.duration || existingStudent.duration,
+        targetType,
+        now,
+        existingStudent.id
+      );
+
+      // Check if account already exists for this email or student
+      const existingAccount = db.prepare(`
+        SELECT * FROM lms_accounts
+        WHERE LOWER(email) = ? OR student_id = ?
+      `).get(cleanEmail, existingStudent.id) as LMSAccountRecord | undefined;
+
+      if (existingAccount) {
+        db.prepare(`
+          UPDATE lms_accounts SET
+            student_id = ?,
+            is_active_account = 1,
+            updated_at = ?
+          WHERE id = ?
+        `).run(existingStudent.id, now, existingAccount.id);
+      } else {
+        db.prepare(`
+          INSERT INTO lms_accounts (
+            student_id, email, password_hash, role, must_change_password,
+            is_active_account, failed_login_attempts, created_at, updated_at
+          ) VALUES (?, ?, ?, 'student', 1, 1, 0, ?, ?)
+        `).run(existingStudent.id, cleanEmail, defaultPasswordHash, now, now);
+      }
+
+      return NextResponse.json({ success: true, studentId: existingStudent.id, updated: true });
+    }
+
+    // Student does not exist; check if account exists with this email
+    const existingAccount = db.prepare(`
+      SELECT * FROM lms_accounts WHERE LOWER(email) = ?
+    `).get(cleanEmail) as LMSAccountRecord | undefined;
 
     const studentStmt = db.prepare(`
       INSERT INTO students (
@@ -50,31 +139,38 @@ export async function POST(req: Request) {
     `);
 
     const result = studentStmt.run(
-      data.student_id,
+      cleanStudentId,
       data.username,
-      data.email,
+      cleanEmail,
       data.phone,
       data.course,
       data.start_date,
       data.duration,
       now,
       now,
-      data.student_type || "free"
+      targetType
     );
 
-    const studentId = result.lastInsertRowid;
-    const cleanPhone = (data.phone || "").trim().replace(/\s+/g, "");
-    const initialPassword = cleanPhone || "Datadrix@123";
-    const defaultPasswordHash = hashWerkzeugPassword(initialPassword);
+    const studentId = Number(result.lastInsertRowid);
 
-    const accountStmt = db.prepare(`
-      INSERT INTO lms_accounts (
-        student_id, email, password_hash, role, must_change_password,
-        is_active_account, failed_login_attempts, created_at, updated_at
-      ) VALUES (?, ?, ?, 'student', 1, 1, 0, ?, ?)
-    `);
+    if (existingAccount) {
+      db.prepare(`
+        UPDATE lms_accounts SET
+          student_id = ?,
+          is_active_account = 1,
+          updated_at = ?
+        WHERE id = ?
+      `).run(studentId, now, existingAccount.id);
+    } else {
+      const accountStmt = db.prepare(`
+        INSERT INTO lms_accounts (
+          student_id, email, password_hash, role, must_change_password,
+          is_active_account, failed_login_attempts, created_at, updated_at
+        ) VALUES (?, ?, ?, 'student', 1, 1, 0, ?, ?)
+      `);
 
-    accountStmt.run(studentId, data.email, defaultPasswordHash, now, now);
+      accountStmt.run(studentId, cleanEmail, defaultPasswordHash, now, now);
+    }
 
     return NextResponse.json({ success: true, studentId });
   } catch (err: any) {

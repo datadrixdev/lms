@@ -27,6 +27,9 @@ function formatDateMed(dateStr: string | null | undefined): string {
   return dateStr;
 }
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function AdminDashboardPage() {
   const session = await getSession();
   if (!session) {

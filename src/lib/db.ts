@@ -347,9 +347,13 @@ export function getKnowledgeProblems(category?: string): KnowledgeProblemRecord[
 export function getAllStudents(): StudentRecord[] {
   return db
     .prepare(`
-      SELECT s.*, a.id as account_id, a.must_change_password, a.is_active_account
+      SELECT s.*, 
+             COALESCE(a.id, a2.id) as account_id, 
+             COALESCE(a.must_change_password, a2.must_change_password, 0) as must_change_password, 
+             COALESCE(a.is_active_account, a2.is_active_account, 1) as is_active_account
       FROM students s
       LEFT JOIN lms_accounts a ON a.student_id = s.id
+      LEFT JOIN lms_accounts a2 ON LOWER(a2.email) = LOWER(s.email) AND a.id IS NULL
       ORDER BY s.id DESC
     `)
     .all() as StudentRecord[];

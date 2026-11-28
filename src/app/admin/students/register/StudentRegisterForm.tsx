@@ -72,8 +72,8 @@ export default function StudentRegisterForm() {
         return;
       }
 
-      router.push("/admin/students");
-      router.refresh();
+      // Hard navigation to bypass client router cache and display the freshly registered student
+      window.location.href = "/admin/students";
     } catch (err: any) {
       setError("An error occurred during student registration.");
       setLoading(false);

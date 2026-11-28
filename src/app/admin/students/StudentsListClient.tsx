@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StudentRecord } from "@/lib/db";
@@ -13,8 +13,39 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
   const router = useRouter();
   const [students, setStudents] = useState<StudentRecord[]>(initialStudents);
   const [syncing, setSyncing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [message, setMessage] = useState<{ type: "success" | "danger" | "info"; text: string } | null>(null);
+
+  // Sync state whenever server component re-renders with fresh initialStudents
+  useEffect(() => {
+    setStudents(initialStudents);
+  }, [initialStudents]);
+
+  // Client-side fetch to guarantee freshest records on mount or manual refresh
+  const refreshStudents = async (showSuccessMsg = false) => {
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/admin/students");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.students) {
+          setStudents(data.students);
+          if (showSuccessMsg) {
+            setMessage({ type: "success", text: "Student roster refreshed successfully." });
+          }
+        }
+      }
+    } catch (err: any) {
+      console.error("Failed to refresh student roster:", err);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    refreshStudents();
+  }, []);
 
   async function handleSync() {
     setSyncing(true);
@@ -30,6 +61,7 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
         throw new Error(data.error || "Sync failed");
       }
       setMessage({ type: "info", text: data.message || `Sync completed. ${data.count} accounts provisioned.` });
+      await refreshStudents();
       router.refresh();
     } catch (err: any) {
       setMessage({ type: "danger", text: err.message || "Failed to sync student accounts" });
@@ -91,6 +123,16 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
           </p>
         </div>
         <div className="d-flex gap-2">
+          <button
+            type="button"
+            onClick={() => refreshStudents(true)}
+            disabled={refreshing}
+            className="btn btn-secondary-datadrix"
+            title="Fetch latest student roster from database"
+          >
+            <i className={`bi bi-arrow-clockwise me-1 ${refreshing ? "spin-icon" : ""}`}></i>
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
           <button
             type="button"
             onClick={handleSync}
