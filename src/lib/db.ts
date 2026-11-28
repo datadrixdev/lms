@@ -3,7 +3,36 @@ import path from "path";
 import fs from "fs";
 
 // Locate the SQLite database in the data/ directory
-const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "data", "datadrix_lms.db");
+const defaultDbPath = path.join(process.cwd(), "data", "datadrix_lms.db");
+let dbPath = process.env.DATABASE_PATH || defaultDbPath;
+
+if (process.env.VERCEL) {
+  const tmpDir = "/tmp";
+  const tmpPath = path.join(tmpDir, "datadrix_lms.db");
+  try {
+    if (!fs.existsSync(tmpPath)) {
+      const candidates = [
+        dbPath,
+        path.join(process.cwd(), "data", "datadrix_lms.db"),
+        path.resolve("./data/datadrix_lms.db"),
+      ];
+      let copied = false;
+      for (const candidate of candidates) {
+        if (fs.existsSync(candidate)) {
+          fs.copyFileSync(candidate, tmpPath);
+          copied = true;
+          break;
+        }
+      }
+      if (!copied) {
+        console.warn("Source database not found in candidates:", candidates);
+      }
+    }
+    dbPath = tmpPath;
+  } catch (err) {
+    console.error("Error setting up /tmp SQLite DB:", err);
+  }
+}
 
 export const db = new Database(dbPath, {
   // verbose: console.log
