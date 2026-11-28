@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   serverExternalPackages: ["better-sqlite3"],
   outputFileTracingIncludes: {
-    "/*": ["./data/**/*"],
-    "/**": ["./data/**/*"],
+    "/*": ["./data/**/*", "./public/**/*"],
+    "/**": ["./data/**/*", "./public/**/*"],
   },
 };
 

@@ -97,34 +97,44 @@ export async function POST(req: Request) {
 
     // Fallback to bundled sample actual files if admin output file is unreachable/unset
     if (!actualBuffer) {
-      let fallbackPath = "";
+      let filename = "";
       if (problemType === "regression") {
-        fallbackPath = path.join(
-          process.cwd(),
-          "public",
-          "uploads",
-          "case_studies",
-          "house_price_regression_actual.csv"
-        );
+        filename = "house_price_regression_actual.csv";
       } else if (problemType === "auc_roc") {
-        fallbackPath = path.join(
-          process.cwd(),
-          "public",
-          "uploads",
-          "case_studies",
-          "aucroc_benchmark_actual.csv"
-        );
+        filename = "aucroc_benchmark_actual.csv";
       } else {
-        fallbackPath = path.join(
-          process.cwd(),
-          "public",
-          "uploads",
-          "case_studies",
-          "ecommerce_churn_actual.csv"
-        );
+        filename = "ecommerce_churn_actual.csv";
       }
-      if (fs.existsSync(fallbackPath)) {
-        actualBuffer = fs.readFileSync(fallbackPath);
+
+      const candidatePaths = [
+        path.join(process.cwd(), "public", "uploads", "case_studies", filename),
+        path.resolve("./public/uploads/case_studies", filename),
+        path.resolve(process.cwd(), "public", "uploads", "case_studies", filename),
+      ];
+
+      for (const p of candidatePaths) {
+        if (fs.existsSync(p)) {
+          try {
+            actualBuffer = fs.readFileSync(p);
+            break;
+          } catch (e) {
+            // ignore
+          }
+        }
+      }
+
+      // If still not found locally (e.g. running on Vercel lambda), fetch from live site URL
+      if (!actualBuffer) {
+        try {
+          const appUrl = process.env.APP_BASE_URL || "https://lms-blackeye1.vercel.app";
+          const res = await fetch(`${appUrl}/uploads/case_studies/${filename}`);
+          if (res.ok) {
+            const txt = await res.text();
+            actualBuffer = Buffer.from(txt, "utf-8");
+          }
+        } catch (e) {
+          console.warn("Failed remote fetch of fallback actual CSV:", e);
+        }
       }
     }
 
@@ -132,7 +142,7 @@ export async function POST(req: Request) {
     const predBytes = await file.arrayBuffer();
     const predBuffer = Buffer.from(predBytes);
 
-    // 5. Construct Multipart Payload for Flask API (http://127.0.0.1:8801/evaluate)
+    // 5. Construct Multipart Payload for Evaluation API
     const flaskFormData = new FormData();
     flaskFormData.append("problem_type", problemType);
 
@@ -160,8 +170,12 @@ export async function POST(req: Request) {
       flaskFormData.append("predicted_file", new Blob([new Uint8Array(predBuffer)], { type: "text/csv" }), file.name);
     }
 
-    // 6. Call the Headless Evaluation API
-    const flaskRes = await fetch("http://127.0.0.1:8801/evaluate", {
+    // 6. Call the Headless Evaluation API (https://accuracy-model.vercel.app/evaluate)
+    const evalApiUrl =
+      process.env.ACCURACY_MODEL_API_URL ||
+      "https://accuracy-model.vercel.app/evaluate";
+
+    const flaskRes = await fetch(evalApiUrl, {
       method: "POST",
       body: flaskFormData,
     });
