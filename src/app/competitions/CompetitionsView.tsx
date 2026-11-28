@@ -464,6 +464,27 @@ export default function CompetitionsView({
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 
+  // Sample Submission Image Viewer Modal State
+  const [sampleModal, setSampleModal] = useState<{
+    isOpen: boolean;
+    id: number;
+    title: string;
+    imageUrl: string;
+  } | null>(null);
+
+  const openSampleImageModal = (cs: CaseStudyRecord) => {
+    setSampleModal({
+      isOpen: true,
+      id: cs.id,
+      title: cs.title,
+      imageUrl: `/api/case-study/sample-preview?id=${cs.id}`,
+    });
+  };
+
+  const closeSampleImageModal = () => {
+    setSampleModal(null);
+  };
+
   // Submit Modal Form State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -1611,14 +1632,15 @@ export default function CompetitionsView({
                             </a>
 
                             {/* 2. Sample Submission Button */}
-                            <a
-                              href={`/api/case-study/download?id=${cs.id}&type=sample`}
-                              download
+                            <button
+                              type="button"
                               className="btn btn-competition-action w-100 d-flex align-items-center justify-content-center gap-2"
+                              onClick={() => openSampleImageModal(cs)}
+                              title="View sample submission format image"
                             >
-                              <i className="bi bi-download"></i>
+                              <i className="bi bi-file-earmark-image text-primary"></i>
                               <span>Sample Submission</span>
-                            </a>
+                            </button>
 
                             {/* 3. Upload Result Button */}
                             <button
@@ -2453,6 +2475,104 @@ export default function CompetitionsView({
                 >
                   <i className="bi bi-upload me-1"></i> Upload New Result
                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* COMPACT IMAGE VIEWER POPUP WINDOW */}
+      {sampleModal && sampleModal.isOpen && (
+        <div
+          className="modal fade show d-block"
+          tabIndex={-1}
+          style={{
+            backgroundColor: "rgba(15, 23, 42, 0.7)",
+            backdropFilter: "blur(3px)",
+            zIndex: 1060,
+          }}
+          onClick={closeSampleImageModal}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered"
+            style={{ maxWidth: "416px", width: "90%" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content rounded-4 border-0 shadow-lg overflow-hidden bg-white">
+              {/* Header */}
+              <div className="modal-header border-bottom px-3 py-2 bg-light d-flex align-items-center justify-content-between">
+                <div className="d-flex align-items-center gap-2">
+                  <div
+                    className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
+                    style={{ width: "28px", height: "28px" }}
+                  >
+                    <i className="bi bi-image" style={{ fontSize: "0.85rem" }}></i>
+                  </div>
+                  <div>
+                    <h6 className="modal-title fw-bold text-dark mb-0" style={{ fontSize: "0.92rem" }}>
+                      Sample Submission Format
+                    </h6>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={closeSampleImageModal}
+                  aria-label="Close"
+                ></button>
+              </div>
+
+              {/* Body: Image Container */}
+              <div className="modal-body p-2.5 bg-light-subtle text-center">
+                <div
+                  className="bg-white rounded-3 border p-2 shadow-xs d-flex align-items-center justify-content-center"
+                  style={{ minHeight: "176px", maxHeight: "336px", overflow: "hidden" }}
+                >
+                  <img
+                    src={sampleModal.imageUrl}
+                    alt="Sample Submission"
+                    className="img-fluid rounded"
+                    style={{
+                      maxHeight: "312px",
+                      maxWidth: "100%",
+                      objectFit: "contain",
+                    }}
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = "none";
+                      const parent = target.parentElement;
+                      if (parent && !parent.querySelector(".fallback-box")) {
+                        const fb = document.createElement("div");
+                        fb.className = "fallback-box py-3 px-2 text-center";
+                        fb.innerHTML = `
+                          <i class="bi bi-file-earmark-image fs-3 text-primary d-block mb-1"></i>
+                          <div class="fw-semibold text-dark small mb-1">Sample Submission Format</div>
+                          <div class="text-muted small" style="font-size:0.75rem;">Preview reference image. Click download below to save the file.</div>
+                        `;
+                        parent.appendChild(fb);
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Footer with Download and Close buttons */}
+              <div className="modal-footer border-top px-3 py-2.5 bg-light d-flex justify-content-between align-items-center">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary px-3"
+                  onClick={closeSampleImageModal}
+                >
+                  Close
+                </button>
+                <a
+                  href={`/api/case-study/download?id=${sampleModal.id}&type=sample`}
+                  download
+                  className="btn btn-sm btn-primary-datadrix d-inline-flex align-items-center gap-1.5 px-3 py-1.5"
+                >
+                  <i className="bi bi-download"></i>
+                  <span>Download</span>
+                </a>
               </div>
             </div>
           </div>
