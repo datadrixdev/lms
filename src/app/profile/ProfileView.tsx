@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { StudentRecord, LMSAccountRecord, UserDeviceRecord } from "@/lib/db";
 
@@ -16,6 +16,17 @@ export default function ProfileView({ student, account, devices, deviceLocked }:
   const [deviceList, setDeviceList] = useState<UserDeviceRecord[]>(devices);
   const [revoking, setRevoking] = useState<number | null>(null);
 
+  useEffect(() => {
+    fetch("/api/profile/devices/sync", { method: "POST" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.devices) {
+          setDeviceList(data.devices);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   async function handleRevoke(deviceId: number) {
     if (!confirm("Are you sure you want to remove this saved device?")) return;
     setRevoking(deviceId);
@@ -26,7 +37,12 @@ export default function ProfileView({ student, account, devices, deviceLocked }:
         body: JSON.stringify({ deviceId }),
       });
       if (res.ok) {
-        setDeviceList((prev) => prev.filter((d) => d.id !== deviceId));
+        const data = await res.json();
+        if (data.devices) {
+          setDeviceList(data.devices);
+        } else {
+          setDeviceList((prev) => prev.filter((d) => d.id !== deviceId));
+        }
         router.refresh();
       }
     } catch (err) {

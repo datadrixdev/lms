@@ -1,5 +1,6 @@
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
+import DeviceTracker from "./DeviceTracker";
 import { getSession } from "@/lib/auth";
 
 interface AppShellProps {
@@ -32,6 +33,7 @@ export default async function AppShell({ children }: AppShellProps) {
   if (needsOnboarding) {
     return (
       <>
+        <DeviceTracker />
         <Navbar user={userObj} needsOnboarding={true} />
         <main>{children}</main>
       </>
@@ -40,6 +42,7 @@ export default async function AppShell({ children }: AppShellProps) {
 
   return (
     <>
+      <DeviceTracker />
       <Navbar user={userObj} />
       <div className="app-container">
         <Sidebar isAdmin={isAdmin} deviceLocked={deviceLocked} />

@@ -1,10 +1,13 @@
 import crypto from "crypto";
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import {
   getAccountById,
   getStudentByAccountId,
   getUserDevices,
+  getDeviceByToken,
+  registerUserDevice,
+  updateLastActiveDevice,
   LMSAccountRecord,
   StudentRecord,
 } from "./db";
@@ -13,7 +16,108 @@ const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || "datadrix-secret-key-production-lms-super-secure"
 );
 const COOKIE_NAME = "datadrix_session";
-const DEVICE_COOKIE_NAME = "datadrix_device_token";
+export const DEVICE_COOKIE_NAME = "datadrix_device_token";
+
+export function parseDeviceInfo(userAgent: string, ip: string) {
+  let browser = "Web Browser";
+  let os = "Unknown OS";
+  let deviceType = "desktop";
+
+  const ua = userAgent || "";
+
+  if (/mobile/i.test(ua)) {
+    deviceType = "mobile";
+  } else if (/tablet|ipad/i.test(ua)) {
+    deviceType = "tablet";
+  }
+
+  if (/windows/i.test(ua)) {
+    os = "Windows";
+  } else if (/android/i.test(ua)) {
+    os = "Android";
+    deviceType = "mobile";
+  } else if (/iphone|ipod/i.test(ua)) {
+    os = "iOS";
+    deviceType = "mobile";
+  } else if (/ipad/i.test(ua)) {
+    os = "iPadOS";
+    deviceType = "tablet";
+  } else if (/macintosh|mac os x/i.test(ua)) {
+    os = "macOS";
+  } else if (/linux/i.test(ua)) {
+    os = "Linux";
+  }
+
+  if (/edg/i.test(ua)) {
+    browser = "Microsoft Edge";
+  } else if (/opr|opera/i.test(ua)) {
+    browser = "Opera";
+  } else if (/chrome|crios/i.test(ua)) {
+    browser = "Google Chrome";
+  } else if (/firefox|fxios/i.test(ua)) {
+    browser = "Mozilla Firefox";
+  } else if (/safari/i.test(ua) && !/chrome|crios|android/i.test(ua)) {
+    browser = "Apple Safari";
+  }
+
+  const deviceName = `${browser} on ${os}`;
+  return { browser, os, deviceType, deviceName, ip, ua };
+}
+
+export async function syncUserDevice(
+  accountId: number,
+  headersList: Headers,
+  cookieStore: any
+) {
+  const ua = headersList.get("user-agent") || "";
+  const ip =
+    headersList.get("x-forwarded-for")?.split(",")[0].trim() ||
+    headersList.get("x-real-ip") ||
+    "127.0.0.1";
+  const existingToken = cookieStore.get(DEVICE_COOKIE_NAME)?.value;
+
+  if (existingToken) {
+    const existing = getDeviceByToken(accountId, existingToken);
+    if (existing) {
+      updateLastActiveDevice(existing.id);
+      return {
+        registered: true,
+        deviceId: existing.id,
+        token: existingToken,
+        locked: false,
+      };
+    }
+  }
+
+  const devices = getUserDevices(accountId);
+  if (devices.length >= 3) {
+    return { registered: false, locked: true };
+  }
+
+  const newToken = crypto.randomBytes(32).toString("base64url");
+  const info = parseDeviceInfo(ua, ip);
+
+  registerUserDevice(
+    accountId,
+    newToken,
+    info.deviceName,
+    info.deviceType,
+    info.browser,
+    info.os,
+    info.ip,
+    info.ua
+  );
+
+  cookieStore.set(DEVICE_COOKIE_NAME, newToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365, // 1 year
+  });
+
+  return { registered: true, token: newToken, locked: false };
+}
 
 export function verifyWerkzeugPassword(password: string, storedHash: string): boolean {
   if (!storedHash) return false;
@@ -63,6 +167,16 @@ export function hashWerkzeugPassword(password: string): string {
 
 export async function createSession(account: LMSAccountRecord, needsOnboarding = false) {
   const cookieStore = await cookies();
+
+  if (account.role === "student") {
+    try {
+      const headersList = await headers();
+      await syncUserDevice(account.id, headersList, cookieStore);
+    } catch (err) {
+      console.error("Device registration error in createSession:", err);
+    }
+  }
+
   const token = await new SignJWT({
     accountId: account.id,
     email: account.email,
