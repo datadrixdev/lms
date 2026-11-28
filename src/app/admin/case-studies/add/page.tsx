@@ -1,0 +1,26 @@
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { getCaseStudyById } from "@/lib/db";
+import CaseStudyForm from "./CaseStudyForm";
+
+export default async function AddCaseStudyPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ edit?: string }> | { edit?: string };
+}) {
+  const session = await getSession();
+  if (!session) {
+    redirect("/login");
+  }
+  if (session.account.role !== "admin") {
+    redirect("/dashboard");
+  }
+
+  const sp = await searchParams;
+  let initialCaseStudy = undefined;
+  if (sp?.edit) {
+    initialCaseStudy = getCaseStudyById(Number(sp.edit));
+  }
+
+  return <CaseStudyForm initialCaseStudy={initialCaseStudy} isEdit={Boolean(initialCaseStudy)} />;
+}

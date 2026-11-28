@@ -1,0 +1,30 @@
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { getCaseStudies } from "@/lib/db";
+import CompetitionsView from "../competitions/CompetitionsView";
+
+export default async function CaseStudyPage() {
+  const session = await getSession();
+  if (!session) {
+    redirect("/login");
+  }
+  if (session.needsOnboarding) {
+    redirect("/onboarding");
+  }
+  if (Boolean(session.account.must_change_password)) {
+    redirect("/change-password?first_login=1");
+  }
+
+  const { student, account } = session;
+  const isAdmin = account.role === "admin";
+  const caseStudies = getCaseStudies(student?.course);
+
+  return (
+    <CompetitionsView
+      caseStudies={caseStudies}
+      isAdmin={isAdmin}
+      userName={student?.username || account.email.split("@")[0]}
+      userId={account.id}
+    />
+  );
+}

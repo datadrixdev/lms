@@ -1,0 +1,771 @@
+import Database from "better-sqlite3";
+import path from "path";
+import fs from "fs";
+
+// Locate the SQLite database in the data/ directory
+const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "data", "datadrix_lms.db");
+
+export const db = new Database(dbPath, {
+  // verbose: console.log
+});
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
+
+// Ensure case_studies has order_index
+try {
+  const caseStudiesColumns = db.prepare("PRAGMA table_info(case_studies)").all() as { name: string }[];
+  if (!caseStudiesColumns.some(c => c.name === "order_index")) {
+    db.exec("ALTER TABLE case_studies ADD COLUMN order_index INTEGER NOT NULL DEFAULT 0");
+  }
+} catch (e) {
+  // table might not exist yet
+}
+
+// Ensure password_reset_tokens table exists with account_id and nullable student_id
+db.exec(`
+  CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL,
+    student_id INTEGER,
+    token_hash VARCHAR(128) NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+    used_at DATETIME,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY(account_id) REFERENCES lms_accounts (id) ON DELETE CASCADE,
+    FOREIGN KEY(student_id) REFERENCES students (id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_prt_hash ON password_reset_tokens(token_hash);
+`);
+
+// Ensure case_study_submissions table exists
+db.exec(`
+  CREATE TABLE IF NOT EXISTS case_study_submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL,
+    case_study_id INTEGER NOT NULL,
+    model_name TEXT NOT NULL,
+    problem_type TEXT NOT NULL,
+    target_metric TEXT NOT NULL,
+    target_score REAL NOT NULL,
+    formatted_score TEXT NOT NULL,
+    passed_benchmark INTEGER NOT NULL DEFAULT 0,
+    rank INTEGER NOT NULL DEFAULT 1,
+    metrics_json TEXT NOT NULL,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY(account_id) REFERENCES lms_accounts(id),
+    FOREIGN KEY(case_study_id) REFERENCES case_studies(id)
+  );
+`);
+
+export interface StudentRecord {
+  id: number;
+  student_id: string;
+  username: string;
+  email: string;
+  phone: string;
+  course: string;
+  start_date: string;
+  duration: string;
+  is_active: number;
+  created_at: string;
+  updated_at: string;
+  student_type: string;
+  account_id?: number | null;
+  must_change_password?: number | null;
+  is_active_account?: number | null;
+}
+
+export interface LMSAccountRecord {
+  id: number;
+  student_id: number | null;
+  email: string;
+  password_hash: string;
+  role: string;
+  must_change_password: number;
+  is_active_account: number;
+  failed_login_attempts: number;
+  locked_until: string | null;
+  created_at: string;
+  updated_at: string;
+  last_login_at: string | null;
+  google_id: string | null;
+}
+
+export interface UserDeviceRecord {
+  id: number;
+  account_id: number;
+  device_token: string;
+  device_name: string;
+  device_type: string;
+  browser: string | null;
+  os: string | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
+  last_active_at: string;
+}
+
+export interface CaseStudyRecord {
+  id: number;
+  title: string;
+  description: string;
+  image_url: string | null;
+  dataset_gdrive_url: string;
+  sample_submission_gdrive_url: string | null;
+  dataset_metadata: string | null;
+  min_accuracy_required: string;
+  evaluation_metric: string;
+  course: string;
+  category: string;
+  difficulty: string;
+  is_active: number;
+  created_at: string;
+  created_by_id: number | null;
+  output_file_url: string | null;
+  overview: string | null;
+  order_index?: number;
+}
+
+export interface AssignmentRecord {
+  id: number;
+  title: string;
+  course: string;
+  description: string;
+  due_date: string;
+  total_points: number;
+  resource_link: string | null;
+  created_at: string;
+  created_by_id: number | null;
+  order_index: number;
+}
+
+export interface ClassNoteRecord {
+  id: number;
+  title: string;
+  course: string;
+  module_name: string | null;
+  content: string;
+  resource_link: string | null;
+  created_at: string;
+  created_by_id: number | null;
+  pdf_filename: string | null;
+  page_count: number;
+  file_size_mb: number;
+  order_index: number;
+}
+
+export interface KnowledgeProblemRecord {
+  id: number;
+  title: string;
+  category: string;
+  course: string;
+  difficulty: string;
+  problem_statement: string;
+  constraints: string | null;
+  sample_input_output: string | null;
+  solution_code: string;
+  solution_language: string;
+  complexity_analysis: string | null;
+  explanation_text: string;
+  video_url: string | null;
+  video_title: string | null;
+  video_duration: string | null;
+  created_at: string;
+  created_by_id: number | null;
+  python_code: string | null;
+}
+
+// Queries
+export function getAccountByEmail(email: string): LMSAccountRecord | undefined {
+  return db
+    .prepare("SELECT * FROM lms_accounts WHERE LOWER(email) = LOWER(?)")
+    .get(email) as LMSAccountRecord | undefined;
+}
+
+export function getAccountById(id: number): LMSAccountRecord | undefined {
+  return db
+    .prepare("SELECT * FROM lms_accounts WHERE id = ?")
+    .get(id) as LMSAccountRecord | undefined;
+}
+
+export function getStudentByAccountId(accountId: number): StudentRecord | undefined {
+  const account = getAccountById(accountId);
+  if (!account || !account.student_id) return undefined;
+  return db
+    .prepare("SELECT * FROM students WHERE id = ?")
+    .get(account.student_id) as StudentRecord | undefined;
+}
+
+export function getStudentByEmail(email: string): StudentRecord | undefined {
+  return db
+    .prepare("SELECT * FROM students WHERE LOWER(email) = LOWER(?)")
+    .get(email) as StudentRecord | undefined;
+}
+
+export function getStudentByPhone(phone: string): (StudentRecord & { account_id?: number }) | undefined {
+  const cleanPhone = phone.replace(/[^0-9]/g, "").slice(-10);
+  if (!cleanPhone || cleanPhone.length < 10) return undefined;
+  
+  const all = db.prepare(`
+    SELECT s.*, a.id as account_id
+    FROM students s
+    LEFT JOIN lms_accounts a ON a.student_id = s.id
+  `).all() as (StudentRecord & { account_id?: number })[];
+  
+  return all.find((s) => (s.phone || "").replace(/[^0-9]/g, "").endsWith(cleanPhone));
+}
+
+export function getUserDevices(accountId: number): UserDeviceRecord[] {
+  return db
+    .prepare("SELECT * FROM user_devices WHERE account_id = ? ORDER BY last_active_at DESC")
+    .all(accountId) as UserDeviceRecord[];
+}
+
+export function getDeviceByToken(accountId: number, token: string): UserDeviceRecord | undefined {
+  return db
+    .prepare("SELECT * FROM user_devices WHERE account_id = ? AND device_token = ?")
+    .get(accountId, token) as UserDeviceRecord | undefined;
+}
+
+export function registerUserDevice(
+  accountId: number,
+  token: string,
+  name: string,
+  type: string,
+  browser: string,
+  os: string,
+  ip: string,
+  ua: string
+) {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  return db
+    .prepare(
+      `INSERT INTO user_devices (account_id, device_token, device_name, device_type, browser, os, ip_address, user_agent, created_at, last_active_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(accountId, token, name, type, browser, os, ip, ua, now, now);
+}
+
+export function deleteUserDevice(deviceId: number, accountId: number) {
+  return db
+    .prepare("DELETE FROM user_devices WHERE id = ? AND account_id = ?")
+    .run(deviceId, accountId);
+}
+
+export function updateLastActiveDevice(deviceId: number) {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  return db
+    .prepare("UPDATE user_devices SET last_active_at = ? WHERE id = ?")
+    .run(now, deviceId);
+}
+
+export function getAssignments(course?: string): AssignmentRecord[] {
+  if (course) {
+    return db
+      .prepare("SELECT * FROM assignments WHERE course = ? ORDER BY order_index ASC, id ASC")
+      .all(course) as AssignmentRecord[];
+  }
+  return db
+    .prepare("SELECT * FROM assignments ORDER BY order_index ASC, id ASC")
+    .all() as AssignmentRecord[];
+}
+
+export function getClassNotes(course?: string): ClassNoteRecord[] {
+  if (course) {
+    return db
+      .prepare("SELECT * FROM class_notes WHERE course = ? ORDER BY order_index ASC, id ASC")
+      .all(course) as ClassNoteRecord[];
+  }
+  return db
+    .prepare("SELECT * FROM class_notes ORDER BY order_index ASC, id ASC")
+    .all() as ClassNoteRecord[];
+}
+
+export function getCaseStudies(course?: string): CaseStudyRecord[] {
+  if (course) {
+    return db
+      .prepare("SELECT * FROM case_studies WHERE course = ? AND is_active = 1 ORDER BY order_index ASC, id ASC")
+      .all(course) as CaseStudyRecord[];
+  }
+  return db
+    .prepare("SELECT * FROM case_studies WHERE is_active = 1 ORDER BY order_index ASC, id ASC")
+    .all() as CaseStudyRecord[];
+}
+
+export function getAllCaseStudies(): CaseStudyRecord[] {
+  return db
+    .prepare("SELECT * FROM case_studies ORDER BY order_index ASC, id ASC")
+    .all() as CaseStudyRecord[];
+}
+
+export function getCaseStudyById(id: number): CaseStudyRecord | undefined {
+  return db
+    .prepare("SELECT * FROM case_studies WHERE id = ?")
+    .get(id) as CaseStudyRecord | undefined;
+}
+
+export function getKnowledgeProblems(category?: string): KnowledgeProblemRecord[] {
+  if (category) {
+    return db
+      .prepare("SELECT * FROM knowledge_problems WHERE category = ? ORDER BY id ASC")
+      .all(category) as KnowledgeProblemRecord[];
+  }
+  return db
+    .prepare("SELECT * FROM knowledge_problems ORDER BY id ASC")
+    .all() as KnowledgeProblemRecord[];
+}
+
+export function getAllStudents(): StudentRecord[] {
+  return db
+    .prepare(`
+      SELECT s.*, a.id as account_id, a.must_change_password, a.is_active_account
+      FROM students s
+      LEFT JOIN lms_accounts a ON a.student_id = s.id
+      ORDER BY s.id DESC
+    `)
+    .all() as StudentRecord[];
+}
+
+export function getAccountByGoogleId(googleId: string): LMSAccountRecord | undefined {
+  return db
+    .prepare("SELECT * FROM lms_accounts WHERE google_id = ?")
+    .get(googleId) as LMSAccountRecord | undefined;
+}
+
+export function linkGoogleAccount(accountId: number, googleId: string) {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  return db
+    .prepare("UPDATE lms_accounts SET google_id = ?, updated_at = ? WHERE id = ?")
+    .run(googleId, now, accountId);
+}
+
+export function updateStudentCourseAndPhone(studentId: number, course: string, phone: string) {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  return db
+    .prepare("UPDATE students SET course = ?, phone = ?, updated_at = ? WHERE id = ?")
+    .run(course, phone, now, studentId);
+}
+
+export function createGoogleStudentAndAccount(
+  googleId: string,
+  email: string,
+  name: string,
+  passwordHash: string
+): { accountId: number; studentId: number } {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  const studentCode = `DTX-FREE-${Math.floor(100000 + Math.random() * 900000)}`;
+
+  const studentResult = db
+    .prepare(
+      `INSERT INTO students (
+        student_id, username, email, phone, course, start_date, duration,
+        is_active, created_at, updated_at, student_type
+      ) VALUES (?, ?, ?, 'Pending', 'Data Science & Machine Learning', ?, '3 Months', 1, ?, ?, 'free')`
+    )
+    .run(studentCode, name || email.split("@")[0], email, now.split(" ")[0], now, now);
+
+  const studentId = Number(studentResult.lastInsertRowid);
+
+  const accountResult = db
+    .prepare(
+      `INSERT INTO lms_accounts (
+        student_id, email, password_hash, role, must_change_password,
+        is_active_account, failed_login_attempts, created_at, updated_at, google_id
+      ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?, ?)`
+    )
+    .run(studentId, email, passwordHash, now, now, googleId);
+
+  const accountId = Number(accountResult.lastInsertRowid);
+
+  return { accountId, studentId };
+}
+
+export function updateAccountPassword(accountId: number, passwordHash: string): void {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  db.prepare(
+    "UPDATE lms_accounts SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?"
+  ).run(passwordHash, now, accountId);
+}
+
+export interface PasswordResetTokenRecord {
+  id: number;
+  account_id: number;
+  student_id: number | null;
+  token_hash: string;
+  expires_at: string;
+  used_at: string | null;
+  created_at: string;
+}
+
+export function createPasswordResetToken(
+  accountId: number,
+  studentId: number | null,
+  tokenHash: string,
+  timeoutMinutes = 30
+) {
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + timeoutMinutes * 60 * 1000);
+  const nowStr = now.toISOString().replace("T", " ").substring(0, 19);
+  const expiresStr = expiresAt.toISOString().replace("T", " ").substring(0, 19);
+
+  return db.prepare(`
+    INSERT INTO password_reset_tokens (account_id, student_id, token_hash, expires_at, used_at, created_at)
+    VALUES (?, ?, ?, ?, NULL, ?)
+  `).run(accountId, studentId || null, tokenHash, expiresStr, nowStr);
+}
+
+export function getValidPasswordResetToken(tokenHash: string): PasswordResetTokenRecord | undefined {
+  const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
+  return db.prepare(`
+    SELECT * FROM password_reset_tokens
+    WHERE token_hash = ? AND used_at IS NULL AND datetime(expires_at) > datetime(?)
+  `).get(tokenHash, nowStr) as PasswordResetTokenRecord | undefined;
+}
+
+export function markPasswordResetTokenUsed(tokenHash: string) {
+  const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
+  return db.prepare(`
+    UPDATE password_reset_tokens SET used_at = ? WHERE token_hash = ?
+  `).run(nowStr, tokenHash);
+}
+
+export function resetAccountPassword(accountId: number, passwordHash: string): void {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  db.prepare(`
+    UPDATE lms_accounts
+    SET password_hash = ?, must_change_password = 0, failed_login_attempts = 0, locked_until = NULL, updated_at = ?
+    WHERE id = ?
+  `).run(passwordHash, now, accountId);
+}
+
+export function getAccountByStudentId(studentId: number): LMSAccountRecord | undefined {
+  return db.prepare("SELECT * FROM lms_accounts WHERE student_id = ?").get(studentId) as LMSAccountRecord | undefined;
+}
+
+export function createAssignment(data: {
+  title: string;
+  course: string;
+  description: string;
+  due_date: string;
+  total_points: number;
+  resource_link?: string | null;
+  created_by_id?: number | null;
+}) {
+  const maxOrder = db.prepare("SELECT MAX(order_index) as max_ord FROM assignments WHERE course = ?").get(data.course) as { max_ord: number | null };
+  const nextOrder = (maxOrder?.max_ord ?? 0) + 1;
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+
+  return db.prepare(`
+    INSERT INTO assignments (title, course, description, due_date, total_points, resource_link, created_at, created_by_id, order_index)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    data.title,
+    data.course,
+    data.description,
+    data.due_date,
+    data.total_points,
+    data.resource_link || null,
+    now,
+    data.created_by_id || null,
+    nextOrder
+  );
+}
+
+export function deleteAssignment(id: number) {
+  return db.prepare("DELETE FROM assignments WHERE id = ?").run(id);
+}
+
+export function moveAssignment(id: number, direction: "up" | "down", course?: string) {
+  let items = db.prepare(
+    "SELECT id, order_index FROM assignments " +
+    (course && course !== "all" ? "WHERE course = ? " : "") +
+    "ORDER BY order_index ASC, id ASC"
+  ).all(...(course && course !== "all" ? [course] : [])) as { id: number; order_index: number }[];
+
+  const idx = items.findIndex(it => it.id === id);
+  if (idx === -1) return false;
+
+  const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+  if (targetIdx < 0 || targetIdx >= items.length) return false;
+
+  const cur = items[idx];
+  const target = items[targetIdx];
+
+  db.prepare("UPDATE assignments SET order_index = ? WHERE id = ?").run(target.order_index, cur.id);
+  db.prepare("UPDATE assignments SET order_index = ? WHERE id = ?").run(cur.order_index, target.id);
+  return true;
+}
+
+export function createClassNote(data: {
+  title: string;
+  course: string;
+  module_name: string;
+  content: string;
+  resource_link?: string | null;
+  pdf_filename?: string | null;
+  page_count?: number;
+  file_size_mb?: number;
+  created_by_id?: number | null;
+}) {
+  const maxOrder = db.prepare("SELECT MAX(order_index) as max_ord FROM class_notes WHERE course = ?").get(data.course) as { max_ord: number | null };
+  const nextOrder = (maxOrder?.max_ord ?? 0) + 1;
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+
+  return db.prepare(`
+    INSERT INTO class_notes (title, course, module_name, content, resource_link, pdf_filename, page_count, file_size_mb, created_at, created_by_id, order_index)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    data.title,
+    data.course,
+    data.module_name,
+    data.content,
+    data.resource_link || null,
+    data.pdf_filename || null,
+    data.page_count || 12,
+    data.file_size_mb || 3.5,
+    now,
+    data.created_by_id || null,
+    nextOrder
+  );
+}
+
+export function deleteClassNote(id: number) {
+  return db.prepare("DELETE FROM class_notes WHERE id = ?").run(id);
+}
+
+export function moveClassNote(id: number, direction: "up" | "down", course?: string) {
+  let items = db.prepare(
+    "SELECT id, order_index FROM class_notes " +
+    (course && course !== "all" ? "WHERE course = ? " : "") +
+    "ORDER BY order_index ASC, id ASC"
+  ).all(...(course && course !== "all" ? [course] : [])) as { id: number; order_index: number }[];
+
+  const idx = items.findIndex(it => it.id === id);
+  if (idx === -1) return false;
+
+  const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+  if (targetIdx < 0 || targetIdx >= items.length) return false;
+
+  const cur = items[idx];
+  const target = items[targetIdx];
+
+  db.prepare("UPDATE class_notes SET order_index = ? WHERE id = ?").run(target.order_index, cur.id);
+  db.prepare("UPDATE class_notes SET order_index = ? WHERE id = ?").run(cur.order_index, target.id);
+  return true;
+}
+
+export function createKnowledgeProblem(data: Partial<KnowledgeProblemRecord>) {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  return db.prepare(`
+    INSERT INTO knowledge_problems (
+      title, category, course, difficulty, problem_statement, constraints,
+      sample_input_output, solution_code, solution_language, complexity_analysis,
+      explanation_text, video_url, video_title, video_duration, created_at, created_by_id, python_code
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    data.title,
+    data.category,
+    data.course,
+    data.difficulty,
+    data.problem_statement,
+    data.constraints || null,
+    data.sample_input_output || null,
+    data.solution_code || "",
+    data.solution_language || "python",
+    data.complexity_analysis || null,
+    data.explanation_text || "",
+    data.video_url || null,
+    data.video_title || null,
+    data.video_duration || null,
+    now,
+    data.created_by_id || null,
+    data.python_code || null
+  );
+}
+
+export function updateKnowledgeProblem(id: number, data: Partial<KnowledgeProblemRecord>) {
+  return db.prepare(`
+    UPDATE knowledge_problems SET
+      title = ?, category = ?, course = ?, difficulty = ?, problem_statement = ?,
+      constraints = ?, sample_input_output = ?, solution_code = ?, solution_language = ?,
+      complexity_analysis = ?, explanation_text = ?, video_url = ?, video_title = ?,
+      video_duration = ?, python_code = ?
+    WHERE id = ?
+  `).run(
+    data.title,
+    data.category,
+    data.course,
+    data.difficulty,
+    data.problem_statement,
+    data.constraints || null,
+    data.sample_input_output || null,
+    data.solution_code || "",
+    data.solution_language || "python",
+    data.complexity_analysis || null,
+    data.explanation_text || "",
+    data.video_url || null,
+    data.video_title || null,
+    data.video_duration || null,
+    data.python_code || null,
+    id
+  );
+}
+
+export function deleteKnowledgeProblem(id: number) {
+  return db.prepare("DELETE FROM knowledge_problems WHERE id = ?").run(id);
+}
+
+export function getKnowledgeProblemById(id: number): KnowledgeProblemRecord | undefined {
+  return db.prepare("SELECT * FROM knowledge_problems WHERE id = ?").get(id) as KnowledgeProblemRecord | undefined;
+}
+
+export function toggleStudentStatus(id: number) {
+  const cur = db.prepare("SELECT is_active FROM students WHERE id = ?").get(id) as { is_active: number } | undefined;
+  if (!cur) return false;
+  const newStatus = cur.is_active === 1 ? 0 : 1;
+  db.prepare("UPDATE students SET is_active = ? WHERE id = ?").run(newStatus, id);
+  return true;
+}
+
+export function deleteCaseStudy(id: number) {
+  const deleteSubmissions = db.prepare("DELETE FROM case_study_submissions WHERE case_study_id = ?");
+  const deleteCase = db.prepare("DELETE FROM case_studies WHERE id = ?");
+
+  const transaction = db.transaction((caseId: number) => {
+    deleteSubmissions.run(caseId);
+    return deleteCase.run(caseId);
+  });
+
+  return transaction(id);
+}
+
+export function moveCaseStudy(id: number, direction: "up" | "down", course?: string) {
+  let items = db.prepare(
+    "SELECT id, order_index FROM case_studies " +
+    (course && course !== "all" ? "WHERE course = ? " : "") +
+    "ORDER BY order_index ASC, id ASC"
+  ).all(...(course && course !== "all" ? [course] : [])) as { id: number; order_index: number }[];
+
+  const idx = items.findIndex(it => it.id === id);
+  if (idx === -1) return false;
+
+  const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+  if (targetIdx < 0 || targetIdx >= items.length) return false;
+
+  const cur = items[idx];
+  const target = items[targetIdx];
+
+  db.prepare("UPDATE case_studies SET order_index = ? WHERE id = ?").run(target.order_index, cur.id);
+  db.prepare("UPDATE case_studies SET order_index = ? WHERE id = ?").run(cur.order_index, target.id);
+  return true;
+}
+
+export interface CaseStudySubmissionRecord {
+  id: number;
+  account_id: number;
+  case_study_id: number;
+  model_name: string;
+  problem_type: string;
+  target_metric: string;
+  target_score: number;
+  formatted_score: string;
+  passed_benchmark: number;
+  rank: number;
+  metrics_json: string;
+  created_at: string;
+}
+
+export function saveCaseStudySubmission(data: {
+  account_id: number;
+  case_study_id: number;
+  model_name: string;
+  problem_type: string;
+  target_metric: string;
+  target_score: number;
+  formatted_score: string;
+  passed_benchmark: boolean;
+  rank: number;
+  metrics_json: string;
+}) {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  return db.prepare(`
+    INSERT INTO case_study_submissions (
+      account_id, case_study_id, model_name, problem_type,
+      target_metric, target_score, formatted_score, passed_benchmark,
+      rank, metrics_json, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    data.account_id,
+    data.case_study_id,
+    data.model_name,
+    data.problem_type,
+    data.target_metric,
+    data.target_score,
+    data.formatted_score,
+    data.passed_benchmark ? 1 : 0,
+    data.rank,
+    data.metrics_json,
+    now
+  );
+}
+
+export function getUserCaseStudySubmissions(accountId: number): CaseStudySubmissionRecord[] {
+  return db.prepare(`
+    SELECT * FROM case_study_submissions
+    WHERE account_id = ?
+    ORDER BY id DESC
+  `).all(accountId) as CaseStudySubmissionRecord[];
+}
+
+export function getCaseStudyLeaderboard(caseStudyId: number) {
+  return db.prepare(`
+    SELECT 
+      css.*,
+      COALESCE(s.username, a.email) as user_name
+    FROM case_study_submissions css
+    JOIN lms_accounts a ON css.account_id = a.id
+    LEFT JOIN students s ON a.student_id = s.id
+    WHERE css.case_study_id = ?
+    ORDER BY css.id DESC
+  `).all(caseStudyId);
+}
+
+export function updateCaseStudy(id: number, data: Partial<CaseStudyRecord>) {
+  const current = getCaseStudyById(id);
+  if (!current) return false;
+
+  return db.prepare(`
+    UPDATE case_studies SET
+      title = ?,
+      description = ?,
+      image_url = ?,
+      dataset_gdrive_url = ?,
+      sample_submission_gdrive_url = ?,
+      output_file_url = ?,
+      dataset_metadata = ?,
+      min_accuracy_required = ?,
+      evaluation_metric = ?,
+      course = ?,
+      category = ?,
+      difficulty = ?,
+      overview = ?
+    WHERE id = ?
+  `).run(
+    data.title !== undefined ? data.title : current.title,
+    data.description !== undefined ? data.description : current.description,
+    data.image_url !== undefined ? data.image_url : current.image_url,
+    data.dataset_gdrive_url !== undefined ? data.dataset_gdrive_url : current.dataset_gdrive_url,
+    data.sample_submission_gdrive_url !== undefined ? data.sample_submission_gdrive_url : current.sample_submission_gdrive_url,
+    data.output_file_url !== undefined ? data.output_file_url : current.output_file_url,
+    data.dataset_metadata !== undefined ? data.dataset_metadata : current.dataset_metadata,
+    data.min_accuracy_required !== undefined ? data.min_accuracy_required : current.min_accuracy_required,
+    data.evaluation_metric !== undefined ? data.evaluation_metric : current.evaluation_metric,
+    data.course !== undefined ? data.course : current.course,
+    data.category !== undefined ? data.category : current.category,
+    data.difficulty !== undefined ? data.difficulty : current.difficulty,
+    data.overview !== undefined ? data.overview : current.overview,
+    id
+  );
+}
+
+

@@ -1,0 +1,546 @@
+
+.hero-stat-value {
+  font-size: 18px !important;
+}
+
+.transition-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.transition-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04) !important;
+}
+.category-scroll-container::-webkit-scrollbar {
+  height: 4px;
+}
+.category-scroll-container::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+.category-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.35rem 0.95rem !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  border-radius: 50rem !important;
+  border: 1.5px solid #e2e8f0 !important;
+  background-color: #ffffff !important;
+  color: #475569 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  height: 34px !important;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease !important;
+  transform: none !important;
+}
+.category-pill:hover {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  transform: none !important;
+}
+.category-pill.active,
+.category-pill.category-pill-active {
+  background-color: var(--primary-color) !important;
+  border: 1.5px solid var(--primary-color) !important;
+  color: #ffffff !important;
+  transform: none !important;
+}
+.category-pill.active:hover,
+.category-pill.category-pill-active:hover {
+  background-color: var(--primary-hover) !important;
+  border-color: var(--primary-hover) !important;
+  color: #ffffff !important;
+  transform: none !important;
+}
+.btn-secondary-datadrix {
+  background-color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-weight: 500;
+}
+.btn-secondary-datadrix:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+.code-container {
+  color: #e6edf3 !important;
+}
+.explanation-body p {
+  margin-bottom: 0.75rem;
+}
+
+/* Modern Segmented Difficulty Filter */
+.difficulty-segmented-control {
+  display: inline-flex !important;
+  align-items: center !important;
+  background-color: #f1f5f9 !important;
+  padding: 3px !important;
+  border-radius: 50rem !important;
+  border: 1px solid #e2e8f0 !important;
+  gap: 2px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
+
+.difficulty-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 0.35rem 0.85rem !important;
+  font-size: 0.825rem !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  border-radius: 50rem !important;
+  color: #64748b !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  height: 30px !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease-in-out !important;
+  cursor: pointer !important;
+}
+
+.difficulty-pill:hover {
+  color: #0f172a !important;
+  background-color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Status Dot Indicator */
+.diff-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dot-easy {
+  background-color: #10b981;
+}
+
+.dot-medium {
+  background-color: #f59e0b;
+}
+
+.dot-hard {
+  background-color: #f43f5e;
+}
+
+/* Active Segmented States */
+.difficulty-pill.active {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+}
+
+.difficulty-pill.diff-all.active {
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+.difficulty-pill.diff-easy.active {
+  color: #047857 !important;
+  background-color: #ffffff !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+}
+.difficulty-pill.diff-easy.active .dot-easy {
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.7);
+  transform: scale(1.15);
+}
+
+.difficulty-pill.diff-medium.active {
+  color: #b45309 !important;
+  background-color: #ffffff !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+.difficulty-pill.diff-medium.active .dot-medium {
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.7);
+  transform: scale(1.15);
+}
+
+.difficulty-pill.diff-hard.active {
+  color: #be123c !important;
+  background-color: #ffffff !important;
+  border-color: rgba(244, 63, 94, 0.3) !important;
+}
+.difficulty-pill.diff-hard.active .dot-hard {
+  box-shadow: 0 0 6px rgba(244, 63, 94, 0.7);
+  transform: scale(1.15);
+}
+
+/* =========================================================================
+   AUTHENTIC VS CODE PYLANCE DARK+ SYNTAX HIGHLIGHTING
+   ========================================================================= */
+.pylance-editor-card {
+  background-color: #1e1e1e !important;
+  border: 1px solid #333842 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15) !important;
+}
+
+.pylance-header {
+  background-color: #252526 !important;
+  border-bottom: 1px solid #333842 !important;
+  padding: 0.45rem 0.85rem !important;
+}
+
+/* Pylance Editor Canvas */
+.pylance-canvas {
+  background-color: #1e1e1e !important;
+  color: #9cdcfe !important; /* Pylance identifier / variable light blue */
+  font-family: Consolas, "Fira Code", "Cascadia Code", "JetBrains Mono", Menlo, Monaco, "Courier New", monospace !important;
+  font-size: 0.885rem !important;
+  line-height: 1.65 !important;
+  tab-size: 4 !important;
+}
+
+.pylance-pre {
+  background-color: transparent !important;
+  color: #9cdcfe !important;
+  font-family: inherit !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.pylance-pre code {
+  background-color: transparent !important;
+  color: #9cdcfe !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+
+/* 1. Control flow keywords (Pylance Magenta/Purple #c586c0): return, if, else, for, while, try, with, in, is, etc. */
+.pylance-canvas .token.keyword.token-control {
+  color: #c586c0 !important;
+  font-weight: 500;
+}
+
+/* 2. Definition keywords (Pylance Keyword Blue #569cd6): def, class, import, from, async, await */
+.pylance-canvas .token.keyword {
+  color: #569cd6 !important;
+  font-weight: 500;
+}
+
+/* 3. Function names & function calls (Pylance Warm Yellow #dcdcaa): def foo(), print(), len() */
+.pylance-canvas .token.function {
+  color: #dcdcaa !important;
+}
+
+/* 4. Built-in types & classes (Pylance Mint Cyan/Teal #4ec9b0): int, str, list, dict, set, tuple, DataFrame */
+.pylance-canvas .token.builtin,
+.pylance-canvas .token.class-name {
+  color: #4ec9b0 !important;
+}
+
+/* 5. Strings & Docstrings (Pylance Terracotta Orange #ce9178): "...", '...', """...""" */
+.pylance-canvas .token.string,
+.pylance-canvas .token.triple-quoted-string {
+  color: #ce9178 !important;
+}
+
+/* 6. Comments (Pylance Soft Green italic #6a9955): # ... */
+.pylance-canvas .token.comment {
+  color: #6a9955 !important;
+  font-style: italic !important;
+}
+
+/* 7. Numbers (Pylance Sage Light Green #b5cea8): 0, 1, 42, 10.0, 0x... */
+.pylance-canvas .token.number {
+  color: #b5cea8 !important;
+}
+
+/* 8. Booleans & None (Pylance Constant Blue #569cd6): True, False, None */
+.pylance-canvas .token.boolean {
+  color: #569cd6 !important;
+}
+
+/* 9. Operators (Pylance Silver Grey #d4d4d4): =, ==, !=, +, -, *, /, -> */
+.pylance-canvas .token.operator {
+  color: #d4d4d4 !important;
+}
+
+/* 10. Bracket pairs (Pylance Yellow Gold #ffd700): (), [], {} */
+.pylance-canvas .token.punctuation.token-bracket {
+  color: #ffd700 !important;
+}
+
+/* 11. General punctuation (Pylance Silver Grey #d4d4d4): :, ,, . */
+.pylance-canvas .token.punctuation {
+  color: #d4d4d4 !important;
+}
+
+/* 12. Decorators (Pylance Yellow Gold #dcdcaa): @decorator */
+.pylance-canvas .token.decorator {
+  color: #dcdcaa !important;
+}
+
+/* Pylance Copy Button */
+.btn-pylance-copy {
+  background-color: #2d3139 !important;
+  border: 1px solid #3c424f !important;
+  color: #cbd5e1 !important;
+  border-radius: 6px !important;
+  font-weight: 500 !important;
+  transition: all 0.15s ease !important;
+}
+.btn-pylance-copy:hover {
+  background-color: #383e4a !important;
+  border-color: #569cd6 !important;
+  color: #ffffff !important;
+}
+
+/* Educational LMS Action Buttons: View Solution & Watch Video */
+.btn-toggle-solution,
+.btn-open-video {
+  padding: 0.375rem 0.95rem !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  height: 38px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  letter-spacing: 0.01em !important;
+  user-select: none !important;
+}
+
+/* Watch Video Button: Tactile Educational Elevation */
+.btn-open-video {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border: 1px solid #1d4ed8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.btn-open-video:hover {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%) !important;
+  border-color: #1e40af !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+.btn-open-video:active {
+  transform: scale(0.98) !important;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2) !important;
+}
+
+/* Outline Video Play Icon: Educational Forward-Spring Animation */
+.btn-video-outline-icon {
+  font-size: 1.15rem !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #ffffff !important;
+  transform-origin: center center !important;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease !important;
+  will-change: transform;
+}
+
+.btn-open-video:hover .btn-video-outline-icon {
+  transform: scale(1.18) translateX(1.5px) !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25)) !important;
+}
+
+/* Companion View Solution Button: Harmonized LMS Interaction */
+.btn-toggle-solution {
+  border: 1.5px solid #2563eb !important;
+  color: #2563eb !important;
+  background-color: transparent !important;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.btn-toggle-solution i {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  will-change: transform;
+}
+
+.btn-toggle-solution:hover {
+  background-color: rgba(37, 99, 235, 0.08) !important;
+  color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15) !important;
+}
+
+.btn-toggle-solution:hover i {
+  transform: scale(1.14) !important;
+}
+
+.btn-toggle-solution:active {
+  transform: scale(0.98) !important;
+}
+
+.btn-toggle-solution.active {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25) !important;
+}
+
+
+  /* Matching Action Buttons: Symmetrical Dimensions */
+  .btn-toggle-solution,
+  .btn-open-video {
+    padding: 0.375rem 0.95rem !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    height: 38px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    letter-spacing: 0.01em !important;
+  }
+
+  /* Educational LMS Watch Video Button Redesign */
+  .btn-open-video {
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+    border: 1px solid #1e40af !important;
+    color: #ffffff !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    cursor: pointer !important;
+    user-select: none !important;
+  }
+
+  .btn-open-video:hover {
+    background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%) !important;
+    border-color: #1e3a8a !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  }
+
+  .btn-open-video:active {
+    transform: scale(0.98) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15) !important;
+  }
+
+  /* Crisp Vector Outline Play Triangle */
+  .btn-video-outline-icon {
+    width: 15px !important;
+    height: 15px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    color: #ffffff !important;
+    stroke: currentColor !important;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+
+  /* Intelligent Educational Forward-Glide Animation (Zero Jitter, Smooth Progress Motion) */
+  .btn-open-video:hover .btn-video-outline-icon {
+    transform: translateX(2.5px) !important;
+  }
+
+  /* Companion View Solution Button: Harmonized LMS Interaction */
+  .btn-toggle-solution {
+    border: 1.5px solid #2563eb !important;
+    color: #2563eb !important;
+    background-color: transparent !important;
+    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+
+  .btn-toggle-solution i {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    will-change: transform;
+  }
+
+  .btn-toggle-solution:hover {
+    background-color: rgba(37, 99, 235, 0.08) !important;
+    color: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15) !important;
+  }
+
+  .btn-toggle-solution:hover i {
+    transform: scale(1.14) !important;
+  }
+
+  .btn-toggle-solution:active {
+    transform: scale(0.98) !important;
+  }
+
+  .btn-toggle-solution.active {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #2563eb !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25) !important;
+  }
+
+  /* Solution Drawer - Window White Background */
+  .solution-canvas {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    font-family: Consolas, "Fira Code", "Cascadia Code", "JetBrains Mono", Menlo, Monaco, monospace !important;
+  }
+
+  .solution-canvas .token.keyword.token-control {
+    color: #8250df !important;
+    font-weight: 600;
+  }
+
+  .solution-canvas .token.keyword {
+    color: #0969da !important;
+    font-weight: 600;
+  }
+
+  .solution-canvas .token.function {
+    color: #953800 !important;
+  }
+
+  .solution-canvas .token.builtin {
+    color: #0550ae !important;
+  }
+
+  .solution-canvas .token.string {
+    color: #0a3069 !important;
+  }
+
+  .solution-canvas .token.comment {
+    color: #57606a !important;
+    font-style: italic !important;
+  }
+
+  .solution-canvas .token.number {
+    color: #0550ae !important;
+  }
+
+  .solution-canvas .token.boolean {
+    color: #cf222e !important;
+  }
+
+  .solution-canvas .token.operator {
+    color: #24292f !important;
+  }
+
+  .solution-canvas .token.punctuation.token-bracket {
+    color: #953800 !important;
+  }
+
+  .solution-canvas .token.punctuation {
+    color: #24292f !important;
+  }

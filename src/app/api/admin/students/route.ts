@@ -1,0 +1,107 @@
+import { NextResponse } from "next/server";
+import { getSession, hashWerkzeugPassword } from "@/lib/auth";
+import { db, toggleStudentStatus, StudentRecord } from "@/lib/db";
+
+export async function POST(req: Request) {
+  const session = await getSession();
+  if (!session || session.account.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const data = await req.json();
+
+    // Check if this is a sync accounts action
+    if (data.action === "sync") {
+      const unprovisioned = db.prepare(`
+        SELECT s.* FROM students s
+        LEFT JOIN lms_accounts a ON a.student_id = s.id
+        WHERE a.id IS NULL
+      `).all() as StudentRecord[];
+
+      const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+      const defaultPasswordHash = hashWerkzeugPassword("Datadrix@123");
+
+      const stmt = db.prepare(`
+        INSERT INTO lms_accounts (
+          student_id, email, password_hash, role, must_change_password,
+          is_active_account, failed_login_attempts, created_at, updated_at
+        ) VALUES (?, ?, ?, 'student', 1, 1, 0, ?, ?)
+      `);
+
+      for (const s of unprovisioned) {
+        stmt.run(s.id, s.email, defaultPasswordHash, now, now);
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `Synchronization complete! ${unprovisioned.length} unprovisioned student accounts were created.`,
+        count: unprovisioned.length,
+      });
+    }
+
+    const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+
+    const studentStmt = db.prepare(`
+      INSERT INTO students (
+        student_id, username, email, phone, course, start_date, duration,
+        is_active, created_at, updated_at, student_type
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+    `);
+
+    const result = studentStmt.run(
+      data.student_id,
+      data.username,
+      data.email,
+      data.phone,
+      data.course,
+      data.start_date,
+      data.duration,
+      now,
+      now,
+      data.student_type || "free"
+    );
+
+    const studentId = result.lastInsertRowid;
+    const cleanPhone = (data.phone || "").trim().replace(/\s+/g, "");
+    const initialPassword = cleanPhone || "Datadrix@123";
+    const defaultPasswordHash = hashWerkzeugPassword(initialPassword);
+
+    const accountStmt = db.prepare(`
+      INSERT INTO lms_accounts (
+        student_id, email, password_hash, role, must_change_password,
+        is_active_account, failed_login_attempts, created_at, updated_at
+      ) VALUES (?, ?, ?, 'student', 1, 1, 0, ?, ?)
+    `);
+
+    accountStmt.run(studentId, data.email, defaultPasswordHash, now, now);
+
+    return NextResponse.json({ success: true, studentId });
+  } catch (err: any) {
+    console.error("Register student error:", err);
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  const session = await getSession();
+  if (!session || session.account.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const { id } = await req.json();
+    if (!id) {
+      return NextResponse.json({ error: "Missing student ID" }, { status: 400 });
+    }
+
+    const success = toggleStudentStatus(Number(id));
+    if (!success) {
+      return NextResponse.json({ error: "Student not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}

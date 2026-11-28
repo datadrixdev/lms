@@ -1,0 +1,543 @@
+{
+  "slug": "data-science-training-in-delhi",
+  "official_url": "https://datadrix.com/courses/data-science-training-in-delhi",
+  "title": "Data Science & Machine Learning Course",
+  "badge_text": "19 Modules \u2022 61 Topics & Labs \u2022 100% Practical",
+  "duration": "6 Months",
+  "summary": "Master data manipulation, statistical analysis, predictive machine learning algorithms, deep learning, and cloud deployment with Python, SQL, Pandas, Scikit-Learn, and Docker.",
+  "certification": "Datadrix Certified Data Science Professional (DCDSP)",
+  "phases": [
+    {
+      "id": "phase-1",
+      "name": "Phase 1: Python Core & Data Architecture",
+      "tagline": "Python 3.12, Advanced SQL, Flask & Git",
+      "badge": "PHASE 01",
+      "icon": "bi-terminal-fill",
+      "accent": "#2563eb",
+      "accent_bg": "#eff6ff",
+      "module_count": 6
+    },
+    {
+      "id": "phase-2",
+      "name": "Phase 2: Exploratory Data Analytics & Storytelling",
+      "tagline": "Pandas Data Wrangling, EDA & Seaborn Storytelling",
+      "badge": "PHASE 02",
+      "icon": "bi-bar-chart-line-fill",
+      "accent": "#059669",
+      "accent_bg": "#ecfdf5",
+      "module_count": 2
+    },
+    {
+      "id": "phase-3",
+      "name": "Phase 3: Applied Machine Learning & Predictive Modeling",
+      "tagline": "Scikit-Learn, Predictive Algorithms, XGBoost & Tuning",
+      "badge": "PHASE 03",
+      "icon": "bi-cpu-fill",
+      "accent": "#c2410c",
+      "accent_bg": "#fff7ed",
+      "module_count": 7
+    },
+    {
+      "id": "phase-4",
+      "name": "Phase 4: Deep Learning, GenAI & Production MLOps",
+      "tagline": "PyTorch Neural Networks, GenAI Transformers & Docker MLOps",
+      "badge": "PHASE 04",
+      "icon": "bi-lightning-charge-fill",
+      "accent": "#7c3aed",
+      "accent_bg": "#f5f3ff",
+      "module_count": 4
+    }
+  ],
+  "tools": [
+    "Python 3.12",
+    "Jupyter",
+    "NumPy",
+    "Pandas",
+    "Matplotlib",
+    "Seaborn",
+    "MySQL",
+    "SQLAlchemy",
+    "Flask",
+    "Scikit-Learn",
+    "XGBoost",
+    "PyTorch",
+    "NLTK",
+    "OpenCV",
+    "Docker",
+    "Git & GitHub",
+    "AWS S3"
+  ],
+  "modules": [
+    {
+      "num": "01",
+      "title": "Quickstart & Data Science Ecosystem",
+      "phase": "phase-1",
+      "topics_count": "1 Topic",
+      "desc": "Set up a professional development workstation for data science, configuring IDEs, virtual environments, and package managers.",
+      "topics": [
+        "Data science lifecycle: From business problem to model deployment",
+        "Setting up Anaconda, VS Code, and JupyterLab environments",
+        "Managing Python virtual environments with venv and conda",
+        "Markdown and interactive documentation in Jupyter notebooks"
+      ],
+      "labs": [
+        "Lab 1.1: Setting up an isolated Python 3.12 Data Science virtual environment",
+        "Lab 1.2: Creating an interactive EDA research notebook in JupyterLab"
+      ],
+      "tools": [
+        "Python",
+        "Anaconda",
+        "JupyterLab",
+        "VS Code"
+      ],
+      "outcome": "A fully configured local workstation ready for scientific computing."
+    },
+    {
+      "num": "02",
+      "title": "Python Programming Language for Data Science",
+      "phase": "phase-1",
+      "topics_count": "9 Topics",
+      "desc": "Comprehensive deep dive into core and advanced Python paradigms necessary for writing efficient data processing scripts.",
+      "topics": [
+        "Python data types, operators, and control flow structures",
+        "Working with collections: Lists, Tuples, Dictionaries, and Sets",
+        "List, dictionary, and set comprehensions for clean data transformations",
+        "Functions, lambda expressions, map, filter, and reduce",
+        "Object-Oriented Programming (OOP): Classes, inheritance, and encapsulation",
+        "Exception handling, assertions, and defensive coding",
+        "File I/O operations: Handling text, JSON, and CSV files",
+        "Python decorators, generators, and iterators for memory efficiency",
+        "Unit testing and code profiling with pytest and timeit"
+      ],
+      "labs": [
+        "Lab 2.1: Building a memory-efficient log file parser with Python generators",
+        "Lab 2.2: Implementing an OOP Data Preprocessing Pipeline class"
+      ],
+      "tools": [
+        "Python 3.12",
+        "PyTest",
+        "JSON",
+        "CSV"
+      ],
+      "outcome": "Write production-grade, clean, object-oriented Python algorithms."
+    },
+    {
+      "num": "03",
+      "title": "Data Analytics Using Pandas",
+      "phase": "phase-2",
+      "topics_count": "1 Topic",
+      "desc": "Industry-standard data wrangling, cleaning, transformation, and aggregations on tabular structured datasets.",
+      "topics": [
+        "Pandas Series and DataFrame data structures",
+        "Data ingestion: Reading CSV, Excel, Parquet, and SQL sources",
+        "Indexing, slicing, and filtering: loc, iloc, and boolean indexing",
+        "Handling missing data: Imputation strategies, dropna, and fillna",
+        "Data transformations: apply, map, applymap, and vectorized string operations",
+        "Grouping and aggregations with groupby and aggregate functions",
+        "Merging, joining, and concatenating multiple relational DataFrames",
+        "Reshaping data: Pivoting, melting, and multi-index DataFrames",
+        "Date and time series manipulation with pd.to_datetime and resampling"
+      ],
+      "labs": [
+        "Lab 3.1: Cleaning and preparing a messy multi-million row retail dataset",
+        "Lab 3.2: Performing cohort analysis and churn KPI calculation in Pandas"
+      ],
+      "tools": [
+        "Pandas",
+        "NumPy",
+        "Parquet"
+      ],
+      "outcome": "Wrangle, clean, and extract actionable insights from large, messy real-world datasets."
+    },
+    {
+      "num": "04",
+      "title": "Flask Web Framework for Machine Learning",
+      "phase": "phase-1",
+      "topics_count": "1 Topic",
+      "desc": "Building lightweight RESTful APIs and interactive web interfaces to serve machine learning models.",
+      "topics": [
+        "Flask fundamentals: Application factory, routing, and request context",
+        "Serving HTML templates with Jinja2 and passing dynamic variables",
+        "Building RESTful JSON API endpoints with request.get_json and jsonify",
+        "Handling file uploads and validating incoming request payloads",
+        "Integrating serialized machine learning models (pickle/joblib) into Flask routes"
+      ],
+      "labs": [
+        "Lab 4.1: Building a real-time prediction REST API with Flask and Postman testing",
+        "Lab 4.2: Creating an interactive web form for student grade forecasting"
+      ],
+      "tools": [
+        "Flask",
+        "Jinja2",
+        "Postman",
+        "Joblib"
+      ],
+      "outcome": "Serve machine learning models as production REST endpoints."
+    },
+    {
+      "num": "05",
+      "title": "MySQL Relational Database & Advanced SQL",
+      "phase": "phase-1",
+      "topics_count": "9 Topics",
+      "desc": "Mastering relational database querying, schema design, complex joins, and analytical window functions.",
+      "topics": [
+        "RDBMS concepts, relational architecture, and database normalization",
+        "SQL DDL & DML: CREATE, ALTER, INSERT, UPDATE, DELETE",
+        "Filtering and querying: WHERE, ORDER BY, GROUP BY, HAVING",
+        "Multi-table relational operations: INNER, LEFT, RIGHT, and FULL OUTER JOINs",
+        "Subqueries, correlated subqueries, and Common Table Expressions (CTEs)",
+        "Analytical Window Functions: ROW_NUMBER, RANK, DENSE_RANK, LEAD, LAG",
+        "Aggregate functions and rollup summarization",
+        "Database constraints, primary keys, and foreign key relationships",
+        "Index creation, query plan analysis with EXPLAIN, and performance optimization"
+      ],
+      "labs": [
+        "Lab 5.1: Writing complex analytical window queries for customer lifetime value (LTV)",
+        "Lab 5.2: Optimizing slow SQL queries using EXPLAIN execution plans"
+      ],
+      "tools": [
+        "MySQL 8.0",
+        "MySQL Workbench",
+        "SQL"
+      ],
+      "outcome": "Extract, filter, and join complex corporate datasets with enterprise-grade SQL."
+    },
+    {
+      "num": "06",
+      "title": "Database Connectivity with PyMySQL & SQLAlchemy",
+      "phase": "phase-1",
+      "topics_count": "1 Topic",
+      "desc": "Connecting Python scripts and data pipelines to relational databases securely.",
+      "topics": [
+        "Python DB-API 2.0 architecture and connection workflows",
+        "Executing parameterized queries with PyMySQL to prevent SQL injection",
+        "Object Relational Mapping (ORM) fundamentals with SQLAlchemy",
+        "Pandas to_sql and read_sql_query for fast database extraction",
+        "Connection pooling, session lifecycle, and transaction management"
+      ],
+      "labs": [
+        "Lab 6.1: Building an automated data ingestion pipeline from MySQL into Pandas",
+        "Lab 6.2: Storing model prediction results back into relational database tables"
+      ],
+      "tools": [
+        "PyMySQL",
+        "SQLAlchemy",
+        "MySQL",
+        "Pandas"
+      ],
+      "outcome": "Seamlessly bridge Python applications with relational SQL databases."
+    },
+    {
+      "num": "07",
+      "title": "Version Control with Git & GitHub",
+      "phase": "phase-1",
+      "topics_count": "3 Topics",
+      "desc": "Professional source control, collaborative development, and portfolio hosting.",
+      "topics": [
+        "Git fundamentals: Init, add, commit, log, and diff",
+        "Branching strategies: Creating, switching, and merging feature branches",
+        "Resolving merge conflicts safely",
+        "Remote collaboration with GitHub: Push, pull, fetch, and pull requests",
+        "Structuring clean data science repositories with .gitignore and README"
+      ],
+      "labs": [
+        "Lab 7.1: Managing a multi-developer data science project with feature branches",
+        "Lab 7.2: Publishing an interactive project portfolio on GitHub"
+      ],
+      "tools": [
+        "Git",
+        "GitHub",
+        "SSH"
+      ],
+      "outcome": "Collaborate in technical teams with professional version control."
+    },
+    {
+      "num": "08",
+      "title": "Data Visualization & Storytelling",
+      "phase": "phase-2",
+      "topics_count": "3 Topics",
+      "desc": "Transforming raw numbers into impactful, publishable charts and data stories.",
+      "topics": [
+        "Data visualization principles and color psychology in analytics",
+        "Matplotlib: Figures, subplots, line plots, bar charts, and histograms",
+        "Seaborn: Statistical plots, scatter plots, box plots, heatmaps, and pairplots",
+        "Visualizing distributions, correlations, and outliers",
+        "Interactive dashboards with Plotly: Scatter 3D, choropleth maps, and hover tooltips"
+      ],
+      "labs": [
+        "Lab 8.1: Creating an executive-ready financial dashboard with Seaborn heatmaps",
+        "Lab 8.2: Building an interactive geospatial customer map with Plotly"
+      ],
+      "tools": [
+        "Matplotlib",
+        "Seaborn",
+        "Plotly"
+      ],
+      "outcome": "Communicate complex data insights visually to technical and business stakeholders."
+    },
+    {
+      "num": "09",
+      "title": "Statistics & Probability for Data Science",
+      "phase": "phase-3",
+      "topics_count": "3 Topics",
+      "desc": "The mathematical foundation behind every predictive algorithm and hypothesis test.",
+      "topics": [
+        "Descriptive statistics: Mean, median, mode, variance, and standard deviation",
+        "Probability theory: Conditional probability, Bayes' theorem, and independence",
+        "Probability distributions: Normal, Binomial, Poisson, and Exponential",
+        "Central Limit Theorem and standard error of the mean",
+        "Inferential statistics: Confidence intervals and z-scores",
+        "Hypothesis testing: Null vs. alternative hypotheses, p-values, and alpha levels",
+        "T-tests (One-sample, Two-sample, Paired), ANOVA, and Chi-Square tests",
+        "Designing and evaluating A/B tests for digital platforms"
+      ],
+      "labs": [
+        "Lab 9.1: Running a hypothesis testing suite to evaluate website conversion lift",
+        "Lab 9.2: Simulating Central Limit Theorem across non-normal distributions"
+      ],
+      "tools": [
+        "SciPy",
+        "Statsmodels",
+        "NumPy"
+      ],
+      "outcome": "Validate business hypotheses and algorithm assumptions using rigorous statistical tests."
+    },
+    {
+      "num": "10",
+      "title": "Machine Learning Fundamentals & Scikit-Learn",
+      "phase": "phase-3",
+      "topics_count": "4 Topics",
+      "desc": "Core machine learning workflows, data preprocessing, and algorithm selection.",
+      "topics": [
+        "Supervised vs. Unsupervised vs. Reinforcement Learning",
+        "Scikit-Learn estimator, transformer, and predictor APIs",
+        "Train/test split, data leakage prevention, and stratified sampling",
+        "Feature scaling: Standardization (StandardScaler) vs. Normalization (MinMaxScaler)",
+        "Encoding categorical data: One-Hot Encoding, Label Encoding, and Target Encoding"
+      ],
+      "labs": [
+        "Lab 10.1: Building an end-to-end preprocessing pipeline in Scikit-Learn",
+        "Lab 10.2: Handling imbalanced datasets with SMOTE and class weights"
+      ],
+      "tools": [
+        "Scikit-Learn",
+        "Imbalanced-Learn"
+      ],
+      "outcome": "Preprocess and prepare any raw dataset for machine learning models."
+    },
+    {
+      "num": "11",
+      "title": "Regression Algorithms & Mathematical Theory",
+      "phase": "phase-3",
+      "topics_count": "5 Topics",
+      "desc": "Predicting continuous numeric outcomes with regression models.",
+      "topics": [
+        "Simple and Multiple Linear Regression mathematics and assumptions",
+        "Cost function minimization: Ordinary Least Squares (OLS) vs Gradient Descent",
+        "Polynomial Regression for non-linear relationships",
+        "Regularization techniques: Ridge (L2 penalty) and Lasso (L1 feature selection)",
+        "ElasticNet regression and multi-collinearity detection with VIF"
+      ],
+      "labs": [
+        "Lab 11.1: Predicting real estate prices using regularized Lasso regression",
+        "Lab 11.2: Diagnosing regression assumptions with residual and Q-Q plots"
+      ],
+      "tools": [
+        "Scikit-Learn",
+        "Statsmodels"
+      ],
+      "outcome": "Build and diagnose high-accuracy predictive regression models."
+    },
+    {
+      "num": "12",
+      "title": "Classification Algorithms & Decision Boundaries",
+      "phase": "phase-3",
+      "topics_count": "5 Topics",
+      "desc": "Predicting discrete categories, churn, fraud, and risk.",
+      "topics": [
+        "Logistic Regression: Sigmoid activation, log-odds, and decision thresholds",
+        "K-Nearest Neighbors (KNN): Distance metrics and optimal k selection",
+        "Support Vector Machines (SVM): Hyperplanes, margins, and kernel trick (RBF, Poly)",
+        "Naive Bayes: Prior, likelihood, posterior, and text classification",
+        "Decision Trees: Information gain, Gini impurity, entropy, and tree pruning"
+      ],
+      "labs": [
+        "Lab 12.1: Credit card fraud detection with Logistic Regression and SVM",
+        "Lab 12.2: Building a loan default classifier with visual Decision Trees"
+      ],
+      "tools": [
+        "Scikit-Learn",
+        "Graphviz"
+      ],
+      "outcome": "Classify complex multi-class and binary business outcomes."
+    },
+    {
+      "num": "13",
+      "title": "Model Evaluation, Validation & Hyperparameter Tuning",
+      "phase": "phase-3",
+      "topics_count": "4 Topics",
+      "desc": "Preventing overfitting and maximizing generalization on unseen data.",
+      "topics": [
+        "Confusion matrix, Accuracy, Precision, Recall, and F1-Score",
+        "ROC Curve, Area Under the Curve (AUC), and Precision-Recall tradeoffs",
+        "K-Fold Cross Validation and Stratified K-Fold",
+        "Hyperparameter optimization: GridSearchCV vs. RandomizedSearchCV vs. Optuna",
+        "Bias-Variance tradeoff analysis with learning curves"
+      ],
+      "labs": [
+        "Lab 13.1: Running Bayesian optimization with Optuna for model tuning",
+        "Lab 13.2: Comprehensive model benchmarking report generation"
+      ],
+      "tools": [
+        "Scikit-Learn",
+        "Optuna"
+      ],
+      "outcome": "Scientifically prove model accuracy and fine-tune hyperparameters."
+    },
+    {
+      "num": "14",
+      "title": "Ensemble Methods & Advanced Gradient Boosting",
+      "phase": "phase-3",
+      "topics_count": "4 Topics",
+      "desc": "Industry-leading ensemble techniques that power Kaggle-winning solutions.",
+      "topics": [
+        "Bagging: Bootstrap aggregating and Random Forest internals",
+        "Feature importance extraction and SHAP (SHapley Additive exPlanations) values",
+        "Boosting: AdaBoost, Gradient Boosting Machines (GBM)",
+        "High-performance gradient boosting: XGBoost, LightGBM, and CatBoost",
+        "Stacking and voting classifiers"
+      ],
+      "labs": [
+        "Lab 14.1: Building a customer churn predictor with XGBoost and SHAP explainability",
+        "Lab 14.2: Stacking multiple heterogeneous classifiers for maximum benchmark score"
+      ],
+      "tools": [
+        "XGBoost",
+        "LightGBM",
+        "CatBoost",
+        "SHAP"
+      ],
+      "outcome": "Leverage enterprise gradient boosting for tabular data supremacy."
+    },
+    {
+      "num": "15",
+      "title": "Unsupervised Learning & Clustering",
+      "phase": "phase-3",
+      "topics_count": "3 Topics",
+      "desc": "Discovering hidden customer segments and reducing dataset dimensionality.",
+      "topics": [
+        "K-Means Clustering: Centroid optimization, inertia, and Elbow method",
+        "Silhouette score analysis and cluster validation",
+        "Hierarchical Clustering: Dendrograms and agglomerative clustering",
+        "DBSCAN: Density-based clustering for noise and outlier detection",
+        "Principal Component Analysis (PCA): Eigenvalues, eigenvectors, and variance explained"
+      ],
+      "labs": [
+        "Lab 15.1: Customer segmentation and RFM behavioral clustering for marketing",
+        "Lab 15.2: 2D visualization of high-dimensional gene expression data with PCA"
+      ],
+      "tools": [
+        "Scikit-Learn",
+        "SciPy"
+      ],
+      "outcome": "Uncover natural customer segments without labelled training data."
+    },
+    {
+      "num": "16",
+      "title": "Deep Learning Foundations with PyTorch",
+      "phase": "phase-4",
+      "topics_count": "4 Topics",
+      "desc": "Artificial neural networks and gradient optimization.",
+      "topics": [
+        "Biological vs. Artificial Neurons: Perceptrons and activation functions (ReLU, Sigmoid, Tanh)",
+        "Feedforward Neural Networks and Multi-Layer Perceptrons (MLP)",
+        "Loss functions, forward pass, backpropagation, and chain rule",
+        "Optimizers: SGD, Momentum, RMSprop, and Adam",
+        "Preventing overfitting: Dropout, Batch Normalization, and Early Stopping"
+      ],
+      "labs": [
+        "Lab 16.1: Building and training a deep neural network from scratch in PyTorch",
+        "Lab 16.2: Tuning learning rate schedulers and batch sizes for convergence"
+      ],
+      "tools": [
+        "PyTorch",
+        "TensorBoard"
+      ],
+      "outcome": "Design and train deep neural network architectures."
+    },
+    {
+      "num": "17",
+      "title": "Natural Language Processing (NLP)",
+      "phase": "phase-4",
+      "topics_count": "4 Topics",
+      "desc": "Text preprocessing, sentiment analysis, and vector embeddings.",
+      "topics": [
+        "Text cleaning: Tokenization, stop words removal, stemming, and lemmatization",
+        "Vector representations: Bag of Words (BoW) and TF-IDF",
+        "Word embeddings: Word2Vec, GloVe, and FastText",
+        "Sequence modeling: Recurrent Neural Networks (RNN), LSTMs, and GRUs",
+        "Sentiment analysis and document classification"
+      ],
+      "labs": [
+        "Lab 17.1: Building an automated customer review sentiment analyzer",
+        "Lab 17.2: Training an LSTM neural network for text generation"
+      ],
+      "tools": [
+        "NLTK",
+        "spaCy",
+        "PyTorch",
+        "Gensim"
+      ],
+      "outcome": "Process unstructured human language and extract semantic meaning."
+    },
+    {
+      "num": "18",
+      "title": "Computer Vision with OpenCV & CNNs",
+      "phase": "phase-4",
+      "topics_count": "3 Topics",
+      "desc": "Image processing and Convolutional Neural Networks.",
+      "topics": [
+        "Image representation in computers: Pixels, channels, and color spaces (RGB, Grayscale)",
+        "OpenCV essentials: Resizing, filtering, edge detection, and contour analysis",
+        "Convolutional Neural Networks (CNNs): Kernels, feature maps, and pooling layers",
+        "Transfer learning with pre-trained vision backbones (ResNet, MobileNet)"
+      ],
+      "labs": [
+        "Lab 18.1: Real-time face and object detection pipeline with OpenCV",
+        "Lab 18.2: Medical X-ray image classification using Transfer Learning in PyTorch"
+      ],
+      "tools": [
+        "OpenCV",
+        "PyTorch",
+        "TorchVision"
+      ],
+      "outcome": "Build computer vision applications that recognize images and video feeds."
+    },
+    {
+      "num": "19",
+      "title": "Capstone End-to-End Production ML Deployment (MLOps)",
+      "phase": "phase-4",
+      "topics_count": "3 Topics",
+      "desc": "Packaging, containerizing, and deploying a production machine learning application to the cloud.",
+      "topics": [
+        "Packaging machine learning artifacts into portable Python modules",
+        "Building high-speed asynchronous REST APIs with FastAPI",
+        "Containerization: Writing Dockerfile, multi-stage builds, and Docker Compose",
+        "Model monitoring: Tracking model drift, latency, and data distribution shifts",
+        "Cloud deployment to AWS EC2 / Container Services with CI/CD"
+      ],
+      "labs": [
+        "Lab 19.1: Dockerizing an end-to-end predictive service with health checks",
+        "Lab 19.2: Deploying the containerized model to a live cloud endpoint with automated CI/CD"
+      ],
+      "tools": [
+        "FastAPI",
+        "Docker",
+        "AWS",
+        "GitHub Actions",
+        "MLflow"
+      ],
+      "outcome": "A complete, live, containerized machine learning application deployed to the cloud."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { getClassNotes } from "@/lib/db";
+import LearningMaterialsView from "./LearningMaterialsView";
+
+export default async function LearningMaterialsPage() {
+  const session = await getSession();
+  if (!session) {
+    redirect("/login");
+  }
+  if (session.needsOnboarding) {
+    redirect("/onboarding");
+  }
+
+  const { student, account } = session;
+  const course = student?.course || "Data Science & Machine Learning";
+  const notes = getClassNotes(course);
+
+  return (
+    <LearningMaterialsView
+      notes={notes}
+      course={course}
+      isAdmin={account.role === "admin"}
+    />
+  );
+}

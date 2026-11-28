@@ -1,0 +1,30 @@
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { getKnowledgeProblems } from "@/lib/db";
+import KnowledgeHubView from "./KnowledgeHubView";
+
+export default async function KnowledgeHubPage() {
+  const session = await getSession();
+  if (!session) {
+    redirect("/login");
+  }
+  if (session.needsOnboarding) {
+    redirect("/onboarding");
+  }
+
+  const { student, account } = session;
+  const course = student?.course || "Data Science & Machine Learning";
+  const rawProblems = getKnowledgeProblems();
+  const problems = rawProblems.map((p) => ({
+    ...p,
+    complexity_analysis: null,
+  }));
+
+  return (
+    <KnowledgeHubView
+      problems={problems}
+      course={course}
+      accountId={account?.id || student?.id || 1}
+    />
+  );
+}
