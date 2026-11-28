@@ -11,14 +11,11 @@ export async function GET(req: Request) {
     );
   }
 
-  // Determine base URL dynamically based on request host (localhost vs 127.0.0.1)
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "localhost:5000";
-  const proto = req.headers.get("x-forwarded-proto") || (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+  // Determine base URL dynamically based on request host
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  const proto = req.headers.get("x-forwarded-proto") || (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1")) ? "http" : "https");
 
-  let baseUrl = process.env.APP_BASE_URL || "http://localhost:5000";
-  if (baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1")) {
-    baseUrl = `${proto}://${host}`;
-  }
+  const baseUrl = host ? `${proto}://${host}` : (process.env.APP_BASE_URL || "http://localhost:5000");
   const redirectUri = `${baseUrl}/google/callback`;
 
   const state = crypto.randomBytes(16).toString("hex");

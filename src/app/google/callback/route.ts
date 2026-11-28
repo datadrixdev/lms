@@ -16,13 +16,10 @@ export async function GET(req: Request) {
   const code = urlObj.searchParams.get("code");
   const error = urlObj.searchParams.get("error");
 
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "localhost:5000";
-  const proto = req.headers.get("x-forwarded-proto") || (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  const proto = req.headers.get("x-forwarded-proto") || (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1")) ? "http" : "https");
 
-  let baseUrl = process.env.APP_BASE_URL || "http://localhost:5000";
-  if (baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1")) {
-    baseUrl = `${proto}://${host}`;
-  }
+  const baseUrl = host ? `${proto}://${host}` : (process.env.APP_BASE_URL || "http://localhost:5000");
 
   if (error || !code) {
     console.error("Google OAuth error or missing code:", error);
