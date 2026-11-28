@@ -45,8 +45,7 @@ function LoginForm() {
         return;
       }
 
-      router.push(data.redirectUrl || "/dashboard");
-      router.refresh();
+      window.location.href = data.redirectUrl || "/dashboard";
     } catch (err: any) {
       setError("An unexpected network error occurred.");
       setLoading(false);

@@ -83,11 +83,14 @@ export async function POST(req: Request) {
     }
 
     if (!isValid) {
+      console.warn(`[AUTH] Failed login for identifier: "${identifier}". Account exists: ${Boolean(account)}, Student exists: ${Boolean(student)}`);
       return NextResponse.json(
         { error: "Invalid credentials. Please verify your email and password." },
         { status: 401 }
       );
     }
+
+    console.log(`[AUTH] Successful login for: "${identifier}", role: "${account.role}"`);
 
     // If student logged in via phone or default password, synchronize hash and clear must_change_password
     const now = new Date().toISOString().replace("T", " ").substring(0, 19);
