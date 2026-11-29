@@ -247,8 +247,8 @@ export default function DashboardClient({
           <div className="kpi-card-subtitle">
             Datadrix Certified Professional &bull; Good Standing
           </div>
-          <Link href="/profile" className="kpi-card-link">
-            View Registration Profile <i className="bi bi-arrow-right"></i>
+          <Link href="/profile#earned-certifications" className="kpi-card-link">
+            view all certificate <i className="bi bi-arrow-right"></i>
           </Link>
         </div>
       </div>
@@ -723,7 +723,7 @@ export default function DashboardClient({
 
                 {/* Telephone Channel */}
                 <a
-                  href="tel:+919876500000"
+                  href="tel:+919310936989"
                   className="p-2.5 rounded-3 border d-flex align-items-center justify-content-between text-decoration-none text-dark transition-all"
                   style={{ backgroundColor: "#f8fafc" }}
                 >
@@ -736,7 +736,7 @@ export default function DashboardClient({
                     </div>
                     <div>
                       <div className="fw-semibold text-dark small" style={{ fontSize: "0.8rem" }}>Direct Administration Line</div>
-                      <div className="text-muted" style={{ fontSize: "0.72rem" }}>+91 98765 00000</div>
+                      <div className="text-muted" style={{ fontSize: "0.72rem" }}>+91 93109 36989</div>
                     </div>
                   </div>
                   <span className="badge bg-light text-secondary border px-2 py-0.5" style={{ fontSize: "0.68rem" }}>Mon–Sat</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { StudentRecord, LMSAccountRecord } from "@/lib/db";
 
 interface ProfileViewProps {
@@ -35,6 +35,20 @@ export default function ProfileView({ student, account }: ProfileViewProps) {
       setCopiedCertId(null);
     }, 2200);
   };
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const hash = window.location.hash;
+      if (hash === "#earned-certifications" || hash === "#certificates") {
+        setTimeout(() => {
+          const el = document.getElementById("earned-certifications");
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }, 150);
+      }
+    }
+  }, []);
 
   const certificates = [
     {
@@ -184,7 +198,7 @@ export default function ProfileView({ student, account }: ProfileViewProps) {
       </div>
 
       {/* Earned Certifications & Accreditations Section */}
-      <div className="card border shadow-sm rounded-4 p-4 bg-white mt-4">
+      <div id="earned-certifications" className="card border shadow-sm rounded-4 p-4 bg-white mt-4" style={{ scrollMarginTop: "90px" }}>
         <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 pb-3 mb-3 border-bottom">
           <div>
             <div className="d-flex align-items-center gap-2 mb-1">

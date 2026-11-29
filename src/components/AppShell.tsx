@@ -1,6 +1,7 @@
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 import DeviceTracker from "./DeviceTracker";
+import DatadrixPublicNavbar from "./DatadrixPublicNavbar";
 import { getSession } from "@/lib/auth";
 
 interface AppShellProps {
@@ -11,7 +12,12 @@ export default async function AppShell({ children }: AppShellProps) {
   const session = await getSession();
 
   if (!session) {
-    return <main>{children}</main>;
+    return (
+      <>
+        <DatadrixPublicNavbar />
+        <main>{children}</main>
+      </>
+    );
   }
 
   const { account, student, deviceLocked, needsOnboarding } = session;
