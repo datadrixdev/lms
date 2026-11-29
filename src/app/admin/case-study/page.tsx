@@ -15,7 +15,7 @@ export default async function AdminCaseStudyPage() {
     redirect("/dashboard");
   }
 
-  await ensureMongoSynced({ tables: ["case_studies"], maxAgeMs: 60000 });
+  await ensureMongoSynced({ tables: ["case_studies"], maxAgeMs: 5000 });
   const caseStudies = getAllCaseStudies();
 
   return <CaseStudiesListClient initialCaseStudies={caseStudies} />;

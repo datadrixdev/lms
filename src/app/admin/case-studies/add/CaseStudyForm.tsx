@@ -105,6 +105,7 @@ export default function CaseStudyForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploadingOutput, setUploadingOutput] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const metadataTextareaRef = useRef<HTMLTextAreaElement>(null);
   const metadataHistoryRef = useRef<string[]>([]);
@@ -278,6 +279,8 @@ export default function CaseStudyForm({
       const file = e.target.files[0];
       const localUrl = URL.createObjectURL(file);
       setPreviewSrc(localUrl);
+      setUploadingImage(true);
+      setError(null);
 
       try {
         const formData = new FormData();
@@ -291,15 +294,13 @@ export default function CaseStudyForm({
           setImageUrl(data.url);
           setPreviewSrc(data.url);
         } else {
-          // Fallback to base64 if upload fails
-          const reader = new FileReader();
-          reader.onload = (evt) => {
-            if (evt.target?.result) setImageUrl(evt.target.result as string);
-          };
-          reader.readAsDataURL(file);
+          setError(data.error || "Failed to upload image to Cloudinary. Please try again.");
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error("Banner upload error:", err);
+        setError("Error uploading banner image: " + (err.message || err));
+      } finally {
+        setUploadingImage(false);
       }
     }
   }
@@ -469,17 +470,23 @@ export default function CaseStudyForm({
 
                 {/* Picture Upload & Live Thumbnail Preview */}
                 <div className="col-md-7">
-                  <label className="form-label small fw-semibold text-dark">
-                    Picture / Thumbnail Image
+                  <label className="form-label small fw-semibold text-dark d-flex align-items-center justify-content-between">
+                    <span>Picture / Thumbnail Image</span>
+                    {uploadingImage && (
+                      <span className="text-primary small d-flex align-items-center gap-1">
+                        <span className="spinner-border spinner-border-sm" role="status" style={{ width: "0.85rem", height: "0.85rem" }}></span> Uploading to CDN...
+                      </span>
+                    )}
                   </label>
                   <input
                     type="file"
                     className="form-control bg-white"
                     accept="image/*"
                     onChange={handleImageFileChange}
+                    disabled={uploadingImage}
                   />
                   <div className="form-text small text-muted">
-                    Upload an image or keep default industry banner.
+                    {uploadingImage ? "Uploading image to Cloudinary..." : "Upload an image or keep default industry banner."}
                   </div>
                 </div>
 
@@ -776,11 +783,13 @@ export default function CaseStudyForm({
               </Link>
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || uploadingImage}
                 className="btn btn-primary-datadrix px-4"
               >
                 <i className="bi bi-check2-circle me-1"></i>
-                {loading
+                {uploadingImage
+                  ? "Uploading Image..."
+                  : loading
                   ? "Saving..."
                   : isEdit
                   ? "Save Changes"

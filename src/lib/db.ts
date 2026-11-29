@@ -61,11 +61,8 @@ export const RESET_SYNC_TABLES = ["students", "lms_accounts", "password_reset_to
 const tableLastSyncAt: Record<string, number> = {};
 const tableSyncInFlight = new Map<string, Promise<boolean>>();
 
-export async function syncDatabaseFromMongo(force = false, tables?: string[], minIntervalMs = 60000): Promise<boolean> {
-  const targetTables = tables && tables.length > 0 ? tables : [...ALL_SYNC_TABLES];
-  const staleTables = force
-    ? targetTables
-    : targetTables.filter((t) => !tableLastSyncAt[t] || Date.now() - tableLastSyncAt[t] >= minIntervalMs);
+export async function syncDatabaseFromMongo(force = false, tables?: string[]): Promise<boolean> {
+  const staleTables = tables && tables.length > 0 ? tables : [...ALL_SYNC_TABLES];
 
   if (staleTables.length === 0) {
     return true;
@@ -181,11 +178,11 @@ export async function ensureMongoSynced(options?: {
     return false;
   }
   const force = Boolean(options?.force);
-  const maxAgeMs = options?.maxAgeMs ?? 60000;
+  const maxAgeMs = options?.maxAgeMs ?? 15000;
   const targetTables = options?.tables && options.tables.length > 0 ? options.tables : [...ALL_SYNC_TABLES];
 
   if (force) {
-    return syncDatabaseFromMongo(true, targetTables, maxAgeMs);
+    return syncDatabaseFromMongo(true, targetTables);
   }
 
   const now = Date.now();
@@ -194,33 +191,8 @@ export async function ensureMongoSynced(options?: {
     return true;
   }
 
-  // Check if any requested table is completely empty in local SQLite cache
-  const hasEmptyTable = stale.some((table) => {
-    try {
-      const row = db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get();
-      return !row;
-    } catch {
-      return true;
-    }
-  });
-
-  if (hasEmptyTable) {
-    // A table has 0 rows in SQLite: must await sync so the user gets actual data
-    return syncDatabaseFromMongo(false, stale, maxAgeMs);
-  }
-
-  // Stale-While-Revalidate: Local SQLite already has data.
-  // Serve the page instantly (0ms delay) and refresh cache in the background
-  syncDatabaseFromMongo(false, stale, maxAgeMs).catch((err) => {
-    console.warn("Background MongoDB sync notice:", err.message);
-  });
-
-  // Mark in-memory timestamps so concurrent/immediate requests don't duplicate background syncs
-  for (const t of stale) {
-    tableLastSyncAt[t] = now;
-  }
-
-  return true;
+  // Await the sync so fresh changes in MongoDB (e.g. photos, titles) are guaranteed to be in SQLite before page queries!
+  return syncDatabaseFromMongo(false, stale);
 }
 
 // Ensure case_studies has order_index
