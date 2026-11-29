@@ -373,37 +373,50 @@
   gap: 8px;
   padding: 8px 20px;
   border-radius: 9999px;
-  background: linear-gradient(to right, #2563eb, #4f46e5, #1d4ed8);
-  color: #ffffff !important;
+  background: linear-gradient(135deg, #fbfcfd 0%, #f1f4f8 28%, #e2e8f0 50%, #edf2f7 72%, #ffffff 100%);
+  color: #1e293b !important;
   font-family: "Mulish", "Inter", sans-serif;
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.025em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   text-decoration: none;
   white-space: nowrap;
-  border: 1px solid rgba(96, 165, 250, 0.3);
-  box-shadow: 0 2px 12px rgba(37, 99, 235, 0.35);
-  transition: all 0.2s ease;
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow: 
+    0 2px 8px rgba(0, 0, 0, 0.06),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(148, 163, 184, 0.25);
+  transition: all 0.25s ease;
+  backdrop-filter: blur(8px);
 }
 
 @media (min-width: 640px) {
   .ddx-free-lms-cta {
-    font-size: 0.875rem;
+    font-size: 0.85rem;
   }
 }
 
 .ddx-free-lms-cta:hover {
-  background: linear-gradient(to right, #3b82f6, #6366f1);
-  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.5);
-  transform: translateY(-2px);
-  color: #ffffff !important;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 30%, #e2e8f0 52%, #f1f5f9 75%, #ffffff 100%);
+  border-color: rgba(148, 163, 184, 0.9);
+  box-shadow: 
+    0 4px 16px rgba(0, 0, 0, 0.1),
+    inset 0 1px 1.5px rgba(255, 255, 255, 1),
+    inset 0 -1px 2px rgba(148, 163, 184, 0.35);
+  transform: translateY(-1.5px);
+  color: #0f172a !important;
 }
 
 .ddx-grad-icon {
   width: 16px;
   height: 16px;
-  color: #ffffff;
+  color: #475569;
   flex-shrink: 0;
+  transition: color 0.2s ease;
+}
+
+.ddx-free-lms-cta:hover .ddx-grad-icon {
+  color: #0f172a;
 }
 
 .ddx-mobile-toggle {

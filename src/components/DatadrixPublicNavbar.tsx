@@ -376,11 +376,11 @@ export default function DatadrixPublicNavbar() {
               </a>
             </nav>
 
-            {/* Free LMS CTA */}
+            {/* Learning Portal CTA */}
             <div className="d-none d-md-flex align-items-center" style={{ gap: "12px" }}>
               <Link href="/" className="ddx-free-lms-cta">
                 <GraduationCapIcon className="ddx-grad-icon" />
-                <span>Free LMS</span>
+                <span>Learning Portal</span>
               </Link>
             </div>
 
@@ -482,7 +482,7 @@ export default function DatadrixPublicNavbar() {
                 className="ddx-free-lms-cta w-100 justify-content-center"
               >
                 <GraduationCapIcon className="ddx-grad-icon" />
-                <span>Free LMS</span>
+                <span>Learning Portal</span>
               </Link>
             </div>
           </div>
