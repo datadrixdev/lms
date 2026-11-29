@@ -10,7 +10,6 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -197,22 +196,6 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
                   </div>
                 </div>
 
-                <div className="mb-3 form-check">
-                  <input
-                    type="checkbox"
-                    className="form-check-input"
-                    id="rememberMe"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                  />
-                  <label
-                    className="form-check-label small text-secondary"
-                    htmlFor="rememberMe"
-                    style={{ fontSize: "0.775rem" }}
-                  >
-                    Keep me signed in
-                  </label>
-                </div>
 
                 <button
                   type="submit"

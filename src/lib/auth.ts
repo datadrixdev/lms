@@ -190,7 +190,7 @@ export async function createSession(account: LMSAccountRecord, needsOnboarding =
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime("12h")
     .sign(JWT_SECRET);
 
   cookieStore.set(COOKIE_NAME, token, {
@@ -198,7 +198,7 @@ export async function createSession(account: LMSAccountRecord, needsOnboarding =
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    // Omit maxAge to create a true browser session cookie that automatically clears on browser close
   });
 
   return token;
