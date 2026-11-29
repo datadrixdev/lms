@@ -1085,7 +1085,7 @@ export async function createCaseStudy(data: {
   const info = stmt.run(
     data.title,
     data.description,
-    data.image_url || "/static/images/ecommerce-churn-banner.jpg",
+    data.image_url || "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrixhttps://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
     data.dataset_gdrive_url,
     data.sample_submission_gdrive_url || null,
     data.output_file_url || null,
@@ -1106,7 +1106,7 @@ export async function createCaseStudy(data: {
     id: newId,
     title: data.title,
     description: data.description,
-    image_url: data.image_url || "/static/images/ecommerce-churn-banner.jpg",
+    image_url: data.image_url || "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrixhttps://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
     dataset_gdrive_url: data.dataset_gdrive_url,
     sample_submission_gdrive_url: data.sample_submission_gdrive_url || null,
     output_file_url: data.output_file_url || null,

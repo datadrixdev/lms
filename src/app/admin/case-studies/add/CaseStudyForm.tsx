@@ -7,7 +7,7 @@ import { CaseStudyRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
 
 function normalizeBannerPreview(url?: string | null): string {
-  if (!url) return withBasePath("/images/ecommerce-churn-banner.jpg");
+  if (!url) return withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg");
   const normalized = url.startsWith("/static/") ? url.replace(/^\/static/, "") : url;
   return withBasePath(normalized);
 }
@@ -302,7 +302,7 @@ export default function CaseStudyForm({
         title: title.trim(),
         description: description.trim(),
         overview: overview.trim() || null,
-        image_url: imageUrl || "/static/images/ecommerce-churn-banner.jpg",
+        image_url: imageUrl || "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrixhttps://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
         dataset_gdrive_url: datasetGdriveUrl.trim(),
         sample_submission_gdrive_url: sampleSubmissionGdriveUrl.trim() || null,
         output_file_url: outputFileUrl.trim() || null,
@@ -479,7 +479,7 @@ export default function CaseStudyForm({
                       style={{ width: "72px", height: "44px", flexShrink: 0 }}
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = withBasePath(
-                          "/images/ecommerce-churn-banner.jpg"
+                          "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg"
                         );
                       }}
                     />

@@ -200,7 +200,7 @@ export default function DatadrixPublicNavbar() {
             <div className="ddx-logo-wrap">
               <a href="https://www.datadrix.com" className="d-inline-block text-decoration-none">
                 <img
-                  src={withBasePath("/images/datadrix.png")}
+                  src={withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974568/datadrix/images/datadrix.png")}
                   alt="Datadrix Company"
                   className="ddx-logo-img"
                 />
@@ -287,7 +287,7 @@ export default function DatadrixPublicNavbar() {
                                 <div className="ddx-featured-icon-box">
                                   <img
                                     alt="Datadrix Icon"
-                                    src={withBasePath("/images/logo-dark-icon.svg")}
+                                    src={withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974592/datadrix/images/logo-dark-icon.svg")}
                                     style={{ width: "100%", height: "100%", objectFit: "contain" }}
                                   />
                                 </div>

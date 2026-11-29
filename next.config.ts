@@ -2,6 +2,18 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   basePath: "/lms",
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+      },
+      {
+        protocol: "https",
+        hostname: "www.datadrix.com",
+      },
+    ],
+  },
   serverExternalPackages: ["better-sqlite3"],
   outputFileTracingIncludes: {
     "/*": ["./data/**/*", "./public/**/*"],

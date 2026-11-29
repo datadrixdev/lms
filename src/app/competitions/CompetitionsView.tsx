@@ -402,7 +402,7 @@ export default function CompetitionsView({
             title: "E-Commerce Customer Churn Prediction – Case Study",
             description:
               "Build a predictive model to identify customers who are likely to churn from an e-commerce platform. Analyze customer behavior, purchase patterns, and engagement metrics to create a churn prediction solution.",
-            image_url: "/images/ecommerce-churn-banner.jpg",
+            image_url: "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
             dataset_gdrive_url: "/datasets/ecommerce_churn_dataset.csv",
             sample_submission_gdrive_url: "/datasets/sample_submission.csv",
             dataset_metadata: null,
@@ -745,7 +745,7 @@ export default function CompetitionsView({
   const paginatedStudies = filteredStudies.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function resolveImageUrl(url: string | null) {
-    if (!url) return withBasePath("/images/ecommerce-churn-banner.jpg");
+    if (!url) return withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg");
     const normalized = url.startsWith("/static/") ? url.replace(/^\/static/, "") : url;
     return withBasePath(normalized);
   }
@@ -1360,7 +1360,7 @@ export default function CompetitionsView({
                     alt={cs.title}
                     className="case-study-hero-img"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/images/ecommerce-churn-banner.jpg";
+                      (e.target as HTMLImageElement).src = "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg";
                     }}
                   />
                   {isSubmitted && (
