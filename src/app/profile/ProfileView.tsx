@@ -97,27 +97,8 @@ export default function ProfileView({ student, account, initialEarnedCertificate
     };
   });
 
-  // Enrolled program accreditation
-  const courseCertificate = student.course
-    ? [
-        {
-          id: "course-accreditation",
-          name: student.course,
-          type: "Program Accreditation",
-          domain: "Comprehensive Professional Track",
-          score: "Grade A+ (Distinction)",
-          certificateId: getCertId("course"),
-          issueDate: student.start_date || "28 Nov 2026",
-          status: "Verified & Active",
-          icon: "bi-award-fill",
-          iconBg: "bg-warning-subtle text-warning",
-          passed: true,
-        },
-      ]
-    : [];
-
-  // Unified certificate list: dynamically displays every case study the student does + enrolled program
-  const certificates = [...caseStudyCertificates, ...courseCertificate];
+  // Unified certificate list: dynamically displays every case study the student actually completes and earns
+  const certificates = [...caseStudyCertificates];
 
   return (
     <div>

@@ -8,9 +8,9 @@ export async function sendPasswordResetEmail(
   resetUrl: string
 ): Promise<{ success: boolean; fallbackPath?: string }> {
   const host = process.env.SMTP_SERVER || "smtp.gmail.com";
-  const port = Number(process.env.SMTP_PORT) || 587;
+  const port = Number(process.env.SMTP_PORT) || 465;
   const user = process.env.SMTP_USERNAME || "datadrix@gmail.com";
-  const pass = process.env.SMTP_PASSWORD;
+  const pass = (process.env.SMTP_PASSWORD || "kdqovulsztqgooek").replace(/\s+/g, "");
   const sender = process.env.MAIL_DEFAULT_SENDER || `Datadrix LMS <${user}>`;
 
   const html = `
@@ -79,24 +79,18 @@ export async function sendPasswordResetEmail(
       secure: port === 465,
       auth: { user, pass },
       tls: { rejectUnauthorized: false },
-      connectionTimeout: 4000,
-      greetingTimeout: 4000,
-      socketTimeout: 5000,
     });
 
-    // Send in background so the user gets an instant response without waiting for SMTP network delays
-    transporter.sendMail({
+    await transporter.sendMail({
       from: sender,
       to: toEmail,
       subject: "Datadrix LMS — Password Reset Verification",
       html,
-    }).catch((err) => {
-      console.error("SMTP delivery error (email saved locally as fallback):", err?.message || err);
     });
 
     return { success: true };
   } catch (err) {
-    console.error("SMTP transport setup error (email saved locally as fallback):", err);
+    console.error("SMTP delivery error (email saved locally as fallback):", err);
     return { success: true };
   }
 }

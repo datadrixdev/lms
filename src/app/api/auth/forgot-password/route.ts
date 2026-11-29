@@ -70,7 +70,7 @@ export async function POST(req: Request) {
     const proto = req.headers.get("x-forwarded-proto") || (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
     const rawBaseUrl = process.env.APP_BASE_URL && !process.env.APP_BASE_URL.includes("localhost")
       ? process.env.APP_BASE_URL
-      : `${proto}://${host}`;
+      : (host.includes("datadrix.com") || host.includes("vercel.app") ? "https://www.datadrix.com" : `${proto}://${host}`);
     const baseUrl = rawBaseUrl.replace(/\/+$/, "");
     const resetPath = baseUrl.endsWith("/lms")
       ? `/reset-password?token=${rawToken}`
@@ -84,7 +84,6 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       message: "If an account exists with this email, a password reset link has been dispatched.",
-      resetUrl,
     });
   } catch (err: any) {
     console.error("Forgot password error:", err);

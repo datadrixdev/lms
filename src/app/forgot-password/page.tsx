@@ -10,13 +10,11 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [testResetUrl, setTestResetUrl] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSuccessMsg(null);
-    setTestResetUrl(null);
     setLoading(true);
 
     try {
@@ -31,11 +29,8 @@ export default function ForgotPasswordPage() {
         setError(data.error || "Failed to process password recovery request.");
       } else {
         setSuccessMsg(
-          "Password recovery initiated! If the details match your enrolled Datadrix record, a reset link has been dispatched to your email address (expires in 30 minutes)."
+          "Password recovery initiated! A secure reset link has been sent to your registered email address (expires in 30 minutes). Please check your inbox and spam folder."
         );
-        if (data.resetUrl) {
-          setTestResetUrl(data.resetUrl);
-        }
       }
     } catch {
       setError("Network communication error. Please try again.");
@@ -76,23 +71,10 @@ export default function ForgotPasswordPage() {
 
               {successMsg && (
                 <div className="alert alert-success py-2.5 px-3 small rounded-3 mb-3">
-                  <div className="d-flex align-items-start mb-2">
+                  <div className="d-flex align-items-start">
                     <i className="bi bi-check-circle-fill me-2 fs-6 text-success flex-shrink-0 mt-0.5"></i>
                     <div>{successMsg}</div>
                   </div>
-                  {testResetUrl && (
-                    <div className="mt-2 pt-2 border-top border-success-subtle">
-                      <span className="small fw-semibold text-success d-block mb-1">
-                        <i className="bi bi-link-45deg me-1"></i> Direct Recovery Link:
-                      </span>
-                      <Link
-                        href={testResetUrl}
-                        className="btn btn-sm btn-success w-100 fw-semibold text-truncate"
-                      >
-                        Open Password Reset Form
-                      </Link>
-                    </div>
-                  )}
                 </div>
               )}
 

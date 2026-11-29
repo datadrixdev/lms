@@ -248,7 +248,7 @@ export default function DashboardClient({
             Datadrix Certified Professional &bull; Good Standing
           </div>
           <Link href="/profile#earned-certifications" className="kpi-card-link">
-            view all certificate <i className="bi bi-arrow-right"></i>
+            View Certifications <i className="bi bi-arrow-right"></i>
           </Link>
         </div>
       </div>
