@@ -19,8 +19,7 @@ export default function Navbar({ user, needsOnboarding = false }: NavbarProps) {
 
   async function handleLogout() {
     await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    window.location.href = withBasePath("/login");
   }
 
   const isAdmin = user?.role === "admin";

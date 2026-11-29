@@ -25,8 +25,7 @@ export default function CompleteProfileForm({
 
   async function handleLogout() {
     await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    window.location.href = withBasePath("/login");
   }
 
   async function handleSubmit(e: React.FormEvent) {

@@ -15,8 +15,7 @@ export default function Sidebar({ isAdmin, deviceLocked }: SidebarProps) {
 
   async function handleSignOut() {
     await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    window.location.href = withBasePath("/login");
   }
 
   const isActive = (path: string) => pathname === path;
