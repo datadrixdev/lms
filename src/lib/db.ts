@@ -1054,9 +1054,81 @@ export async function deleteStudent(id: number): Promise<boolean> {
   return true;
 }
 
-export function deleteCaseStudy(id: number) {
-  mongoDelete("case_studies", { id });
-  mongoDeleteMany("case_study_submissions", { case_study_id: id });
+export async function createCaseStudy(data: {
+  title: string;
+  description: string;
+  image_url?: string | null;
+  dataset_gdrive_url: string;
+  sample_submission_gdrive_url?: string | null;
+  output_file_url?: string | null;
+  dataset_metadata?: string | null;
+  min_accuracy_required: string;
+  evaluation_metric: string;
+  course: string;
+  category?: string | null;
+  difficulty?: string | null;
+  created_by_id: number;
+  overview?: string | null;
+}) {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  const maxOrder = db.prepare("SELECT MAX(order_index) as max_ord FROM case_studies WHERE course = ?").get(data.course) as { max_ord: number | null };
+  const nextOrder = (maxOrder?.max_ord ?? 0) + 1;
+
+  const stmt = db.prepare(`
+    INSERT INTO case_studies (
+      title, description, image_url, dataset_gdrive_url, sample_submission_gdrive_url,
+      output_file_url, dataset_metadata, min_accuracy_required, evaluation_metric,
+      course, category, difficulty, is_active, created_at, created_by_id, overview, order_index
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)
+  `);
+
+  const info = stmt.run(
+    data.title,
+    data.description,
+    data.image_url || "/static/images/ecommerce-churn-banner.jpg",
+    data.dataset_gdrive_url,
+    data.sample_submission_gdrive_url || null,
+    data.output_file_url || null,
+    data.dataset_metadata || null,
+    data.min_accuracy_required,
+    data.evaluation_metric,
+    data.course,
+    data.category || "Classification",
+    data.difficulty || "Intermediate",
+    now,
+    data.created_by_id,
+    data.overview || null,
+    nextOrder
+  );
+
+  const newId = Number(info.lastInsertRowid);
+  await mongoInsert("case_studies", {
+    id: newId,
+    title: data.title,
+    description: data.description,
+    image_url: data.image_url || "/static/images/ecommerce-churn-banner.jpg",
+    dataset_gdrive_url: data.dataset_gdrive_url,
+    sample_submission_gdrive_url: data.sample_submission_gdrive_url || null,
+    output_file_url: data.output_file_url || null,
+    dataset_metadata: data.dataset_metadata || null,
+    min_accuracy_required: data.min_accuracy_required,
+    evaluation_metric: data.evaluation_metric,
+    course: data.course,
+    category: data.category || "Classification",
+    difficulty: data.difficulty || "Intermediate",
+    is_active: 1,
+    created_at: now,
+    created_by_id: data.created_by_id,
+    overview: data.overview || null,
+    order_index: nextOrder,
+  });
+
+  return newId;
+}
+
+export async function deleteCaseStudy(id: number) {
+  await mongoDelete("case_studies", { id });
+  await mongoDeleteMany("case_study_submissions", { case_study_id: id });
 
   const deleteSubmissions = db.prepare("DELETE FROM case_study_submissions WHERE case_study_id = ?");
   const deleteCase = db.prepare("DELETE FROM case_studies WHERE id = ?");
@@ -1069,7 +1141,7 @@ export function deleteCaseStudy(id: number) {
   return transaction(id);
 }
 
-export function moveCaseStudy(id: number, direction: "up" | "down", course?: string) {
+export async function moveCaseStudy(id: number, direction: "up" | "down", course?: string) {
   let items = db.prepare(
     "SELECT id, order_index FROM case_studies " +
     (course && course !== "all" ? "WHERE course = ? " : "") +
@@ -1084,6 +1156,9 @@ export function moveCaseStudy(id: number, direction: "up" | "down", course?: str
 
   const cur = items[idx];
   const target = items[targetIdx];
+
+  await mongoUpdate("case_studies", { id: cur.id }, { order_index: target.order_index }, false);
+  await mongoUpdate("case_studies", { id: target.id }, { order_index: cur.order_index }, false);
 
   db.prepare("UPDATE case_studies SET order_index = ? WHERE id = ?").run(target.order_index, cur.id);
   db.prepare("UPDATE case_studies SET order_index = ? WHERE id = ?").run(cur.order_index, target.id);
@@ -1169,9 +1244,11 @@ export function getCaseStudyLeaderboard(caseStudyId: number) {
   `).all(caseStudyId);
 }
 
-export function updateCaseStudy(id: number, data: Partial<CaseStudyRecord>) {
+export async function updateCaseStudy(id: number, data: Partial<CaseStudyRecord>) {
   const current = getCaseStudyById(id);
   if (!current) return false;
+
+  await mongoUpdate("case_studies", { id }, data, false);
 
   return db.prepare(`
     UPDATE case_studies SET

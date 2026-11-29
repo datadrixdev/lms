@@ -24,7 +24,7 @@ export default async function DashboardPage() {
     redirect("/admin/dashboard");
   }
 
-  await ensureMongoSynced({ tables: ["assignments"], maxAgeMs: 30000 });
+  await ensureMongoSynced({ tables: ["students", "assignments", "case_studies"], maxAgeMs: 20000 });
   const course = student?.course || "Data Science & Machine Learning";
   const syllabus = getCourseSyllabus(course);
   const modules = syllabus.modules || [];

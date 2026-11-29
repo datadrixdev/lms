@@ -7,6 +7,7 @@ import {
   AssignmentRecord,
   ClassNoteRecord,
   KnowledgeProblemRecord,
+  ensureMongoSynced,
 } from "@/lib/db";
 
 function formatDateMed(dateStr: string | null | undefined): string {
@@ -41,6 +42,11 @@ export default async function AdminDashboardPage() {
   }
 
   const { account, student } = session;
+
+  await ensureMongoSynced({
+    tables: ["students", "assignments", "class_notes", "knowledge_problems", "case_studies", "lms_accounts"],
+    maxAgeMs: 15000,
+  });
 
   // Exact Python database queries
   const studentsCount = (
