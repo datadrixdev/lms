@@ -1231,6 +1231,154 @@ export function getUserCaseStudySubmissions(accountId: number): CaseStudySubmiss
   `).all(accountId) as CaseStudySubmissionRecord[];
 }
 
+export interface EarnedCaseStudyCertificate {
+  case_study_id: number;
+  case_study_title: string;
+  course: string;
+  domain: string;
+  target_metric: string;
+  target_score: number;
+  formatted_score: string;
+  score_display: string;
+  passed_benchmark: number;
+  attempts_count: number;
+  issue_date: string;
+  created_at: string;
+}
+
+export function getUserEarnedCaseStudyCertificates(accountId: number): EarnedCaseStudyCertificate[] {
+  const submissions = db.prepare(`
+    SELECT * FROM case_study_submissions
+    WHERE account_id = ?
+    ORDER BY id ASC
+  `).all(accountId) as CaseStudySubmissionRecord[];
+
+  if (!submissions || submissions.length === 0) return [];
+
+  const caseStudies = db.prepare(`
+    SELECT id, title, course, evaluation_metric, min_accuracy_required
+    FROM case_studies
+  `).all() as CaseStudyRecord[];
+
+  const csMap = new Map<number, CaseStudyRecord>();
+  for (const cs of caseStudies) {
+    csMap.set(cs.id, cs);
+  }
+
+  // Group submissions by case_study_id and determine best / overwritten benchmark score
+  const map = new Map<number, {
+    bestSub: CaseStudySubmissionRecord;
+    attemptsCount: number;
+    cs: CaseStudyRecord | undefined;
+  }>();
+
+  for (const sub of submissions) {
+    const existing = map.get(sub.case_study_id);
+    if (!existing) {
+      map.set(sub.case_study_id, {
+        bestSub: sub,
+        attemptsCount: 1,
+        cs: csMap.get(sub.case_study_id),
+      });
+    } else {
+      existing.attemptsCount += 1;
+      const currentBest = existing.bestSub;
+
+      const newPassed = Boolean(sub.passed_benchmark);
+      const oldPassed = Boolean(currentBest.passed_benchmark);
+
+      const metric = (sub.target_metric || "").toLowerCase();
+      const lowerIsBetter = ["error", "loss", "mae", "mse", "rmse", "mape"].some((kw) =>
+        metric.includes(kw)
+      );
+
+      const normalize = (val: number, m: string) => {
+        const ml = m.toLowerCase();
+        if (
+          val > 1 &&
+          (ml.includes("accuracy") ||
+            ml.includes("f1") ||
+            ml.includes("precision") ||
+            ml.includes("recall") ||
+            ml.includes("auc") ||
+            ml.includes("roc"))
+        ) {
+          return val / 100;
+        }
+        return val;
+      };
+
+      const normNew = normalize(sub.target_score, sub.target_metric || "");
+      const normOld = normalize(currentBest.target_score, currentBest.target_metric || "");
+
+      let isHigher = false;
+      if (lowerIsBetter) {
+        isHigher = normNew < normOld;
+      } else {
+        isHigher = normNew > normOld;
+      }
+
+      if (newPassed && !oldPassed) {
+        existing.bestSub = sub;
+      } else if (!newPassed && oldPassed) {
+        // Keep old passing attempt
+      } else if (isHigher) {
+        // Achieved higher score than previous benchmark -> overwrite!
+        existing.bestSub = sub;
+      } else if (normNew === normOld) {
+        // Equal score -> take latest
+        existing.bestSub = sub;
+      }
+    }
+  }
+
+  const result: EarnedCaseStudyCertificate[] = [];
+  for (const [csId, item] of map.entries()) {
+    const { bestSub, attemptsCount, cs } = item;
+    const title = cs?.title || `Case Study #${csId}`;
+    const course = cs?.course || "Data Science & Machine Learning";
+
+    let scoreDisplay = bestSub.formatted_score || String(bestSub.target_score);
+    const metric = bestSub.target_metric || cs?.evaluation_metric || "Accuracy";
+    if (!scoreDisplay.toLowerCase().includes(metric.toLowerCase())) {
+      scoreDisplay = `${scoreDisplay} ${metric}`;
+    }
+    if (!scoreDisplay.toLowerCase().includes("benchmark")) {
+      scoreDisplay = `${scoreDisplay} Benchmark`;
+    }
+
+    let issueDate = "Recently";
+    try {
+      const d = new Date(bestSub.created_at);
+      if (!isNaN(d.getTime())) {
+        issueDate = d.toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
+      }
+    } catch {}
+
+    result.push({
+      case_study_id: csId,
+      case_study_title: title,
+      course,
+      domain: course,
+      target_metric: metric,
+      target_score: bestSub.target_score,
+      formatted_score: bestSub.formatted_score,
+      score_display: scoreDisplay,
+      passed_benchmark: bestSub.passed_benchmark,
+      attempts_count: attemptsCount,
+      issue_date: issueDate,
+      created_at: bestSub.created_at,
+    });
+  }
+
+  result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  return result;
+}
+
 export function getCaseStudyLeaderboard(caseStudyId: number) {
   return db.prepare(`
     SELECT 

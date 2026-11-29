@@ -1,16 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { StudentRecord, LMSAccountRecord } from "@/lib/db";
+import Link from "next/link";
+import { StudentRecord, LMSAccountRecord, EarnedCaseStudyCertificate } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface ProfileViewProps {
   student: StudentRecord;
   account: LMSAccountRecord;
+  initialEarnedCertificates?: EarnedCaseStudyCertificate[];
 }
 
-export default function ProfileView({ student, account }: ProfileViewProps) {
+export default function ProfileView({ student, account, initialEarnedCertificates = [] }: ProfileViewProps) {
   const isProfessional = student.student_type !== "free";
   const [copiedCertId, setCopiedCertId] = useState<string | null>(null);
+  const [earnedCertificates, setEarnedCertificates] = useState<EarnedCaseStudyCertificate[]>(initialEarnedCertificates);
 
   const baseStudentId = student.student_id || "DD8A3F9X2K";
 
@@ -50,56 +54,70 @@ export default function ProfileView({ student, account }: ProfileViewProps) {
     }
   }, []);
 
-  const certificates = [
-    {
-      id: "churn-benchmark",
-      name: "Customer Churn Prediction and Retention Analysis",
+  // Sync client-side in case student recently completed/retook a case study in the current browser session
+  useEffect(() => {
+    fetch(withBasePath("/api/case-study/submissions"))
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.certificates)) {
+          setEarnedCertificates(data.certificates);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Transform earned case study certificates
+  const caseStudyCertificates = earnedCertificates.map((cert) => {
+    let icon = "bi-award-fill";
+    let iconBg = "bg-primary-subtle text-primary";
+    const m = (cert.target_metric || "").toLowerCase();
+    if (m.includes("auc") || m.includes("roc") || m.includes("risk")) {
+      icon = "bi-shield-check";
+      iconBg = "bg-success-subtle text-success";
+    } else if (m.includes("r²") || m.includes("r-squared") || m.includes("regression")) {
+      icon = "bi-graph-up";
+      iconBg = "bg-info-subtle text-info";
+    } else if (m.includes("positive") || m.includes("f1") || m.includes("recall") || m.includes("accuracy")) {
+      icon = "bi-trophy-fill";
+      iconBg = "bg-primary-subtle text-primary";
+    }
+
+    return {
+      id: `cs-${cert.case_study_id}`,
+      name: cert.case_study_title, // Exact title from case study
       type: "Case Study Benchmark",
-      domain: "Machine Learning & MLOps",
-      score: "94.2% Accuracy Benchmark",
-      certificateId: getCertId("churn"),
-      issueDate: "15 Nov 2026",
-      status: "Verified & Active",
-      icon: "bi-graph-up-arrow",
-      iconBg: "bg-primary-subtle text-primary",
-    },
-    {
-      id: "risk-benchmark",
-      name: "Credit Card Default Risk Prediction",
-      type: "Case Study Benchmark",
-      domain: "Financial Risk Analytics",
-      score: "0.912 ROC-AUC Benchmark",
-      certificateId: getCertId("risk"),
-      issueDate: "20 Nov 2026",
-      status: "Verified & Active",
-      icon: "bi-shield-check",
-      iconBg: "bg-success-subtle text-success",
-    },
-    {
-      id: "stockout-benchmark",
-      name: "Zepto Inventory Stockout Risk Prediction",
-      type: "Case Study Benchmark",
-      domain: "Supply Chain & Retail AI",
-      score: "89.5% Benchmark Score",
-      certificateId: getCertId("stockout"),
-      issueDate: "24 Nov 2026",
-      status: "Verified & Active",
-      icon: "bi-box-seam",
-      iconBg: "bg-info-subtle text-info",
-    },
-    {
-      id: "course-accreditation",
-      name: student.course || "Data Science & Machine Learning Masterclass",
-      type: "Program Accreditation",
-      domain: "Comprehensive Professional Track",
-      score: "Grade A+ (Distinction)",
-      certificateId: getCertId("course"),
-      issueDate: "28 Nov 2026",
-      status: "Verified & Active",
-      icon: "bi-award-fill",
-      iconBg: "bg-warning-subtle text-warning",
-    },
-  ];
+      domain: cert.domain || cert.course || "Machine Learning & MLOps",
+      score: cert.score_display,
+      certificateId: getCertId(`cs_${cert.case_study_id}`), // Same stable ID on retakes
+      issueDate: cert.issue_date,
+      status: cert.passed_benchmark ? "Verified & Active" : "Recorded & Active",
+      icon,
+      iconBg,
+      passed: Boolean(cert.passed_benchmark),
+    };
+  });
+
+  // Enrolled program accreditation
+  const courseCertificate = student.course
+    ? [
+        {
+          id: "course-accreditation",
+          name: student.course,
+          type: "Program Accreditation",
+          domain: "Comprehensive Professional Track",
+          score: "Grade A+ (Distinction)",
+          certificateId: getCertId("course"),
+          issueDate: student.start_date || "28 Nov 2026",
+          status: "Verified & Active",
+          icon: "bi-award-fill",
+          iconBg: "bg-warning-subtle text-warning",
+          passed: true,
+        },
+      ]
+    : [];
+
+  // Unified certificate list: dynamically displays every case study the student does + enrolled program
+  const certificates = [...caseStudyCertificates, ...courseCertificate];
 
   return (
     <div>
@@ -236,87 +254,110 @@ export default function ProfileView({ student, account }: ProfileViewProps) {
               </tr>
             </thead>
             <tbody>
-              {certificates.map((cert) => {
-                const isCopied = copiedCertId === cert.certificateId;
+              {certificates.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="text-center py-5">
+                    <div className="py-2">
+                      <i className="bi bi-award fs-1 text-secondary opacity-50 d-block mb-2"></i>
+                      <h6 className="fw-bold text-dark mb-1">No Case Study Accreditations Earned Yet</h6>
+                      <p className="text-muted small mb-3" style={{ maxWidth: "460px", margin: "0 auto" }}>
+                        Complete and achieve the benchmark score on any industry case study to earn your verified credential and accreditation certificate.
+                      </p>
+                      <Link href="/case-study" className="btn btn-primary btn-sm rounded-pill px-3">
+                        <i className="bi bi-rocket-takeoff me-1"></i> Browse Case Studies
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                certificates.map((cert) => {
+                  const isCopied = copiedCertId === cert.certificateId;
 
-                return (
-                  <tr key={cert.id} className="border-bottom">
-                    <td className="ps-3 py-3">
-                      <div className="d-flex align-items-start gap-3">
-                        <div
-                          className={`rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 ${cert.iconBg}`}
-                          style={{ width: "38px", height: "38px" }}
-                        >
-                          <i className={`bi ${cert.icon} fs-5`}></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold text-dark mb-1" style={{ fontSize: "14px" }}>
-                            {cert.name}
+                  return (
+                    <tr key={cert.id} className="border-bottom">
+                      <td className="ps-3 py-3">
+                        <div className="d-flex align-items-start gap-3">
+                          <div
+                            className={`rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 ${cert.iconBg}`}
+                            style={{ width: "38px", height: "38px" }}
+                          >
+                            <i className={`bi ${cert.icon} fs-5`}></i>
                           </div>
-                          <span className="badge bg-success-subtle text-success border border-success-subtle">
-                            <i className="bi bi-trophy me-1"></i>
-                            {cert.score}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3">
-                      <div
-                        onClick={() => handleCopy(cert.certificateId)}
-                        className={`d-inline-flex align-items-center justify-content-center gap-2 border rounded-pill px-3 py-1 transition-all ${
-                          isCopied ? "bg-success-subtle border-success-subtle text-success" : "bg-light border"
-                        }`}
-                        style={{
-                          minWidth: "165px",
-                          height: "32px",
-                          cursor: "pointer",
-                          userSelect: "none",
-                        }}
-                        title="Click to copy Certificate ID"
-                      >
-                        {isCopied ? (
-                          <div className="d-flex align-items-center gap-1 text-success fw-bold small">
-                            <i className="bi bi-check-lg"></i>
-                            <span>Copied!</span>
-                          </div>
-                        ) : (
-                          <>
-                            <code className="text-primary fw-bold small" style={{ letterSpacing: "0.5px" }}>
-                              {cert.certificateId}
-                            </code>
-                            <button
-                              type="button"
-                              className="btn btn-link p-0 text-primary text-decoration-none d-flex align-items-center"
-                              style={{ fontSize: "0.85rem" }}
-                              aria-label="Copy Certificate ID"
+                          <div>
+                            <div className="fw-bold text-dark mb-1" style={{ fontSize: "14px" }}>
+                              {cert.name}
+                            </div>
+                            <span
+                              className={`badge ${
+                                cert.passed !== false
+                                  ? "bg-success-subtle text-success border border-success-subtle"
+                                  : "bg-warning-subtle text-warning border border-warning-subtle"
+                              }`}
                             >
-                              <i className="bi bi-copy"></i>
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3">
-                      <div className="text-secondary small d-flex align-items-center gap-1">
-                        <i className="bi bi-calendar3"></i>
-                        <span>{cert.issueDate}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 text-end pe-3">
-                      <a
-                        href="https://www.datadrix.com/verify-certificate"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
-                        title="Verify on Datadrix Portal"
-                      >
-                        <span>Verify</span>
-                        <i className="bi bi-box-arrow-up-right small"></i>
-                      </a>
-                    </td>
-                  </tr>
-                );
-              })}
+                              <i className={`bi ${cert.passed !== false ? "bi-trophy" : "bi-bullseye"} me-1`}></i>
+                              {cert.score}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3">
+                        <div
+                          onClick={() => handleCopy(cert.certificateId)}
+                          className={`d-inline-flex align-items-center justify-content-center gap-2 border rounded-pill px-3 py-1 transition-all ${
+                            isCopied ? "bg-success-subtle border-success-subtle text-success" : "bg-light border"
+                          }`}
+                          style={{
+                            minWidth: "165px",
+                            height: "32px",
+                            cursor: "pointer",
+                            userSelect: "none",
+                          }}
+                          title="Click to copy Certificate ID"
+                        >
+                          {isCopied ? (
+                            <div className="d-flex align-items-center gap-1 text-success fw-bold small">
+                              <i className="bi bi-check-lg"></i>
+                              <span>Copied!</span>
+                            </div>
+                          ) : (
+                            <>
+                              <code className="text-primary fw-bold small" style={{ letterSpacing: "0.5px" }}>
+                                {cert.certificateId}
+                              </code>
+                              <button
+                                type="button"
+                                className="btn btn-link p-0 text-primary text-decoration-none d-flex align-items-center"
+                                style={{ fontSize: "0.85rem" }}
+                                aria-label="Copy Certificate ID"
+                              >
+                                <i className="bi bi-copy"></i>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3">
+                        <div className="text-secondary small d-flex align-items-center gap-1">
+                          <i className="bi bi-calendar3"></i>
+                          <span>{cert.issueDate}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 text-end pe-3">
+                        <a
+                          href="https://www.datadrix.com/verify-certificate"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                          title="Verify on Datadrix Portal"
+                        >
+                          <span>Verify</span>
+                          <i className="bi bi-box-arrow-up-right small"></i>
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

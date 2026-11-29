@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { ensureMongoSynced, getUserEarnedCaseStudyCertificates } from "@/lib/db";
 import ProfileView from "./ProfileView";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,11 @@ export default async function ProfilePage() {
     redirect("/onboarding");
   }
 
+  // Ensure case studies and submissions are synced from MongoDB Atlas
+  await ensureMongoSynced({ tables: ["case_studies", "case_study_submissions"], maxAgeMs: 5000 });
+
   const { student, account } = session;
+  const initialEarnedCertificates = getUserEarnedCaseStudyCertificates(account.id);
 
   return (
     <ProfileView
@@ -38,6 +43,7 @@ export default async function ProfilePage() {
         }
       }
       account={account}
+      initialEarnedCertificates={initialEarnedCertificates}
     />
   );
 }
