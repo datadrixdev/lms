@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { getUserCaseStudySubmissions } from "@/lib/db";
+import { getUserCaseStudySubmissions, ensureMongoSynced } from "@/lib/db";
 
 export async function GET() {
   const session = await getSession();
@@ -9,6 +9,7 @@ export async function GET() {
   }
 
   try {
+    await ensureMongoSynced({ tables: ["case_study_submissions"], maxAgeMs: 15000 });
     const subs = getUserCaseStudySubmissions(session.account.id);
     return NextResponse.json({
       success: true,

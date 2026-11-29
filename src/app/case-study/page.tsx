@@ -21,7 +21,8 @@ export default async function CaseStudyPage() {
   await ensureMongoSynced({ tables: ["case_studies", "case_study_submissions"], maxAgeMs: 60000 });
   const { student, account } = session;
   const isAdmin = account.role === "admin";
-  const caseStudies = getCaseStudies(student?.course);
+  // Display all active case studies for every user (Google accounts and Professional accounts)
+  const caseStudies = getCaseStudies();
 
   return (
     <CompetitionsView

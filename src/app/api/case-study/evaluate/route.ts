@@ -4,6 +4,7 @@ import {
   getCaseStudyById,
   saveCaseStudySubmission,
   getUserCaseStudySubmissions,
+  ensureMongoSynced,
 } from "@/lib/db";
 import path from "path";
 import fs from "fs";
@@ -27,7 +28,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Please upload your predicted result CSV file." }, { status: 400 });
     }
 
-    const caseStudy = getCaseStudyById(Number(caseStudyId));
+    let caseStudy = getCaseStudyById(Number(caseStudyId));
+    if (!caseStudy) {
+      await ensureMongoSynced({ tables: ["case_studies"], maxAgeMs: 10000 });
+      caseStudy = getCaseStudyById(Number(caseStudyId));
+    }
     if (!caseStudy) {
       return NextResponse.json({ error: "Case study not found." }, { status: 404 });
     }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { withBasePath } from "@/lib/basePath";
 
 const COURSE_OPTIONS = [
+  "Data Science & Machine Learning",
   "Python",
   "Data Science",
   "Mysql",

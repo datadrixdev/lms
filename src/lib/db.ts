@@ -480,10 +480,17 @@ export async function updateLastActiveDevice(deviceId: number) {
 }
 
 export function getAssignments(course?: string): AssignmentRecord[] {
-  if (course) {
-    return db
+  if (course && course.trim()) {
+    const trimmed = course.trim();
+    const exact = db
       .prepare("SELECT * FROM assignments WHERE course = ? ORDER BY order_index ASC, id ASC")
-      .all(course) as AssignmentRecord[];
+      .all(trimmed) as AssignmentRecord[];
+    if (exact.length > 0) return exact;
+
+    const loose = db
+      .prepare("SELECT * FROM assignments WHERE (LOWER(course) LIKE LOWER(?) OR LOWER(?) LIKE '%' || LOWER(course) || '%') ORDER BY order_index ASC, id ASC")
+      .all(`%${trimmed}%`, trimmed) as AssignmentRecord[];
+    if (loose.length > 0) return loose;
   }
   return db
     .prepare("SELECT * FROM assignments ORDER BY order_index ASC, id ASC")
@@ -491,10 +498,17 @@ export function getAssignments(course?: string): AssignmentRecord[] {
 }
 
 export function getClassNotes(course?: string): ClassNoteRecord[] {
-  if (course) {
-    return db
+  if (course && course.trim()) {
+    const trimmed = course.trim();
+    const exact = db
       .prepare("SELECT * FROM class_notes WHERE course = ? ORDER BY order_index ASC, id ASC")
-      .all(course) as ClassNoteRecord[];
+      .all(trimmed) as ClassNoteRecord[];
+    if (exact.length > 0) return exact;
+
+    const loose = db
+      .prepare("SELECT * FROM class_notes WHERE (LOWER(course) LIKE LOWER(?) OR LOWER(?) LIKE '%' || LOWER(course) || '%') ORDER BY order_index ASC, id ASC")
+      .all(`%${trimmed}%`, trimmed) as ClassNoteRecord[];
+    if (loose.length > 0) return loose;
   }
   return db
     .prepare("SELECT * FROM class_notes ORDER BY order_index ASC, id ASC")
@@ -502,10 +516,17 @@ export function getClassNotes(course?: string): ClassNoteRecord[] {
 }
 
 export function getCaseStudies(course?: string): CaseStudyRecord[] {
-  if (course) {
-    return db
+  if (course && course.trim()) {
+    const trimmed = course.trim();
+    const exact = db
       .prepare("SELECT * FROM case_studies WHERE course = ? AND is_active = 1 ORDER BY order_index ASC, id ASC")
-      .all(course) as CaseStudyRecord[];
+      .all(trimmed) as CaseStudyRecord[];
+    if (exact.length > 0) return exact;
+
+    const loose = db
+      .prepare("SELECT * FROM case_studies WHERE (LOWER(course) LIKE LOWER(?) OR LOWER(?) LIKE '%' || LOWER(course) || '%') AND is_active = 1 ORDER BY order_index ASC, id ASC")
+      .all(`%${trimmed}%`, trimmed) as CaseStudyRecord[];
+    if (loose.length > 0) return loose;
   }
   return db
     .prepare("SELECT * FROM case_studies WHERE is_active = 1 ORDER BY order_index ASC, id ASC")

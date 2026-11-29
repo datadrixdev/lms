@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCaseStudyById } from "@/lib/db";
+import { getCaseStudyById, ensureMongoSynced } from "@/lib/db";
 import fs from "fs";
 import path from "path";
 
@@ -79,7 +79,11 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Missing case study ID" }, { status: 400 });
     }
 
-    const cs = getCaseStudyById(Number(id));
+    let cs = getCaseStudyById(Number(id));
+    if (!cs) {
+      await ensureMongoSynced({ tables: ["case_studies"], maxAgeMs: 10000 });
+      cs = getCaseStudyById(Number(id));
+    }
     if (!cs) {
       return NextResponse.json({ error: "Case study not found" }, { status: 404 });
     }
