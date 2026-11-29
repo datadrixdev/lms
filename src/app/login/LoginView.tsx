@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { withBasePath } from "@/lib/basePath";
 
 function LoginForm({ embed = false }: { embed?: boolean }) {
   const searchParams = useSearchParams();
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -24,6 +25,25 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
       setSuccess(successParam);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!embed || !wrapperRef.current) return;
+    const el = wrapperRef.current;
+    const postHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 0 && window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "lms-embed-height", height: h }, window.location.origin);
+      }
+    };
+    postHeight();
+    const ro = new ResizeObserver(postHeight);
+    ro.observe(el);
+    window.addEventListener("resize", postHeight);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", postHeight);
+    };
+  }, [embed, error, success]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,14 +74,16 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
 
   return (
     <div
+      ref={wrapperRef}
       className="auth-wrapper single-frame-body"
       style={{
-        minHeight: embed ? "100vh" : "calc(100vh - 96px)",
+        minHeight: embed ? "auto" : "calc(100vh - 96px)",
         height: "auto",
         maxHeight: "none",
+        overflow: embed ? "visible" : undefined,
         alignItems: "flex-start",
-        paddingTop: "1.5rem",
-        paddingBottom: "2rem",
+        paddingTop: "1rem",
+        paddingBottom: "1.5rem",
       }}
     >
       <div className="container" style={{ maxWidth: "1080px", marginTop: 0, marginBottom: 0 }}>
