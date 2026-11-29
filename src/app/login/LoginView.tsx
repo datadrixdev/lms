@@ -55,14 +55,17 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
   return (
     <div
       className="auth-wrapper single-frame-body"
-      style={
-        embed
-          ? { minHeight: "100vh", height: "auto", maxHeight: "none" }
-          : { minHeight: "calc(100vh - 96px)", height: "auto", maxHeight: "none" }
-      }
+      style={{
+        minHeight: embed ? "100vh" : "calc(100vh - 96px)",
+        height: "auto",
+        maxHeight: "none",
+        alignItems: "flex-start",
+        paddingTop: "1.5rem",
+        paddingBottom: "2rem",
+      }}
     >
-      <div className="container" style={{ maxWidth: "1080px" }}>
-        <div className="row align-items-center justify-content-between g-3 g-lg-4 my-auto">
+      <div className="container" style={{ maxWidth: "1080px", marginTop: 0, marginBottom: 0 }}>
+        <div className="row align-items-center justify-content-between g-3 g-lg-4">
           {/* Left Column: Datadrix Hero Brand Showcase */}
           <div className="col-lg-6 d-none d-lg-flex align-items-center justify-content-center pe-lg-4">
             <div className="datadrix-hero-glow-card">
