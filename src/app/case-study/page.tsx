@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getCaseStudies } from "@/lib/db";
+import { ensureMongoSynced, getCaseStudies } from "@/lib/db";
 import CompetitionsView from "../competitions/CompetitionsView";
 
 export default async function CaseStudyPage() {
@@ -18,6 +18,7 @@ export default async function CaseStudyPage() {
     redirect("/my-devices");
   }
 
+  await ensureMongoSynced({ tables: ["case_studies", "case_study_submissions"], maxAgeMs: 60000 });
   const { student, account } = session;
   const isAdmin = account.role === "admin";
   const caseStudies = getCaseStudies(student?.course);

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getClassNotes } from "@/lib/db";
+import { ensureMongoSynced, getClassNotes } from "@/lib/db";
 import LearningMaterialsView from "./LearningMaterialsView";
 
 export default async function LearningMaterialsPage() {
@@ -18,6 +18,7 @@ export default async function LearningMaterialsPage() {
     redirect("/my-devices");
   }
 
+  await ensureMongoSynced({ tables: ["class_notes"], maxAgeMs: 30000 });
   const { student, account } = session;
   const course = student?.course || "Data Science & Machine Learning";
   const notes = getClassNotes(course);

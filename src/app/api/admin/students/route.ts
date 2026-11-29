@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession, hashWerkzeugPassword } from "@/lib/auth";
 import {
+  ADMIN_STUDENT_SYNC_TABLES,
   db,
   ensureMongoSynced,
   toggleStudentStatus,
@@ -22,7 +23,7 @@ export async function GET() {
   }
 
   try {
-    await ensureMongoSynced({ force: true });
+    await ensureMongoSynced({ tables: ADMIN_STUDENT_SYNC_TABLES, force: true });
     const students = getAllStudents();
     return NextResponse.json({ success: true, students });
   } catch (err: any) {
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
   try {
     const data = await req.json();
 
-    const synced = await ensureMongoSynced({ force: true });
+    const synced = await ensureMongoSynced({ tables: ADMIN_STUDENT_SYNC_TABLES, force: true });
     if (process.env.VERCEL && !synced) {
       return NextResponse.json(
         {
@@ -315,7 +316,7 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Missing student ID" }, { status: 400 });
     }
 
-    await ensureMongoSynced({ force: true });
+    await ensureMongoSynced({ tables: ADMIN_STUDENT_SYNC_TABLES, force: true });
     const success = await toggleStudentStatus(Number(id));
     if (!success) {
       return NextResponse.json({ error: "Student not found" }, { status: 404 });
@@ -352,7 +353,7 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "Missing student ID" }, { status: 400 });
     }
 
-    await ensureMongoSynced({ force: true });
+    await ensureMongoSynced({ tables: ADMIN_STUDENT_SYNC_TABLES, force: true });
     const success = await deleteStudent(id);
     if (!success) {
       return NextResponse.json({ error: "Student not found" }, { status: 404 });

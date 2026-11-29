@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getAssignments } from "@/lib/db";
+import { ensureMongoSynced, getAssignments } from "@/lib/db";
 import { getCourseSyllabus } from "@/lib/syllabus";
 import DashboardClient from "./DashboardClient";
 
@@ -24,6 +24,7 @@ export default async function DashboardPage() {
     redirect("/admin/dashboard");
   }
 
+  await ensureMongoSynced({ tables: ["assignments"], maxAgeMs: 30000 });
   const course = student?.course || "Data Science & Machine Learning";
   const syllabus = getCourseSyllabus(course);
   const modules = syllabus.modules || [];

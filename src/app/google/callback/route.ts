@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import crypto from "crypto";
 import {
+  AUTH_SYNC_TABLES,
   ensureMongoSynced,
   getAccountByGoogleId,
   getAccountByEmail,
@@ -100,7 +101,7 @@ export async function GET(req: Request) {
     const name = profile.name || email.split("@")[0];
 
     // 3. Find or create account
-    await ensureMongoSynced({ force: true });
+    await ensureMongoSynced({ tables: AUTH_SYNC_TABLES, force: true });
     let account = getAccountByGoogleId(googleId);
     if (!account) {
       account = getAccountByEmail(email);

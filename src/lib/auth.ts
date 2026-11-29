@@ -1,7 +1,9 @@
 import crypto from "crypto";
+import { cache } from "react";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
 import {
+  AUTH_SYNC_TABLES,
   getAccountById,
   getStudentByAccountId,
   getUserDevices,
@@ -202,19 +204,19 @@ export async function createSession(account: LMSAccountRecord, needsOnboarding =
   return token;
 }
 
-export async function getSession(): Promise<{
+export const getSession = cache(async (): Promise<{
   account: LMSAccountRecord;
   student?: StudentRecord;
   deviceLocked?: boolean;
   needsOnboarding?: boolean;
-} | null> {
+} | null> => {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get(COOKIE_NAME)?.value;
     if (!token) return null;
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
-    await ensureMongoSynced({ maxAgeMs: 10000 });
+    await ensureMongoSynced({ tables: AUTH_SYNC_TABLES, maxAgeMs: 15000 });
     const accountId = payload.accountId as number;
     const account = getAccountById(accountId);
     if (!account || !account.is_active_account) return null;
@@ -246,7 +248,7 @@ export async function getSession(): Promise<{
     }
     return null;
   }
-}
+});
 
 export async function clearSession() {
   const cookieStore = await cookies();

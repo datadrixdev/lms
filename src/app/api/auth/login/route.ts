@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
+  AUTH_SYNC_TABLES,
   ensureMongoSynced,
   getAccountByEmail,
   getAccountById,
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
       );
     }
 
-    await ensureMongoSynced({ force: true });
+    await ensureMongoSynced({ tables: AUTH_SYNC_TABLES, force: true });
 
     const identifier = email.trim();
     let account = getAccountByEmail(identifier.toLowerCase());

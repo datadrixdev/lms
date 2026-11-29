@@ -45,10 +45,6 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
     }
   };
 
-  useEffect(() => {
-    refreshStudents();
-  }, []);
-
   async function handleSync() {
     setSyncing(true);
     setMessage(null);

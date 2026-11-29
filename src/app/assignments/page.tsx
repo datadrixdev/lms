@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getAssignments } from "@/lib/db";
+import { ensureMongoSynced, getAssignments } from "@/lib/db";
 import AssignmentsClient from "./AssignmentsClient";
 
 export default async function AssignmentsPage() {
@@ -23,6 +23,7 @@ export default async function AssignmentsPage() {
     redirect("/admin/assignments");
   }
 
+  await ensureMongoSynced({ tables: ["assignments"], maxAgeMs: 30000 });
   const course = student?.course || "Data Science & Machine Learning";
   const assignments = getAssignments(course);
 

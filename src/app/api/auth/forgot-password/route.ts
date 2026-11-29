@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import {
+  RESET_SYNC_TABLES,
   ensureMongoSynced,
   getAccountByEmail,
   getStudentByEmail,
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
       );
     }
 
-    await ensureMongoSynced({ force: true });
+    await ensureMongoSynced({ tables: RESET_SYNC_TABLES, force: true });
 
     const cleanEmail = email.trim().toLowerCase();
     const account = getAccountByEmail(cleanEmail);

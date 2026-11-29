@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getAllStudents, ensureMongoSynced } from "@/lib/db";
+import { ADMIN_STUDENT_SYNC_TABLES, getAllStudents, ensureMongoSynced } from "@/lib/db";
 import StudentsListClient from "./StudentsListClient";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export default async function AdminStudentsListPage() {
     redirect("/dashboard");
   }
 
-  await ensureMongoSynced({ force: true });
+  await ensureMongoSynced({ tables: ADMIN_STUDENT_SYNC_TABLES, force: true });
   const students = getAllStudents();
 
   return <StudentsListClient initialStudents={students} />;

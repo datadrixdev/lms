@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import {
+  RESET_SYNC_TABLES,
   ensureMongoSynced,
   getValidPasswordResetToken,
   markPasswordResetTokenUsed,
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ valid: false, error: "Missing token." }, { status: 400 });
   }
 
-  await ensureMongoSynced({ force: true });
+  await ensureMongoSynced({ tables: RESET_SYNC_TABLES, force: true });
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
   const tokenRecord = getValidPasswordResetToken(tokenHash);
 
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
     }
 
     // Verify token validity
-    await ensureMongoSynced({ force: true });
+    await ensureMongoSynced({ tables: RESET_SYNC_TABLES, force: true });
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const tokenRecord = getValidPasswordResetToken(tokenHash);
 
