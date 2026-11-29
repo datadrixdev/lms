@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getAllCaseStudies } from "@/lib/db";
+import { getAllCaseStudies, ensureMongoSynced } from "@/lib/db";
 import CaseStudiesListClient from "@/app/admin/case-studies/CaseStudiesListClient";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function AdminCaseStudyPage() {
   const session = await getSession();
@@ -12,6 +15,7 @@ export default async function AdminCaseStudyPage() {
     redirect("/dashboard");
   }
 
+  await ensureMongoSynced({ tables: ["case_studies"], maxAgeMs: 2000 });
   const caseStudies = getAllCaseStudies();
 
   return <CaseStudiesListClient initialCaseStudies={caseStudies} />;

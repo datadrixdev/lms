@@ -113,7 +113,11 @@ export async function PATCH(req: Request) {
 
   try {
     const body = await req.json();
-    const { id, direction, course } = body;
+    const { id, direction, course, min_accuracy_required } = body;
+    if (min_accuracy_required !== undefined) {
+      await updateCaseStudy(Number(id), { min_accuracy_required: String(min_accuracy_required).trim() });
+      return NextResponse.json({ success: true });
+    }
     await moveCaseStudy(Number(id), direction, course);
     return NextResponse.json({ success: true });
   } catch (err: any) {

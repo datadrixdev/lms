@@ -320,8 +320,8 @@ export default function CaseStudyForm({
         throw new Error(data.error || "Failed to save case study");
       }
 
-      router.push("/admin/case-study");
       router.refresh();
+      window.location.href = withBasePath("/admin/case-study");
     } catch (err: any) {
       setError(err.message || "Failed to save case study");
     } finally {

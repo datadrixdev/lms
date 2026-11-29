@@ -21,6 +21,9 @@ export default function CaseStudiesListClient({
   const [modalCaseStudy, setModalCaseStudy] = useState<CaseStudyRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [highlightedId, setHighlightedId] = useState<number | null>(null);
+  const [editingBenchmarkId, setEditingBenchmarkId] = useState<number | null>(null);
+  const [editingBenchmarkValue, setEditingBenchmarkValue] = useState("");
+  const [benchmarkSaving, setBenchmarkSaving] = useState(false);
   const highlightTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -109,6 +112,30 @@ export default function CaseStudiesListClient({
       setHighlightedId(null);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleSaveBenchmark(id: number) {
+    const val = editingBenchmarkValue.trim();
+    if (!val) return;
+    setBenchmarkSaving(true);
+    try {
+      const res = await fetch(withBasePath("/api/admin/case-studies"), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, min_accuracy_required: val }),
+      });
+      if (!res.ok) throw new Error("Failed to update benchmark score");
+
+      setCaseStudies((prev) =>
+        prev.map((c) => (c.id === id ? { ...c, min_accuracy_required: val } : c))
+      );
+      setEditingBenchmarkId(null);
+      router.refresh();
+    } catch (err: any) {
+      alert(err.message || "Failed to update benchmark score");
+    } finally {
+      setBenchmarkSaving(false);
     }
   }
 
@@ -369,10 +396,67 @@ export default function CaseStudiesListClient({
                       </div>
                     </td>
                     <td>
-                      <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fw-bold">
-                        <i className="bi bi-shield-check me-1"></i>
-                        {cs.min_accuracy_required}
-                      </span>
+                      {editingBenchmarkId === cs.id ? (
+                        <div className="d-flex align-items-center gap-1" style={{ minWidth: "180px" }}>
+                          <input
+                            type="text"
+                            value={editingBenchmarkValue}
+                            onChange={(e) => setEditingBenchmarkValue(e.target.value)}
+                            className="form-control form-control-sm py-0.5 px-2 text-dark font-monospace"
+                            style={{ fontSize: "0.78rem" }}
+                            autoFocus
+                            placeholder="e.g. 88.5% Accuracy"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleSaveBenchmark(cs.id);
+                              if (e.key === "Escape") setEditingBenchmarkId(null);
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSaveBenchmark(cs.id)}
+                            disabled={benchmarkSaving}
+                            className="btn btn-sm btn-success py-0.5 px-2"
+                            title="Save Benchmark"
+                          >
+                            <i className="bi bi-check-lg"></i>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingBenchmarkId(null)}
+                            className="btn btn-sm btn-outline-secondary py-0.5 px-1.5"
+                            title="Cancel"
+                          >
+                            <i className="bi bi-x-lg"></i>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="d-inline-flex align-items-center gap-1.5">
+                          <span
+                            className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fw-bold"
+                            style={{ cursor: "pointer" }}
+                            title="Click to quickly edit benchmark score"
+                            onClick={() => {
+                              setEditingBenchmarkId(cs.id);
+                              setEditingBenchmarkValue(cs.min_accuracy_required || "");
+                            }}
+                          >
+                            <i className="bi bi-shield-check me-1"></i>
+                            {cs.min_accuracy_required}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingBenchmarkId(cs.id);
+                              setEditingBenchmarkValue(cs.min_accuracy_required || "");
+                            }}
+                            className="btn btn-link p-0 text-muted"
+                            title="Edit Benchmark Score"
+                            style={{ fontSize: "0.8rem", textDecoration: "none" }}
+                          >
+                            <i className="bi bi-pencil-square text-secondary"></i>
+                          </button>
+                        </div>
+                      )}
                     </td>
                     <td className="text-end">
                       <div className="btn-group btn-group-sm">

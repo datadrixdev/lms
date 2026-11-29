@@ -1245,43 +1245,64 @@ export function getCaseStudyLeaderboard(caseStudyId: number) {
 }
 
 export async function updateCaseStudy(id: number, data: Partial<CaseStudyRecord>) {
-  const current = getCaseStudyById(id);
-  if (!current) return false;
+  const numId = Number(id);
+  let current = getCaseStudyById(numId);
+  if (!current) {
+    await ensureMongoSynced({ tables: ["case_studies"], maxAgeMs: 5000 });
+    current = getCaseStudyById(numId);
+  }
 
-  await mongoUpdate("case_studies", { id }, data, false);
+  // Filter out any undefined fields so MongoDB receives a clean valid $set document
+  const mongoSet: Record<string, any> = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (v !== undefined) {
+      mongoSet[k] = v;
+    }
+  }
 
-  return db.prepare(`
-    UPDATE case_studies SET
-      title = ?,
-      description = ?,
-      image_url = ?,
-      dataset_gdrive_url = ?,
-      sample_submission_gdrive_url = ?,
-      output_file_url = ?,
-      dataset_metadata = ?,
-      min_accuracy_required = ?,
-      evaluation_metric = ?,
-      course = ?,
-      category = ?,
-      difficulty = ?,
-      overview = ?
-    WHERE id = ?
-  `).run(
-    data.title !== undefined ? data.title : current.title,
-    data.description !== undefined ? data.description : current.description,
-    data.image_url !== undefined ? data.image_url : current.image_url,
-    data.dataset_gdrive_url !== undefined ? data.dataset_gdrive_url : current.dataset_gdrive_url,
-    data.sample_submission_gdrive_url !== undefined ? data.sample_submission_gdrive_url : current.sample_submission_gdrive_url,
-    data.output_file_url !== undefined ? data.output_file_url : current.output_file_url,
-    data.dataset_metadata !== undefined ? data.dataset_metadata : current.dataset_metadata,
-    data.min_accuracy_required !== undefined ? data.min_accuracy_required : current.min_accuracy_required,
-    data.evaluation_metric !== undefined ? data.evaluation_metric : current.evaluation_metric,
-    data.course !== undefined ? data.course : current.course,
-    data.category !== undefined ? data.category : current.category,
-    data.difficulty !== undefined ? data.difficulty : current.difficulty,
-    data.overview !== undefined ? data.overview : current.overview,
-    id
-  );
+  if (Object.keys(mongoSet).length > 0) {
+    await mongoUpdate("case_studies", { id: numId }, mongoSet, true);
+  }
+
+  // Force cache invalidation so next read pulls fresh data from cloud
+  tableLastSyncAt["case_studies"] = 0;
+
+  if (current) {
+    return db.prepare(`
+      UPDATE case_studies SET
+        title = ?,
+        description = ?,
+        image_url = ?,
+        dataset_gdrive_url = ?,
+        sample_submission_gdrive_url = ?,
+        output_file_url = ?,
+        dataset_metadata = ?,
+        min_accuracy_required = ?,
+        evaluation_metric = ?,
+        course = ?,
+        category = ?,
+        difficulty = ?,
+        overview = ?
+      WHERE id = ?
+    `).run(
+      data.title !== undefined ? data.title : current.title,
+      data.description !== undefined ? data.description : current.description,
+      data.image_url !== undefined ? data.image_url : current.image_url,
+      data.dataset_gdrive_url !== undefined ? data.dataset_gdrive_url : current.dataset_gdrive_url,
+      data.sample_submission_gdrive_url !== undefined ? data.sample_submission_gdrive_url : current.sample_submission_gdrive_url,
+      data.output_file_url !== undefined ? data.output_file_url : current.output_file_url,
+      data.dataset_metadata !== undefined ? data.dataset_metadata : current.dataset_metadata,
+      data.min_accuracy_required !== undefined ? data.min_accuracy_required : current.min_accuracy_required,
+      data.evaluation_metric !== undefined ? data.evaluation_metric : current.evaluation_metric,
+      data.course !== undefined ? data.course : current.course,
+      data.category !== undefined ? data.category : current.category,
+      data.difficulty !== undefined ? data.difficulty : current.difficulty,
+      data.overview !== undefined ? data.overview : current.overview,
+      numId
+    );
+  }
+
+  return true;
 }
 
 
