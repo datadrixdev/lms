@@ -73,19 +73,34 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
   }
 
   return (
-    <div
-      ref={wrapperRef}
-      className="auth-wrapper single-frame-body"
-      style={{
-        minHeight: embed ? "auto" : "calc(100vh - 96px)",
-        height: "auto",
-        maxHeight: "none",
-        overflow: embed ? "visible" : undefined,
-        alignItems: "flex-start",
-        paddingTop: "1rem",
-        paddingBottom: "1.5rem",
-      }}
-    >
+    <>
+      {embed && (
+        <style>{`
+          html, body {
+            background: #0b101d !important;
+            background-color: #0b101d !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow-x: hidden !important;
+          }
+        `}</style>
+      )}
+      <div
+        ref={wrapperRef}
+        className="auth-wrapper single-frame-body"
+        style={{
+          minHeight: embed ? "auto" : "calc(100vh - 96px)",
+          height: "auto",
+          maxHeight: "none",
+          overflow: embed ? "visible" : undefined,
+          alignItems: "flex-start",
+          paddingTop: "1rem",
+          paddingBottom: "1.5rem",
+          background: embed
+            ? "linear-gradient(180deg, #0b1329 0%, #111e38 55%, #0b101d 100%)"
+            : undefined,
+        }}
+      >
       <div className="container" style={{ maxWidth: "1080px", marginTop: 0, marginBottom: 0 }}>
         <div className="row align-items-center justify-content-between g-3 g-lg-4">
           {/* Left Column: Datadrix Hero Brand Showcase */}
@@ -246,7 +261,8 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
