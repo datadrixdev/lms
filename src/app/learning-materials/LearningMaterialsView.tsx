@@ -126,7 +126,7 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
       {/* Page Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
         <div>
-          <div className="d-flex align-items-center gap-2 mb-1">
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
             <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 fw-semibold">
               <i className="bi bi-book-half me-1"></i> Course Curriculum Decks
             </span>
@@ -153,67 +153,67 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
       </div>
 
       {/* Curriculum Overview Stats */}
-      <div className="row g-3 mb-4">
+      <div className="row g-2 g-sm-3 mb-4">
         <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-3 bg-white h-100">
-            <div className="d-flex align-items-center gap-3">
+          <div className="card border shadow-sm rounded-4 p-2.5 p-sm-3 bg-white h-100">
+            <div className="d-flex align-items-center gap-2 gap-sm-3">
               <div
-                className="rounded-3 p-2 bg-primary-subtle text-primary fs-4 d-flex align-items-center justify-content-center"
-                style={{ width: "48px", height: "48px" }}
+                className="rounded-3 p-2 bg-primary-subtle text-primary fs-5 fs-sm-4 d-flex align-items-center justify-content-center flex-shrink-0"
+                style={{ width: "40px", height: "40px" }}
               >
                 <i className="bi bi-grid-fill"></i>
               </div>
-              <div>
-                <div className="text-muted small fw-medium">Categories</div>
-                <div className="fs-5 fw-bold text-dark">{CATEGORIES.length} Domains</div>
+              <div className="min-w-0">
+                <div className="text-muted small fw-medium text-truncate">Categories</div>
+                <div className="fs-6 fs-sm-5 fw-bold text-dark">{CATEGORIES.length} Domains</div>
               </div>
             </div>
           </div>
         </div>
         <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-3 bg-white h-100">
-            <div className="d-flex align-items-center gap-3">
+          <div className="card border shadow-sm rounded-4 p-2.5 p-sm-3 bg-white h-100">
+            <div className="d-flex align-items-center gap-2 gap-sm-3">
               <div
-                className="rounded-3 p-2 bg-info-subtle text-info fs-4 d-flex align-items-center justify-content-center"
-                style={{ width: "48px", height: "48px" }}
+                className="rounded-3 p-2 bg-info-subtle text-info fs-5 fs-sm-4 d-flex align-items-center justify-content-center flex-shrink-0"
+                style={{ width: "40px", height: "40px" }}
               >
                 <i className="bi bi-journal-bookmark-fill"></i>
               </div>
-              <div>
-                <div className="text-muted small fw-medium">Curriculum Topics</div>
-                <div className="fs-5 fw-bold text-dark">{notes.length} Modules</div>
+              <div className="min-w-0">
+                <div className="text-muted small fw-medium text-truncate">Curriculum Topics</div>
+                <div className="fs-6 fs-sm-5 fw-bold text-dark">{notes.length} Modules</div>
               </div>
             </div>
           </div>
         </div>
         <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-3 bg-white h-100">
-            <div className="d-flex align-items-center gap-3">
+          <div className="card border shadow-sm rounded-4 p-2.5 p-sm-3 bg-white h-100">
+            <div className="d-flex align-items-center gap-2 gap-sm-3">
               <div
-                className="rounded-3 p-2 bg-danger-subtle text-danger fs-4 d-flex align-items-center justify-content-center"
-                style={{ width: "48px", height: "48px" }}
+                className="rounded-3 p-2 bg-danger-subtle text-danger fs-5 fs-sm-4 d-flex align-items-center justify-content-center flex-shrink-0"
+                style={{ width: "40px", height: "40px" }}
               >
                 <i className="bi bi-file-earmark-pdf-fill"></i>
               </div>
-              <div>
-                <div className="text-muted small fw-medium">PDF Topic Notes</div>
-                <div className="fs-5 fw-bold text-dark">{notes.length} Decks</div>
+              <div className="min-w-0">
+                <div className="text-muted small fw-medium text-truncate">PDF Topic Notes</div>
+                <div className="fs-6 fs-sm-5 fw-bold text-dark">{notes.length} Decks</div>
               </div>
             </div>
           </div>
         </div>
         <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-3 bg-white h-100">
-            <div className="d-flex align-items-center gap-3">
+          <div className="card border shadow-sm rounded-4 p-2.5 p-sm-3 bg-white h-100">
+            <div className="d-flex align-items-center gap-2 gap-sm-3">
               <div
-                className="rounded-3 p-2 bg-success-subtle text-success fs-4 d-flex align-items-center justify-content-center"
-                style={{ width: "48px", height: "48px" }}
+                className="rounded-3 p-2 bg-success-subtle text-success fs-5 fs-sm-4 d-flex align-items-center justify-content-center flex-shrink-0"
+                style={{ width: "40px", height: "40px" }}
               >
                 <i className="bi bi-eye-fill"></i>
               </div>
-              <div>
-                <div className="text-muted small fw-medium">In-App Viewing</div>
-                <div className="fs-5 fw-bold text-dark">Instant</div>
+              <div className="min-w-0">
+                <div className="text-muted small fw-medium text-truncate">In-App Viewing</div>
+                <div className="fs-6 fs-sm-5 fw-bold text-dark">Instant</div>
               </div>
             </div>
           </div>

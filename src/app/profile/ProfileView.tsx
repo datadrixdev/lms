@@ -103,7 +103,7 @@ export default function ProfileView({ student, account }: ProfileViewProps) {
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-4">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">Student Profile</h1>
           <p className="text-muted mb-0">
@@ -133,19 +133,19 @@ export default function ProfileView({ student, account }: ProfileViewProps) {
             <hr className="my-4" />
 
             <div className="text-start small">
-              <div className="d-flex justify-content-between py-2 border-bottom">
-                <span className="text-muted">Student ID</span>
-                <span className="fw-bold text-dark">{student.student_id}</span>
+              <div className="d-flex justify-content-between align-items-center gap-2 py-2 border-bottom">
+                <span className="text-muted flex-shrink-0">Student ID</span>
+                <span className="fw-bold text-dark text-end">{student.student_id}</span>
               </div>
-              <div className="d-flex justify-content-between py-2 border-bottom">
-                <span className="text-muted">Plan Tier</span>
-                <span className={`fw-bold ${isProfessional ? "text-primary" : "text-secondary"}`}>
+              <div className="d-flex justify-content-between align-items-center gap-2 py-2 border-bottom">
+                <span className="text-muted flex-shrink-0">Plan Tier</span>
+                <span className={`fw-bold text-end ${isProfessional ? "text-primary" : "text-secondary"}`}>
                   {isProfessional ? "Professional Plan" : "Free Plan"}
                 </span>
               </div>
-              <div className="d-flex justify-content-between py-2">
-                <span className="text-muted">Registered Email</span>
-                <span className="text-dark">{student.email}</span>
+              <div className="d-flex justify-content-between align-items-center gap-2 py-2">
+                <span className="text-muted flex-shrink-0">Registered Email</span>
+                <span className="text-dark text-break text-end">{student.email}</span>
               </div>
             </div>
           </div>

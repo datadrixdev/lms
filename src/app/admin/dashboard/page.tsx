@@ -79,7 +79,7 @@ export default async function AdminDashboardPage() {
       {/* Admin Header */}
       <div className="welcome-banner mb-4">
         <div>
-          <div className="d-flex align-items-center gap-2 mb-1">
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
             <h1 className="welcome-title mb-0">Datadrix Admin Portal</h1>
             <span
               className="badge bg-primary text-white rounded-pill px-2.5 py-1"

@@ -395,11 +395,11 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
       />
 
       {/* Top Header Navigation */}
-      <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <h1 className="h3 fw-bold text-dark mb-0">Curriculum &amp; Technical Roadmap</h1>
+          <h1 className="h4 h3-md fw-bold text-dark mb-0">Curriculum &amp; Technical Roadmap</h1>
         </div>
-        <div className="d-flex gap-2">
+        <div className="d-flex flex-wrap gap-2">
           <a
             href={syllabus.official_url}
             target="_blank"

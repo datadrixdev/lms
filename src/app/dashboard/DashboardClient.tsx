@@ -409,7 +409,7 @@ export default function DashboardClient({
 
           {/* 3. Active Coursework & Problem Sets (Live from Database) */}
           <div className="datadrix-card mb-4">
-            <div className="d-flex justify-content-between align-items-center mb-3">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <div className="d-flex align-items-center gap-2">
                 <div className="card-icon-wrapper mb-0" style={{ width: "36px", height: "36px", fontSize: "1rem" }}>
                   <i className="bi bi-terminal-check"></i>

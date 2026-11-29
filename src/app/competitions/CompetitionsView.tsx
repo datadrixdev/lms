@@ -852,12 +852,25 @@ export default function CompetitionsView({
     }
   }
   .case-study-hero-img {
-    width: 220px;
-    height: 140px;
+    width: 100%;
+    height: 170px;
     object-fit: cover;
     border-radius: 14px;
     flex-shrink: 0;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+  @media (min-width: 768px) {
+    .case-study-hero-img {
+      width: 220px;
+      height: 140px;
+    }
+  }
+  @media (max-width: 480px) {
+    .case-study-filter-pill {
+      padding: 0.38rem 0.7rem !important;
+      font-size: 0.78rem !important;
+      gap: 5px !important;
+    }
   }
 
   /* Competition Navigation Tabs */

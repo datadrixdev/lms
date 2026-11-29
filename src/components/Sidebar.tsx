@@ -1,239 +1,213 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { withBasePath } from "@/lib/basePath";
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: string;
+  matchPaths?: string[];
+  lockable?: boolean;
+  isDevices?: boolean;
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+const ADMIN_NAV_GROUPS: NavGroup[] = [
+  {
+    title: "Admin Management",
+    items: [
+      { href: "/admin/dashboard", label: "Admin Dashboard", icon: "bi-speedometer2" },
+    ],
+  },
+  {
+    title: "Academic Management",
+    items: [
+      {
+        href: "/admin/my-course",
+        label: "My Course",
+        icon: "bi-mortarboard-fill",
+        matchPaths: ["/admin/my-course", "/my-course"],
+      },
+      { href: "/admin/my-course/add", label: "Add My Course", icon: "bi-plus-circle-fill" },
+      {
+        href: "/admin/learning-materials",
+        label: "Learning Materials",
+        icon: "bi-journal-text",
+        matchPaths: ["/admin/learning-materials", "/admin/class-notes"],
+      },
+      {
+        href: "/admin/learning-materials/add",
+        label: "Add Learning Materials",
+        icon: "bi-file-earmark-plus-fill",
+        matchPaths: ["/admin/learning-materials/add", "/admin/class-notes/add"],
+      },
+      { href: "/admin/assignments", label: "Assignments", icon: "bi-clipboard-check-fill" },
+      { href: "/admin/assignments/add", label: "Add Assignments", icon: "bi-plus-circle-fill" },
+      {
+        href: "/admin/knowledge-hub",
+        label: "Knowledge Hub",
+        icon: "bi-lightbulb-fill",
+        matchPaths: ["/admin/knowledge-hub", "/admin/competitions", "/knowledge-hub"],
+      },
+      {
+        href: "/admin/knowledge-hub/add",
+        label: "Add Knowledge Hub",
+        icon: "bi-plus-circle",
+        matchPaths: ["/admin/knowledge-hub/add", "/admin/competitions/add"],
+      },
+      {
+        href: "/admin/case-study",
+        label: "Case Study",
+        icon: "bi-briefcase-fill",
+        matchPaths: ["/admin/case-study", "/admin/case-studies", "/case-study"],
+      },
+      {
+        href: "/admin/case-study/add",
+        label: "Add Case Study",
+        icon: "bi-plus-circle-fill",
+        matchPaths: ["/admin/case-study/add", "/admin/case-studies/add"],
+      },
+    ],
+  },
+  {
+    title: "Student Enrollment",
+    items: [
+      { href: "/admin/students", label: "Student Roster", icon: "bi-people-fill" },
+      {
+        href: "/admin/register-student",
+        label: "Enroll Student",
+        icon: "bi-person-plus-fill",
+        matchPaths: ["/admin/register-student", "/admin/students/register"],
+      },
+    ],
+  },
+  {
+    title: "Account",
+    items: [
+      { href: "/change-password", label: "Change Password", icon: "bi-shield-lock-fill" },
+    ],
+  },
+];
+
+const STUDENT_NAV_GROUPS: NavGroup[] = [
+  {
+    title: "Academic Portal",
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: "bi-grid-fill", lockable: true },
+      { href: "/my-course", label: "My Course", icon: "bi-journal-bookmark-fill", lockable: true },
+      { href: "/learning-materials", label: "Learning Materials", icon: "bi-folder-fill", lockable: true },
+      { href: "/knowledge-hub", label: "Knowledge Hub", icon: "bi-lightbulb-fill", lockable: true },
+      { href: "/assignments", label: "Assignments", icon: "bi-clipboard-check-fill", lockable: true },
+      {
+        href: "/case-study",
+        label: "Case Study",
+        icon: "bi-briefcase-fill",
+        matchPaths: ["/case-study", "/competitions"],
+        lockable: true,
+      },
+    ],
+  },
+  {
+    title: "Account & Security",
+    items: [
+      { href: "/profile", label: "My Profile", icon: "bi-person-badge-fill" },
+      {
+        href: "/my-devices",
+        label: "My Devices",
+        icon: "bi-laptop-fill",
+        matchPaths: ["/my-devices", "/my-device"],
+        isDevices: true,
+      },
+      { href: "/change-password", label: "Change Password", icon: "bi-shield-lock-fill" },
+    ],
+  },
+];
 
 interface SidebarProps {
   isAdmin?: boolean;
   deviceLocked?: boolean;
+  user?: {
+    email: string;
+    role: string;
+    name?: string;
+    course?: string;
+  };
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+  onOpenMobile?: () => void;
 }
 
-export default function Sidebar({ isAdmin, deviceLocked }: SidebarProps) {
+export default function Sidebar({
+  isAdmin,
+  deviceLocked,
+  user,
+  mobileOpen = false,
+  onCloseMobile,
+  onOpenMobile,
+}: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
 
   async function handleSignOut() {
     await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
     window.location.href = withBasePath("/login");
   }
 
-  const isActive = (path: string) => pathname === path;
-  const isStartsWith = (prefix: string) => pathname.startsWith(prefix);
+  const isItemActive = (item: NavItem) => {
+    if (item.matchPaths) {
+      return item.matchPaths.includes(pathname);
+    }
+    return pathname === item.href;
+  };
 
-  if (isAdmin) {
-    return (
-      <aside className="app-sidebar">
-        <div className="sidebar-section-title">Admin Management</div>
-        <Link
-          href="/admin/dashboard"
-          className={`nav-link-datadrix ${isActive("/admin/dashboard") ? "active" : ""}`}
-        >
-          <i className="bi bi-speedometer2"></i>
-          <span>Admin Dashboard</span>
-        </Link>
+  const groups = isAdmin ? ADMIN_NAV_GROUPS : STUDENT_NAV_GROUPS;
 
-        <div className="sidebar-section-title mt-3">Academic Management</div>
-        <Link
-          href="/admin/my-course"
-          className={`nav-link-datadrix ${isActive("/admin/my-course") || isActive("/my-course") ? "active" : ""}`}
-        >
-          <i className="bi bi-mortarboard-fill"></i>
-          <span>My Course</span>
-        </Link>
-        <Link
-          href="/admin/my-course/add"
-          className={`nav-link-datadrix ${isActive("/admin/my-course/add") ? "active" : ""}`}
-        >
-          <i className="bi bi-plus-circle-fill"></i>
-          <span>Add My Course</span>
-        </Link>
-
-        <Link
-          href="/admin/learning-materials"
-          className={`nav-link-datadrix ${isActive("/admin/learning-materials") || isActive("/admin/class-notes") ? "active" : ""}`}
-        >
-          <i className="bi bi-journal-text"></i>
-          <span>Learning Materials</span>
-        </Link>
-        <Link
-          href="/admin/learning-materials/add"
-          className={`nav-link-datadrix ${isActive("/admin/learning-materials/add") || isActive("/admin/class-notes/add") ? "active" : ""}`}
-        >
-          <i className="bi bi-file-earmark-plus-fill"></i>
-          <span>Add Learning Materials</span>
-        </Link>
-
-        <Link
-          href="/admin/assignments"
-          className={`nav-link-datadrix ${isActive("/admin/assignments") ? "active" : ""}`}
-        >
-          <i className="bi bi-clipboard-check-fill"></i>
-          <span>Assignments</span>
-        </Link>
-        <Link
-          href="/admin/assignments/add"
-          className={`nav-link-datadrix ${isActive("/admin/assignments/add") ? "active" : ""}`}
-        >
-          <i className="bi bi-plus-circle-fill"></i>
-          <span>Add Assignments</span>
-        </Link>
-
-        <Link
-          href="/admin/knowledge-hub"
-          className={`nav-link-datadrix ${isActive("/admin/knowledge-hub") || isActive("/admin/competitions") || isActive("/knowledge-hub") ? "active" : ""}`}
-        >
-          <i className="bi bi-lightbulb-fill"></i>
-          <span>knowledge Hub</span>
-        </Link>
-        <Link
-          href="/admin/knowledge-hub/add"
-          className={`nav-link-datadrix ${isActive("/admin/knowledge-hub/add") || isActive("/admin/competitions/add") ? "active" : ""}`}
-        >
-          <i className="bi bi-plus-circle"></i>
-          <span>Add knowledge Hub</span>
-        </Link>
-
-        <Link
-          href="/admin/case-study"
-          className={`nav-link-datadrix ${isActive("/admin/case-study") || isActive("/admin/case-studies") || isActive("/case-study") ? "active" : ""}`}
-        >
-          <i className="bi bi-briefcase-fill"></i>
-          <span>Case Study</span>
-        </Link>
-        <Link
-          href="/admin/case-study/add"
-          className={`nav-link-datadrix ${isActive("/admin/case-study/add") || isActive("/admin/case-studies/add") ? "active" : ""}`}
-        >
-          <i className="bi bi-plus-circle-fill"></i>
-          <span>Add Case Study</span>
-        </Link>
-
-        <div className="sidebar-section-title mt-3">Student Enrollment</div>
-        <Link
-          href="/admin/students"
-          className={`nav-link-datadrix ${isActive("/admin/students") ? "active" : ""}`}
-        >
-          <i className="bi bi-people-fill"></i>
-          <span>Student Roster</span>
-        </Link>
-        <Link
-          href="/admin/register-student"
-          className={`nav-link-datadrix ${isActive("/admin/register-student") || isActive("/admin/students/register") ? "active" : ""}`}
-        >
-          <i className="bi bi-person-plus-fill"></i>
-          <span>Enroll Student</span>
-        </Link>
-
-        <div className="sidebar-section-title mt-3">Account</div>
-        <Link
-          href="/change-password"
-          className={`nav-link-datadrix ${isActive("/change-password") ? "active" : ""}`}
-        >
-          <i className="bi bi-shield-lock-fill"></i>
-          <span>Change Password</span>
-        </Link>
-
-        <div className="mt-4 pt-3 border-top">
-          <button
-            onClick={handleSignOut}
-            className="nav-link-datadrix text-danger border-0 bg-transparent w-100 text-start"
-          >
-            <i className="bi bi-box-arrow-left"></i>
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </aside>
-    );
-  }
-
-  // Student Navigation
-  return (
-    <aside className="app-sidebar">
-      <div className="sidebar-section-title">Academic Portal</div>
-      {deviceLocked && (
+  const renderNavContent = (isMobileDrawer = false) => (
+    <>
+      {!isAdmin && deviceLocked && (
         <div className="px-2 mb-2">
           <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle w-100 py-1.5 px-2 text-wrap small d-flex align-items-center justify-content-center gap-1">
             <i className="bi bi-lock-fill text-warning"></i> 3-Device Limit Lock
           </span>
         </div>
       )}
-      <Link
-        href="/dashboard"
-        className={`nav-link-datadrix ${isActive("/dashboard") ? "active" : ""} ${deviceLocked ? "opacity-75" : ""}`}
-      >
-        <i className="bi bi-grid-fill"></i>
-        <span>Dashboard</span>
-        {deviceLocked && <i className="bi bi-lock-fill ms-auto small text-muted"></i>}
-      </Link>
-      <Link
-        href="/my-course"
-        className={`nav-link-datadrix ${isActive("/my-course") ? "active" : ""} ${deviceLocked ? "opacity-75" : ""}`}
-      >
-        <i className="bi bi-journal-bookmark-fill"></i>
-        <span>My Course</span>
-        {deviceLocked && <i className="bi bi-lock-fill ms-auto small text-muted"></i>}
-      </Link>
-      <Link
-        href="/learning-materials"
-        className={`nav-link-datadrix ${isActive("/learning-materials") ? "active" : ""} ${deviceLocked ? "opacity-75" : ""}`}
-      >
-        <i className="bi bi-folder-fill"></i>
-        <span>Learning Materials</span>
-        {deviceLocked && <i className="bi bi-lock-fill ms-auto small text-muted"></i>}
-      </Link>
-      <Link
-        href="/knowledge-hub"
-        className={`nav-link-datadrix ${isActive("/knowledge-hub") ? "active" : ""} ${deviceLocked ? "opacity-75" : ""}`}
-      >
-        <i className="bi bi-lightbulb-fill"></i>
-        <span>Knowledge Hub</span>
-        {deviceLocked && <i className="bi bi-lock-fill ms-auto small text-muted"></i>}
-      </Link>
-      <Link
-        href="/assignments"
-        className={`nav-link-datadrix ${isActive("/assignments") ? "active" : ""} ${deviceLocked ? "opacity-75" : ""}`}
-      >
-        <i className="bi bi-clipboard-check-fill"></i>
-        <span>Assignments</span>
-        {deviceLocked && <i className="bi bi-lock-fill ms-auto small text-muted"></i>}
-      </Link>
-      <Link
-        href="/case-study"
-        className={`nav-link-datadrix ${isActive("/case-study") || isActive("/competitions") ? "active" : ""} ${deviceLocked ? "opacity-75" : ""}`}
-      >
-        <i className="bi bi-briefcase-fill"></i>
-        <span>Case Study</span>
-        {deviceLocked && <i className="bi bi-lock-fill ms-auto small text-muted"></i>}
-      </Link>
 
-      <div className="sidebar-section-title mt-4">Account &amp; Security</div>
-      <Link
-        href="/profile"
-        className={`nav-link-datadrix ${isActive("/profile") ? "active" : ""}`}
-      >
-        <i className="bi bi-person-badge-fill"></i>
-        <span>My Profile</span>
-      </Link>
-      <Link
-        href="/my-devices"
-        className={`nav-link-datadrix ${isActive("/my-devices") || isActive("/my-device") ? "active" : ""}`}
-      >
-        <i className="bi bi-laptop-fill"></i>
-        <span>My Devices</span>
-        {deviceLocked && (
-          <span className="badge bg-warning text-dark ms-auto rounded-pill px-2" style={{ fontSize: "0.68rem" }}>
-            <i className="bi bi-exclamation-circle-fill me-1"></i>3 Locked
-          </span>
-        )}
-      </Link>
-      <Link
-        href="/change-password"
-        className={`nav-link-datadrix ${isActive("/change-password") ? "active" : ""}`}
-      >
-        <i className="bi bi-shield-lock-fill"></i>
-        <span>Change Password</span>
-      </Link>
+      {groups.map((group, idx) => (
+        <div key={group.title} className={idx > 0 ? "mt-3" : ""}>
+          <div className="sidebar-section-title">{group.title}</div>
+          {group.items.map((item) => {
+            const active = isItemActive(item);
+            const lockedStyle = !isAdmin && deviceLocked && item.lockable ? "opacity-75" : "";
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={isMobileDrawer ? onCloseMobile : undefined}
+                className={`nav-link-datadrix ${active ? "active" : ""} ${lockedStyle}`}
+              >
+                <i className={`bi ${item.icon}`}></i>
+                <span>{item.label}</span>
+                {!isAdmin && deviceLocked && item.lockable && (
+                  <i className="bi bi-lock-fill ms-auto small text-muted"></i>
+                )}
+                {!isAdmin && deviceLocked && item.isDevices && (
+                  <span
+                    className="badge bg-warning text-dark ms-auto rounded-pill px-2"
+                    style={{ fontSize: "0.68rem" }}
+                  >
+                    <i className="bi bi-exclamation-circle-fill me-1"></i>3 Locked
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
 
       <div className="mt-4 pt-3 border-top">
         <button
@@ -244,6 +218,100 @@ export default function Sidebar({ isAdmin, deviceLocked }: SidebarProps) {
           <span>Sign Out</span>
         </button>
       </div>
-    </aside>
+    </>
+  );
+
+  const bottomTabs = isAdmin
+    ? [
+        { href: "/admin/dashboard", label: "Home", icon: "bi-speedometer2" },
+        { href: "/admin/students", label: "Students", icon: "bi-people-fill" },
+        { href: "/admin/assignments", label: "Tasks", icon: "bi-clipboard-check-fill" },
+        { href: "/admin/learning-materials", label: "Notes", icon: "bi-journal-text" },
+      ]
+    : [
+        { href: "/dashboard", label: "Home", icon: "bi-grid-fill" },
+        { href: "/my-course", label: "Course", icon: "bi-journal-bookmark-fill" },
+        { href: "/learning-materials", label: "Notes", icon: "bi-folder-fill" },
+        { href: "/case-study", label: "Arena", icon: "bi-briefcase-fill" },
+      ];
+
+  const displayName = user?.name || user?.email || "Student";
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="app-sidebar">{renderNavContent(false)}</aside>
+
+      {/* Mobile Slide-Over Navigation Drawer */}
+      {mobileOpen && (
+        <div
+          className="mobile-drawer-backdrop d-lg-none"
+          onClick={onCloseMobile}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+        >
+          <aside
+            className="mobile-drawer-panel"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Drawer User Header */}
+            <div className="mobile-drawer-header">
+              <div className="d-flex align-items-center gap-2.5 min-w-0">
+                <div className="mobile-drawer-avatar">
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="fw-bold text-dark text-truncate" style={{ fontSize: "0.92rem" }}>
+                    {displayName}
+                  </div>
+                  <div className="text-muted text-truncate" style={{ fontSize: "0.75rem" }}>
+                    {isAdmin ? "Administrator" : user?.course || user?.email}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                className="btn btn-sm btn-light border rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                style={{ width: "32px", height: "32px" }}
+                aria-label="Close menu"
+              >
+                <i className="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <div className="mobile-drawer-body">{renderNavContent(true)}</div>
+          </aside>
+        </div>
+      )}
+
+      {/* Mobile Bottom Quick-Access Bar */}
+      <nav className="mobile-bottom-nav d-lg-none" aria-label="Quick navigation">
+        {bottomTabs.map((tab) => {
+          const active =
+            pathname === tab.href ||
+            (tab.href === "/case-study" && pathname === "/competitions");
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`mobile-bottom-tab ${active ? "active" : ""}`}
+            >
+              <i className={`bi ${tab.icon}`}></i>
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onOpenMobile}
+          className={`mobile-bottom-tab border-0 bg-transparent ${mobileOpen ? "active" : ""}`}
+        >
+          <i className="bi bi-grid-3x3-gap-fill"></i>
+          <span>Menu</span>
+        </button>
+      </nav>
+    </>
   );
 }

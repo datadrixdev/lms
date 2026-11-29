@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { withBasePath } from "@/lib/basePath";
 
 interface NavbarProps {
@@ -12,11 +11,16 @@ interface NavbarProps {
     course?: string;
   } | null;
   needsOnboarding?: boolean;
+  mobileMenuOpen?: boolean;
+  onToggleMobileMenu?: () => void;
 }
 
-export default function Navbar({ user, needsOnboarding = false }: NavbarProps) {
-  const router = useRouter();
-
+export default function Navbar({
+  user,
+  needsOnboarding = false,
+  mobileMenuOpen = false,
+  onToggleMobileMenu,
+}: NavbarProps) {
   async function handleLogout() {
     await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
     window.location.href = withBasePath("/login");
@@ -33,18 +37,37 @@ export default function Navbar({ user, needsOnboarding = false }: NavbarProps) {
 
   return (
     <nav className="navbar navbar-expand-lg navbar-datadrix sticky-top">
-      <div className="container-fluid d-flex align-items-center justify-content-between">
-        {/* Brand Logo */}
+      <div className="container-fluid d-flex align-items-center justify-content-between px-0 px-sm-2">
+        {/* Left: Mobile Menu Button + Brand Logo */}
         <div
-          className="position-relative d-flex align-items-center me-2 flex-shrink-0"
-          style={{ zIndex: 5, background: "#ffffff", paddingRight: "0.75rem" }}
+          className="position-relative d-flex align-items-center gap-2 me-2 flex-shrink-0"
+          style={{ zIndex: 5, background: "#ffffff", paddingRight: "0.5rem" }}
         >
+          {!needsOnboarding && user && onToggleMobileMenu && (
+            <button
+              type="button"
+              onClick={onToggleMobileMenu}
+              className="btn btn-sm d-lg-none d-inline-flex align-items-center justify-content-center border rounded-3 p-0"
+              style={{
+                width: "38px",
+                height: "38px",
+                backgroundColor: "#f8fafc",
+                borderColor: "#e2e8f0",
+                color: "#0f172a",
+              }}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+            >
+              <i className={`bi ${mobileMenuOpen ? "bi-x-lg" : "bi-list"} fs-5`}></i>
+            </button>
+          )}
+
           <Link className="navbar-brand d-flex align-items-center gap-2 m-0" href={homeUrl}>
             <img
               src={withBasePath("/images/datadrix-logo.png")}
               alt="Datadrix"
               className="brand-logo"
-              style={{ maxHeight: "38px" }}
+              style={{ maxHeight: "36px" }}
             />
             {!needsOnboarding && isAdmin && (
               <span
@@ -57,7 +80,7 @@ export default function Navbar({ user, needsOnboarding = false }: NavbarProps) {
           </Link>
         </div>
 
-        {/* Moving Ticker Marquee (Always visible, exactly like Python base.html) */}
+        {/* Moving Ticker Marquee (Hidden on smaller mobile screens for cleaner header) */}
         <div className="navbar-ticker-wrapper d-none d-md-flex align-items-center flex-grow-1 mx-2 overflow-hidden position-relative">
           <div className="ticker-marquee-container">
             <div className="ticker-track">
@@ -108,8 +131,8 @@ export default function Navbar({ user, needsOnboarding = false }: NavbarProps) {
         {/* User Status & Logout */}
         {user ? (
           <div
-            className="d-flex align-items-center gap-3 ms-auto position-relative flex-shrink-0"
-            style={{ zIndex: 5, background: "#ffffff", paddingLeft: "0.75rem" }}
+            className="d-flex align-items-center gap-2 gap-md-3 ms-auto position-relative flex-shrink-0"
+            style={{ zIndex: 5, background: "#ffffff", paddingLeft: "0.5rem" }}
           >
             {needsOnboarding ? (
               <button
@@ -129,10 +152,11 @@ export default function Navbar({ user, needsOnboarding = false }: NavbarProps) {
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="btn btn-sm btn-outline-danger d-flex align-items-center gap-1"
+                  className="btn btn-sm btn-outline-danger d-flex align-items-center gap-1 px-2.5 py-1.5"
+                  title="Logout"
                 >
                   <i className="bi bi-box-arrow-right"></i>
-                  <span>Logout</span>
+                  <span className="d-none d-sm-inline">Logout</span>
                 </button>
               </>
             )}

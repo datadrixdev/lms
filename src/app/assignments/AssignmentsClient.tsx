@@ -39,7 +39,7 @@ export default function AssignmentsClient({ assignments, course }: AssignmentsCl
 
   return (
     <div id="assignmentsWrapper">
-      <div className="d-flex justify-content-between align-items-center mb-4">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">Assignments &amp; Projects</h1>
           <p className="text-muted mb-0">
@@ -53,12 +53,12 @@ export default function AssignmentsClient({ assignments, course }: AssignmentsCl
 
       {assignments.length > 0 ? (
         <>
-          <div className="row g-4 mb-4">
+          <div className="row g-3 g-md-4 mb-4">
             {paginatedAssignments.map((a, index) => {
               const globalIndex = (currentPage - 1) * PAGE_SIZE + index + 1;
               return (
                 <div key={a.id} className="col-12">
-                  <div className="card border shadow-sm rounded-4 p-4 bg-white">
+                  <div className="card border shadow-sm rounded-4 p-3 p-sm-4 bg-white">
                     <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
                       <div>
                         <span className="badge bg-primary-subtle text-primary border border-primary-subtle mb-2">
