@@ -54,7 +54,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="auth-wrapper single-frame-body" style={{ minHeight: "calc(100vh - 68px)", height: "calc(100vh - 68px)" }}>
+    <div className="auth-wrapper single-frame-body" style={{ minHeight: "calc(100vh - 96px)", height: "auto", maxHeight: "none" }}>
       <div className="container" style={{ maxWidth: "1080px" }}>
         <div className="row align-items-center justify-content-between g-3 g-lg-4 my-auto">
           {/* Left Column: Datadrix Hero Brand Showcase */}
