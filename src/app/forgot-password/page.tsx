@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { withBasePath } from "@/lib/basePath";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -19,7 +20,7 @@ export default function ForgotPasswordPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/forgot-password", {
+      const res = await fetch(withBasePath("/api/auth/forgot-password"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, phone }),
@@ -52,7 +53,7 @@ export default function ForgotPasswordPage() {
               <div className="auth-header text-center mb-4">
                 <Link href="/login" className="d-inline-block mb-3">
                   <img
-                    src="/images/datadrix-logo.png"
+                    src={withBasePath("/images/datadrix-logo.png")}
                     alt="Datadrix Logo"
                     className="auth-logo"
                     style={{ height: "46px" }}

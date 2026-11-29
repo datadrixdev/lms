@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { StudentRecord, LMSAccountRecord, UserDeviceRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface MyDevicesClientProps {
   student?: StudentRecord;
@@ -26,7 +27,7 @@ export default function MyDevicesClient({
 
   // Sync active devices in background
   useEffect(() => {
-    fetch("/api/profile/devices/sync", { method: "POST" })
+    fetch(withBasePath("/api/profile/devices/sync"), { method: "POST" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.devices) {
@@ -41,7 +42,7 @@ export default function MyDevicesClient({
     setRevoking(deviceId);
     setMessage(null);
     try {
-      const res = await fetch("/api/profile/devices/revoke", {
+      const res = await fetch(withBasePath("/api/profile/devices/revoke"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ deviceId }),
@@ -58,7 +59,7 @@ export default function MyDevicesClient({
           text: "Device removed! Access unlocked. Redirecting to dashboard...",
         });
         setTimeout(() => {
-          window.location.href = "/dashboard";
+          window.location.href = withBasePath("/dashboard");
         }, 800);
       } else {
         const data = await res.json();

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { withBasePath } from "@/lib/basePath";
 
 export default function AssignmentFormClient() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function AssignmentFormClient() {
     setError("");
 
     try {
-      const res = await fetch("/api/admin/assignments", {
+      const res = await fetch(withBasePath("/api/admin/assignments"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { withBasePath } from "@/lib/basePath";
 
 export default function DatadrixPublicNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -34,7 +35,7 @@ export default function DatadrixPublicNavbar() {
               title="Datadrix - Official Website"
             >
               <img
-                src="/images/datadrix.png"
+                src={withBasePath("/images/datadrix.png")}
                 alt="Datadrix Company"
                 style={{
                   height: "44px",
@@ -102,7 +103,7 @@ export default function DatadrixPublicNavbar() {
           {/* Right Action: Free LMS Button */}
           <div className="d-none d-lg-flex align-items-center gap-3">
             <Link
-              href="/lms"
+              href="/"
               className="datadrix-free-lms-btn text-decoration-none"
               title="Access Datadrix Free LMS Portal"
             >
@@ -190,7 +191,7 @@ export default function DatadrixPublicNavbar() {
           </div>
 
           <Link
-            href="/lms"
+            href="/"
             className="datadrix-free-lms-btn w-100 justify-content-center text-decoration-none"
             onClick={() => setMobileMenuOpen(false)}
           >

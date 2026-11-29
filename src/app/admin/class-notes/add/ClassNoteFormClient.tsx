@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { withBasePath } from "@/lib/basePath";
 
 export default function ClassNoteFormClient() {
   const router = useRouter();
@@ -35,7 +36,7 @@ export default function ClassNoteFormClient() {
     setError("");
 
     try {
-      const res = await fetch("/api/admin/class-notes", {
+      const res = await fetch(withBasePath("/api/admin/class-notes"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

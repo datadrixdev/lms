@@ -4,6 +4,13 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CaseStudyRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
+
+function normalizeBannerPreview(url?: string | null): string {
+  if (!url) return withBasePath("/images/ecommerce-churn-banner.jpg");
+  const normalized = url.startsWith("/static/") ? url.replace(/^\/static/, "") : url;
+  return withBasePath(normalized);
+}
 
 interface CaseStudyFormProps {
   initialCaseStudy?: CaseStudyRecord;
@@ -53,7 +60,7 @@ export default function CaseStudyForm({
   const [overview, setOverview] = useState(initialCaseStudy?.overview || "");
   const [imageUrl, setImageUrl] = useState(initialCaseStudy?.image_url || "");
   const [previewSrc, setPreviewSrc] = useState(
-    initialCaseStudy?.image_url || "/static/images/ecommerce-churn-banner.jpg"
+    normalizeBannerPreview(initialCaseStudy?.image_url)
   );
 
   const [datasetGdriveUrl, setDatasetGdriveUrl] = useState(
@@ -191,7 +198,7 @@ export default function CaseStudyForm({
       setDescription(initialCaseStudy.description || "");
       setOverview(initialCaseStudy.overview || "");
       setImageUrl(initialCaseStudy.image_url || "");
-      setPreviewSrc(initialCaseStudy.image_url || "/static/images/ecommerce-churn-banner.jpg");
+      setPreviewSrc(normalizeBannerPreview(initialCaseStudy.image_url));
       setDatasetGdriveUrl(initialCaseStudy.dataset_gdrive_url || "");
       setSampleSubmissionGdriveUrl(initialCaseStudy.sample_submission_gdrive_url || "");
       setOutputFileUrl(initialCaseStudy.output_file_url || "");
@@ -219,7 +226,7 @@ export default function CaseStudyForm({
       try {
         const formData = new FormData();
         formData.append("file", file);
-        const res = await fetch("/api/admin/case-studies/upload", {
+        const res = await fetch(withBasePath("/api/admin/case-studies/upload"), {
           method: "POST",
           body: formData,
         });
@@ -302,7 +309,7 @@ export default function CaseStudyForm({
         payload.id = initialCaseStudy.id;
       }
 
-      const res = await fetch("/api/admin/case-studies", {
+      const res = await fetch(withBasePath("/api/admin/case-studies"), {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -463,8 +470,9 @@ export default function CaseStudyForm({
                       className="rounded-2 border object-fit-cover shadow-xs"
                       style={{ width: "72px", height: "44px", flexShrink: 0 }}
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          "/static/images/ecommerce-churn-banner.jpg";
+                        (e.target as HTMLImageElement).src = withBasePath(
+                          "/images/ecommerce-churn-banner.jpg"
+                        );
                       }}
                     />
                     <div className="lh-sm">

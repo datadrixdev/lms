@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { withBasePath } from "@/lib/basePath";
 
 interface NavbarProps {
   user?: {
@@ -17,7 +18,7 @@ export default function Navbar({ user, needsOnboarding = false }: NavbarProps) {
   const router = useRouter();
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
     router.push("/login");
     router.refresh();
   }
@@ -41,7 +42,7 @@ export default function Navbar({ user, needsOnboarding = false }: NavbarProps) {
         >
           <Link className="navbar-brand d-flex align-items-center gap-2 m-0" href={homeUrl}>
             <img
-              src="/images/datadrix-logo.png"
+              src={withBasePath("/images/datadrix-logo.png")}
               alt="Datadrix"
               className="brand-logo"
               style={{ maxHeight: "38px" }}

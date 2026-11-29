@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { withBasePath } from "@/lib/basePath";
 
 export default function ChangePasswordView() {
   const router = useRouter();
@@ -55,7 +56,7 @@ export default function ChangePasswordView() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/change-password", {
+      const res = await fetch(withBasePath("/api/auth/change-password"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

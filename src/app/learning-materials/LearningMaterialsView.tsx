@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ClassNoteRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface CategoryInfo {
   id: string;
@@ -393,7 +394,7 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
           {/* Full Screen Iframe Content */}
           <div className="flex-grow-1 w-100 position-relative bg-black" style={{ minHeight: 0 }}>
             <iframe
-              src={`/docs/notes/${viewingDeck.pdf_filename || "datadrix_note_module01.pdf"}#toolbar=0&navpanes=0&scrollbar=1`}
+              src={`${withBasePath(`/docs/notes/${viewingDeck.pdf_filename || "datadrix_note_module01.pdf"}`)}#toolbar=0&navpanes=0&scrollbar=1`}
               title={viewingDeck.title}
               className="w-100 h-100 border-0"
               style={{ display: "block", width: "100%", height: "100%" }}

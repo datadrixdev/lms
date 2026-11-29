@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { withBasePath } from "@/lib/basePath";
 
 function LoginForm() {
   const router = useRouter();
@@ -32,7 +33,7 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(withBasePath("/api/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -45,7 +46,7 @@ function LoginForm() {
         return;
       }
 
-      window.location.href = data.redirectUrl || "/dashboard";
+      window.location.href = withBasePath(data.redirectUrl || "/dashboard");
     } catch (err: any) {
       setError("An unexpected network error occurred.");
       setLoading(false);
@@ -60,7 +61,7 @@ function LoginForm() {
           <div className="col-lg-6 d-none d-lg-flex align-items-center justify-content-center pe-lg-4">
             <div className="datadrix-hero-glow-card">
               <img
-                src="/images/datadrix-hero.png"
+                src={withBasePath("/images/datadrix-hero.png")}
                 alt="Datadrix"
                 className="datadrix-hero-img img-fluid"
               />
@@ -72,7 +73,7 @@ function LoginForm() {
             <div className="auth-card mx-auto">
               <div className="auth-header">
                 <img
-                  src="/images/datadrix-logo.png"
+                  src={withBasePath("/images/datadrix-logo.png")}
                   alt="Datadrix Logo"
                   className="auth-logo"
                 />
@@ -186,7 +187,7 @@ function LoginForm() {
                 </div>
 
                 <a
-                  href="/api/auth/google"
+                  href={withBasePath("/api/auth/google")}
                   className="btn btn-google w-100 d-flex align-items-center justify-content-center text-decoration-none"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" className="me-2" aria-hidden="true">

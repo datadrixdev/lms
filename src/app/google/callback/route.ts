@@ -10,31 +10,55 @@ import {
   getAccountById,
 } from "@/lib/db";
 import { createSession, hashWerkzeugPassword } from "@/lib/auth";
+import { withBasePath } from "@/lib/basePath";
+
+function resolvePublicOrigin(req: Request, storedRedirectUri?: string): string {
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  const proto =
+    req.headers.get("x-forwarded-proto") ||
+    (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1")) ? "http" : "https");
+
+  if (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1"))) {
+    return `${proto}://${host}`;
+  }
+
+  if (storedRedirectUri) {
+    try {
+      return new URL(storedRedirectUri).origin;
+    } catch {
+      // ignore invalid stored URI
+    }
+  }
+
+  const envBase = process.env.APP_BASE_URL;
+  if (envBase && !envBase.includes("localhost")) {
+    return envBase.replace(/\/lms\/?$/, "").replace(/\/+$/, "");
+  }
+
+  return host ? `${proto}://${host}` : "http://localhost:5000";
+}
 
 export async function GET(req: Request) {
   const urlObj = new URL(req.url);
   const code = urlObj.searchParams.get("code");
   const error = urlObj.searchParams.get("error");
 
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
-  const proto = req.headers.get("x-forwarded-proto") || (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1")) ? "http" : "https");
-
-  const baseUrl = host ? `${proto}://${host}` : (process.env.APP_BASE_URL || "http://localhost:5000");
+  const cookieStore = await cookies();
+  const storedRedirectUri = cookieStore.get("oauth_redirect_uri")?.value;
+  const baseUrl = resolvePublicOrigin(req, storedRedirectUri);
 
   if (error || !code) {
     console.error("Google OAuth error or missing code:", error);
-    return NextResponse.redirect(`${baseUrl}/login?error=Google authentication was canceled or failed.`);
+    return NextResponse.redirect(`${baseUrl}${withBasePath("/login?error=Google authentication was canceled or failed.")}`);
   }
 
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   if (!clientId || !clientSecret) {
-    return NextResponse.redirect(`${baseUrl}/login?error=Google OAuth credentials not configured.`);
+    return NextResponse.redirect(`${baseUrl}${withBasePath("/login?error=Google OAuth credentials not configured.")}`);
   }
 
-  const cookieStore = await cookies();
-  const storedRedirectUri = cookieStore.get("oauth_redirect_uri")?.value;
-  const redirectUri = storedRedirectUri || `${baseUrl}/google/callback`;
+  const redirectUri = storedRedirectUri || `${baseUrl}${withBasePath("/google/callback")}`;
 
   try {
     // 1. Exchange authorization code for tokens
@@ -53,7 +77,7 @@ export async function GET(req: Request) {
     if (!tokenRes.ok) {
       const errText = await tokenRes.text();
       console.error("Failed to exchange Google token:", errText);
-      return NextResponse.redirect(`${baseUrl}/login?error=Google token exchange failed.`);
+      return NextResponse.redirect(`${baseUrl}${withBasePath("/login?error=Google token exchange failed.")}`);
     }
 
     const tokenData = await tokenRes.json();
@@ -66,7 +90,7 @@ export async function GET(req: Request) {
 
     if (!profileRes.ok) {
       console.error("Failed to fetch Google userinfo");
-      return NextResponse.redirect(`${baseUrl}/login?error=Could not fetch Google profile.`);
+      return NextResponse.redirect(`${baseUrl}${withBasePath("/login?error=Could not fetch Google profile.")}`);
     }
 
     const profile = await profileRes.json();
@@ -102,20 +126,20 @@ export async function GET(req: Request) {
     }
 
     if (!account) {
-      return NextResponse.redirect(`${baseUrl}/login?error=Failed to initialize account.`);
+      return NextResponse.redirect(`${baseUrl}${withBasePath("/login?error=Failed to initialize account.")}`);
     }
 
     // 4. Create session
     await createSession(account, needsOnboarding);
 
     if (needsOnboarding) {
-      return NextResponse.redirect(`${baseUrl}/onboarding`);
+      return NextResponse.redirect(`${baseUrl}${withBasePath("/onboarding")}`);
     }
 
     const dest = account.role === "admin" ? "/admin/dashboard" : "/dashboard";
-    return NextResponse.redirect(`${baseUrl}${dest}`);
+    return NextResponse.redirect(`${baseUrl}${withBasePath(dest)}`);
   } catch (err: any) {
     console.error("Google callback exception:", err);
-    return NextResponse.redirect(`${baseUrl}/login?error=Authentication error occurred.`);
+    return NextResponse.redirect(`${baseUrl}${withBasePath("/login?error=Authentication error occurred.")}`);
   }
 }

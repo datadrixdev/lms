@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { CaseStudyRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface CompetitionsViewProps {
   caseStudies: CaseStudyRecord[];
@@ -93,7 +94,7 @@ function DatasetMetadataEditor({
     setSaveStatus("saving");
 
     try {
-      const res = await fetch("/api/case-study/update-metadata", {
+      const res = await fetch(withBasePath("/api/case-study/update-metadata"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -477,7 +478,7 @@ export default function CompetitionsView({
       isOpen: true,
       id: cs.id,
       title: cs.title,
-      imageUrl: `/api/case-study/sample-preview?id=${cs.id}`,
+      imageUrl: withBasePath(`/api/case-study/sample-preview?id=${cs.id}`),
     });
   };
 
@@ -514,7 +515,7 @@ export default function CompetitionsView({
     });
 
     // Also fetch saved submissions from backend database
-    fetch("/api/case-study/submissions")
+    fetch(withBasePath("/api/case-study/submissions"))
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.submissions)) {
@@ -645,7 +646,7 @@ export default function CompetitionsView({
       formData.append("caseStudyId", String(modalTargetId));
       formData.append("file", selectedFile);
 
-      const res = await fetch("/api/case-study/evaluate", {
+      const res = await fetch(withBasePath("/api/case-study/evaluate"), {
         method: "POST",
         body: formData,
       });
@@ -730,17 +731,17 @@ export default function CompetitionsView({
   const paginatedStudies = filteredStudies.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function resolveImageUrl(url: string | null) {
-    if (!url) return "/images/ecommerce-churn-banner.jpg";
-    if (url.startsWith("/static/")) return url.replace(/^\/static/, "");
-    return url;
+    if (!url) return withBasePath("/images/ecommerce-churn-banner.jpg");
+    const normalized = url.startsWith("/static/") ? url.replace(/^\/static/, "") : url;
+    return withBasePath(normalized);
   }
 
   function resolveDatasetUrl(csId: number, url?: string | null) {
-    return `/api/case-study/download?id=${csId}`;
+    return withBasePath(`/api/case-study/download?id=${csId}`);
   }
 
   function resolveSampleUrl(csId: number, url?: string | null) {
-    return `/api/case-study/download?id=${csId}&type=sample`;
+    return withBasePath(`/api/case-study/download?id=${csId}&type=sample`);
   }
 
   return (
@@ -1623,7 +1624,7 @@ export default function CompetitionsView({
                           <div className="d-flex flex-column gap-2">
                             {/* 1. Download Dataset Button */}
                             <a
-                              href={`/api/case-study/download?id=${cs.id}`}
+                              href={withBasePath(`/api/case-study/download?id=${cs.id}`)}
                               download
                               className="btn btn-competition-action w-100 d-flex align-items-center justify-content-center gap-2"
                             >
@@ -2566,7 +2567,7 @@ export default function CompetitionsView({
                   Close
                 </button>
                 <a
-                  href={`/api/case-study/download?id=${sampleModal.id}&type=sample`}
+                  href={withBasePath(`/api/case-study/download?id=${sampleModal.id}&type=sample`)}
                   download
                   className="btn btn-sm btn-primary-datadrix d-inline-flex align-items-center gap-1.5 px-3 py-1.5"
                 >

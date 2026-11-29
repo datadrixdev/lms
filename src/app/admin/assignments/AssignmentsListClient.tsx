@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AssignmentRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface AssignmentsListClientProps {
   initialAssignments: AssignmentRecord[];
@@ -58,7 +59,7 @@ export default function AssignmentsListClient({
     if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
 
     try {
-      await fetch("/api/admin/assignments", {
+      await fetch(withBasePath("/api/admin/assignments"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, direction, course: selectedCourse }),
@@ -92,7 +93,7 @@ export default function AssignmentsListClient({
     if (!confirm(`Are you sure you want to delete assignment "${title}"?`)) return;
     setLoading(true);
     try {
-      await fetch(`/api/admin/assignments?id=${id}`, { method: "DELETE" });
+      await fetch(withBasePath(`/api/admin/assignments?id=${id}`), { method: "DELETE" });
       setAssignments((prev) => prev.filter((a) => a.id !== id));
       router.refresh();
     } finally {

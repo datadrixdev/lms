@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KnowledgeProblemRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface ProblemFormClientProps {
   initialProblem?: KnowledgeProblemRecord;
@@ -99,7 +100,7 @@ export default function ProblemFormClient({
         video_duration: initialProblem?.video_duration || null,
       };
 
-      const res = await fetch("/api/admin/competitions", {
+      const res = await fetch(withBasePath("/api/admin/competitions"), {
         method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

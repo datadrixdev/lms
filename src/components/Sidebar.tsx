@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { withBasePath } from "@/lib/basePath";
 
 interface SidebarProps {
   isAdmin?: boolean;
@@ -13,7 +14,7 @@ export default function Sidebar({ isAdmin, deviceLocked }: SidebarProps) {
   const router = useRouter();
 
   async function handleSignOut() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
     router.push("/login");
     router.refresh();
   }

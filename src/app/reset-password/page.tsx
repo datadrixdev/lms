@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { withBasePath } from "@/lib/basePath";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -39,7 +40,7 @@ function ResetPasswordForm() {
 
     async function verifyToken() {
       try {
-        const res = await fetch(`/api/auth/reset-password?token=${encodeURIComponent(token)}`);
+        const res = await fetch(withBasePath(`/api/auth/reset-password?token=${encodeURIComponent(token)}`));
         const data = await res.json();
         if (res.ok && data.valid) {
           setTokenValid(true);
@@ -84,7 +85,7 @@ function ResetPasswordForm() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/reset-password", {
+      const res = await fetch(withBasePath("/api/auth/reset-password"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, newPassword, confirmPassword }),
@@ -139,7 +140,7 @@ function ResetPasswordForm() {
       <div className="auth-header text-center mb-4">
         <Link href="/login" className="d-inline-block mb-3">
           <img
-            src="/images/datadrix-logo.png"
+            src={withBasePath("/images/datadrix-logo.png")}
             alt="Datadrix Logo"
             className="auth-logo"
             style={{ height: "46px" }}

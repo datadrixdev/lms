@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClassNoteRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface ClassNotesListClientProps {
   initialNotes: ClassNoteRecord[];
@@ -46,7 +47,7 @@ export default function ClassNotesListClient({
     if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
 
     try {
-      await fetch("/api/admin/class-notes", {
+      await fetch(withBasePath("/api/admin/class-notes"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, direction, course: selectedCourse }),
@@ -79,7 +80,7 @@ export default function ClassNotesListClient({
     if (!confirm(`Are you sure you want to delete class note "${title}"?`)) return;
     setLoading(true);
     try {
-      await fetch(`/api/admin/class-notes?id=${id}`, { method: "DELETE" });
+      await fetch(withBasePath(`/api/admin/class-notes?id=${id}`), { method: "DELETE" });
       setNotes((prev) => prev.filter((n) => n.id !== id));
       router.refresh();
     } finally {

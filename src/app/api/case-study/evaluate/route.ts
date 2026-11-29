@@ -126,8 +126,11 @@ export async function POST(req: Request) {
       // If still not found locally (e.g. running on Vercel lambda), fetch from live site URL
       if (!actualBuffer) {
         try {
-          const appUrl = process.env.APP_BASE_URL || "https://lms-blackeye1.vercel.app";
-          const res = await fetch(`${appUrl}/uploads/case_studies/${filename}`);
+          const appUrl = (process.env.APP_BASE_URL || "https://lms-rust-beta.vercel.app").replace(/\/+$/, "");
+          const fetchAssetUrl = appUrl.endsWith("/lms")
+            ? `${appUrl}/uploads/case_studies/${filename}`
+            : `${appUrl}/lms/uploads/case_studies/${filename}`;
+          const res = await fetch(fetchAssetUrl);
           if (res.ok) {
             const txt = await res.text();
             actualBuffer = Buffer.from(txt, "utf-8");

@@ -4,6 +4,7 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CaseStudyRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface CaseStudiesListClientProps {
   initialCaseStudies: CaseStudyRecord[];
@@ -57,7 +58,7 @@ export default function CaseStudiesListClient({
   async function handleDelete(id: number) {
     setDeletingId(id);
     try {
-      const res = await fetch(`/api/admin/case-studies?id=${id}`, {
+      const res = await fetch(withBasePath(`/api/admin/case-studies?id=${id}`), {
         method: "DELETE",
       });
       if (!res.ok) {
@@ -80,7 +81,7 @@ export default function CaseStudiesListClient({
     if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
 
     try {
-      await fetch("/api/admin/case-studies", {
+      await fetch(withBasePath("/api/admin/case-studies"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, direction, course: selectedCourse }),

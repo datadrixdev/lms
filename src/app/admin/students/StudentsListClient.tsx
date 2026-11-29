@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StudentRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface StudentsListClientProps {
   initialStudents: StudentRecord[];
@@ -27,7 +28,7 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
   const refreshStudents = async (showSuccessMsg = false) => {
     setRefreshing(true);
     try {
-      const res = await fetch("/api/admin/students");
+      const res = await fetch(withBasePath("/api/admin/students"));
       if (res.ok) {
         const data = await res.json();
         if (data.students) {
@@ -52,7 +53,7 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
     setSyncing(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/admin/students", {
+      const res = await fetch(withBasePath("/api/admin/students"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "sync" }),
@@ -79,7 +80,7 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
     setActionLoading(id);
     setMessage(null);
     try {
-      const res = await fetch("/api/admin/students", {
+      const res = await fetch(withBasePath("/api/admin/students"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
@@ -112,7 +113,7 @@ export default function StudentsListClient({ initialStudents }: StudentsListClie
     setDeletingId(id);
     setMessage(null);
     try {
-      const res = await fetch("/api/admin/students", {
+      const res = await fetch(withBasePath("/api/admin/students"), {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { withBasePath } from "@/lib/basePath";
 
 interface CompleteProfileFormProps {
   email: string;
@@ -23,7 +24,7 @@ export default function CompleteProfileForm({
   const [loading, setLoading] = useState(false);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
     router.push("/login");
     router.refresh();
   }
@@ -41,7 +42,7 @@ export default function CompleteProfileForm({
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/complete-profile", {
+      const res = await fetch(withBasePath("/api/auth/complete-profile"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ course, phone: cleanPhone }),

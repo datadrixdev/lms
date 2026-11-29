@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KnowledgeProblemRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 
 interface CompetitionsListClientProps {
   initialProblems: KnowledgeProblemRecord[];
@@ -41,7 +42,7 @@ export default function CompetitionsListClient({
     if (!confirm(`Are you sure you want to delete problem "${title}"?`)) return;
     setLoading(true);
     try {
-      await fetch(`/api/admin/competitions?id=${id}`, { method: "DELETE" });
+      await fetch(withBasePath(`/api/admin/competitions?id=${id}`), { method: "DELETE" });
       setProblems((prev) => prev.filter((p) => p.id !== id));
       router.refresh();
     } finally {

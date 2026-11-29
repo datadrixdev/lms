@@ -6,6 +6,7 @@ import {
   createPasswordResetToken,
 } from "@/lib/db";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { withBasePath } from "@/lib/basePath";
 
 export async function POST(req: Request) {
   try {
@@ -63,11 +64,15 @@ export async function POST(req: Request) {
     // Build reset link
     const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "localhost:5000";
     const proto = req.headers.get("x-forwarded-proto") || (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
-    const baseUrl = process.env.APP_BASE_URL && !process.env.APP_BASE_URL.includes("localhost")
+    const rawBaseUrl = process.env.APP_BASE_URL && !process.env.APP_BASE_URL.includes("localhost")
       ? process.env.APP_BASE_URL
       : `${proto}://${host}`;
+    const baseUrl = rawBaseUrl.replace(/\/+$/, "");
+    const resetPath = baseUrl.endsWith("/lms")
+      ? `/reset-password?token=${rawToken}`
+      : withBasePath(`/reset-password?token=${rawToken}`);
 
-    const resetUrl = `${baseUrl}/reset-password?token=${rawToken}`;
+    const resetUrl = `${baseUrl}${resetPath}`;
 
     // Send email (or local fallback)
     await sendPasswordResetEmail(cleanEmail, recipientName, resetUrl);

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { withBasePath } from "@/lib/basePath";
 
 const COURSE_OPTIONS = [
   "Python",
@@ -50,7 +51,7 @@ export default function StudentRegisterForm() {
     setError(null);
 
     try {
-      const res = await fetch("/api/admin/students", {
+      const res = await fetch(withBasePath("/api/admin/students"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -73,7 +74,7 @@ export default function StudentRegisterForm() {
       }
 
       // Hard navigation to bypass client router cache and display the freshly registered student
-      window.location.href = "/admin/students";
+      window.location.href = withBasePath("/admin/students");
     } catch (err: any) {
       setError("An error occurred during student registration.");
       setLoading(false);

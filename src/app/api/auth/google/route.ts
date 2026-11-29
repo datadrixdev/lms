@@ -1,6 +1,42 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import crypto from "crypto";
+import { withBasePath } from "@/lib/basePath";
+
+function resolvePublicOrigin(req: Request): string {
+  const fwdHost = req.headers.get("x-forwarded-host");
+  const host = fwdHost || req.headers.get("host");
+  const proto =
+    req.headers.get("x-forwarded-proto") ||
+    (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1")) ? "http" : "https");
+
+  if (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1"))) {
+    return `${proto}://${host}`;
+  }
+
+  const referer = req.headers.get("referer");
+  if (referer) {
+    try {
+      const refUrl = new URL(referer);
+      if (refUrl.hostname.endsWith("datadrix.com")) {
+        return refUrl.origin;
+      }
+    } catch {
+      // ignore invalid referer
+    }
+  }
+
+  if (fwdHost && fwdHost.endsWith("datadrix.com")) {
+    return `${proto}://${fwdHost}`;
+  }
+
+  const envBase = process.env.APP_BASE_URL;
+  if (envBase && !envBase.includes("localhost")) {
+    return envBase.replace(/\/lms\/?$/, "").replace(/\/+$/, "");
+  }
+
+  return host ? `${proto}://${host}` : "http://localhost:5000";
+}
 
 export async function GET(req: Request) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -11,12 +47,8 @@ export async function GET(req: Request) {
     );
   }
 
-  // Determine base URL dynamically based on request host
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
-  const proto = req.headers.get("x-forwarded-proto") || (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1")) ? "http" : "https");
-
-  const baseUrl = host ? `${proto}://${host}` : (process.env.APP_BASE_URL || "http://localhost:5000");
-  const redirectUri = `${baseUrl}/google/callback`;
+  const baseUrl = resolvePublicOrigin(req);
+  const redirectUri = `${baseUrl}${withBasePath("/google/callback")}`;
 
   const state = crypto.randomBytes(16).toString("hex");
   const cookieStore = await cookies();
