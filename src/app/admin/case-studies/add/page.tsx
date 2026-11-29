@@ -19,7 +19,7 @@ export default async function AddCaseStudyPage({
     redirect("/dashboard");
   }
 
-  await ensureMongoSynced({ tables: ["case_studies"], maxAgeMs: 2000 });
+  await ensureMongoSynced({ tables: ["case_studies"], maxAgeMs: 60000 });
   const sp = await searchParams;
   let initialCaseStudy = undefined;
   if (sp?.edit) {

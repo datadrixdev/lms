@@ -168,6 +168,11 @@ body {
   color: var(--primary-color);
 }
 
+.nav-link-datadrix:active {
+  transform: scale(0.98);
+  background-color: #e2e8f0;
+}
+
 .nav-link-datadrix.active {
   background-color: var(--primary-light);
   color: var(--primary-color);

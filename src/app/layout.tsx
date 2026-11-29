@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
+import TopLoadingBar from "@/components/TopLoadingBar";
 
 export const metadata: Metadata = {
   title: "Datadrix LMS — Learning Management System",
@@ -35,6 +36,7 @@ export default function RootLayout({
         />
       </head>
       <body>
+        <TopLoadingBar />
         <AppShell>{children}</AppShell>
         <Script
           src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"

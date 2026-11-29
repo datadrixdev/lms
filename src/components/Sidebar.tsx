@@ -187,6 +187,7 @@ export default function Sidebar({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
                 onClick={isMobileDrawer ? onCloseMobile : undefined}
                 className={`nav-link-datadrix ${active ? "active" : ""} ${lockedStyle}`}
               >
@@ -296,6 +297,7 @@ export default function Sidebar({
             <Link
               key={tab.href}
               href={tab.href}
+              prefetch={true}
               className={`mobile-bottom-tab ${active ? "active" : ""}`}
             >
               <i className={`bi ${tab.icon}`}></i>

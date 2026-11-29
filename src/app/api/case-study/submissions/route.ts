@@ -9,7 +9,7 @@ export async function GET() {
   }
 
   try {
-    await ensureMongoSynced({ tables: ["case_studies", "case_study_submissions"], maxAgeMs: 5000 });
+    await ensureMongoSynced({ tables: ["case_studies", "case_study_submissions"], maxAgeMs: 30000 });
     const subs = getUserCaseStudySubmissions(session.account.id);
     const certs = getUserEarnedCaseStudyCertificates(session.account.id);
     return NextResponse.json({

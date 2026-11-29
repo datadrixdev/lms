@@ -23,7 +23,7 @@ export async function GET() {
   }
 
   try {
-    await ensureMongoSynced({ tables: ADMIN_STUDENT_SYNC_TABLES, force: true });
+    await ensureMongoSynced({ tables: ADMIN_STUDENT_SYNC_TABLES, maxAgeMs: 30000 });
     const students = getAllStudents();
     return NextResponse.json({ success: true, students });
   } catch (err: any) {

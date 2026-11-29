@@ -19,7 +19,7 @@ export default async function ProfilePage() {
   }
 
   // Ensure case studies and submissions are synced from MongoDB Atlas
-  await ensureMongoSynced({ tables: ["case_studies", "case_study_submissions"], maxAgeMs: 5000 });
+  await ensureMongoSynced({ tables: ["case_studies", "case_study_submissions"], maxAgeMs: 60000 });
 
   const { student, account } = session;
   const initialEarnedCertificates = getUserEarnedCaseStudyCertificates(account.id);

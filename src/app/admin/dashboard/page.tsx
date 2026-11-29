@@ -45,7 +45,7 @@ export default async function AdminDashboardPage() {
 
   await ensureMongoSynced({
     tables: ["students", "assignments", "class_notes", "knowledge_problems", "case_studies", "lms_accounts"],
-    maxAgeMs: 15000,
+    maxAgeMs: 60000,
   });
 
   // Exact Python database queries

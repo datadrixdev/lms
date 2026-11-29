@@ -15,7 +15,7 @@ export default async function AdminStudentsListPage() {
     redirect("/dashboard");
   }
 
-  await ensureMongoSynced({ tables: ADMIN_STUDENT_SYNC_TABLES, force: true });
+  await ensureMongoSynced({ tables: ADMIN_STUDENT_SYNC_TABLES, maxAgeMs: 30000 });
   const students = getAllStudents();
 
   return <StudentsListClient initialStudents={students} />;

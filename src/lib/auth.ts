@@ -216,9 +216,13 @@ export const getSession = cache(async (): Promise<{
     if (!token) return null;
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
-    await ensureMongoSynced({ tables: AUTH_SYNC_TABLES, maxAgeMs: 15000 });
     const accountId = payload.accountId as number;
-    const account = getAccountById(accountId);
+    let account = getAccountById(accountId);
+    if (!account) {
+      // Fast path: Only query MongoDB if account is missing from local SQLite cache
+      await ensureMongoSynced({ tables: AUTH_SYNC_TABLES, force: true });
+      account = getAccountById(accountId);
+    }
     if (!account || !account.is_active_account) return null;
 
     const student = getStudentByAccountId(accountId);
