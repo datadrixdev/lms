@@ -745,7 +745,8 @@ export default function CompetitionsView({
   const paginatedStudies = filteredStudies.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function resolveImageUrl(url: string | null) {
-    if (!url) return withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg");
+    if (!url) return "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg";
+    if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
     const normalized = url.startsWith("/static/") ? url.replace(/^\/static/, "") : url;
     return withBasePath(normalized);
   }

@@ -7,7 +7,8 @@ import { CaseStudyRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
 
 function normalizeBannerPreview(url?: string | null): string {
-  if (!url) return withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg");
+  if (!url) return "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg";
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
   const normalized = url.startsWith("/static/") ? url.replace(/^\/static/, "") : url;
   return withBasePath(normalized);
 }
@@ -272,17 +273,34 @@ export default function CaseStudyForm({
     }
   }
 
-  function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      const reader = new FileReader();
-      reader.onload = function (evt) {
-        if (evt.target?.result) {
-          setPreviewSrc(evt.target.result as string);
-          setImageUrl(evt.target.result as string);
+      const localUrl = URL.createObjectURL(file);
+      setPreviewSrc(localUrl);
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        const res = await fetch(withBasePath("/api/admin/case-studies/upload"), {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (data.success && data.url) {
+          setImageUrl(data.url);
+          setPreviewSrc(data.url);
+        } else {
+          // Fallback to base64 if upload fails
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            if (evt.target?.result) setImageUrl(evt.target.result as string);
+          };
+          reader.readAsDataURL(file);
         }
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        console.error("Banner upload error:", err);
+      }
     }
   }
 
@@ -302,7 +320,7 @@ export default function CaseStudyForm({
         title: title.trim(),
         description: description.trim(),
         overview: overview.trim() || null,
-        image_url: imageUrl || "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrixhttps://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
+        image_url: imageUrl || "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
         dataset_gdrive_url: datasetGdriveUrl.trim(),
         sample_submission_gdrive_url: sampleSubmissionGdriveUrl.trim() || null,
         output_file_url: outputFileUrl.trim() || null,
