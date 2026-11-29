@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { withBasePath } from "@/lib/basePath";
 import "./DatadrixPublicNavbar.css";
 
@@ -162,11 +163,16 @@ function GraduationCapIcon({ className = "" }: { className?: string }) {
 }
 
 export default function DatadrixPublicNavbar() {
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [coursesDropdown, setCoursesDropdown] = useState(false);
   const [trendingDropdown, setTrendingDropdown] = useState(false);
   const [mobileCoursesOpen, setMobileCoursesOpen] = useState(false);
   const [mobileTrendingOpen, setMobileTrendingOpen] = useState(false);
+
+  if (pathname === "/embed-login") {
+    return null;
+  }
 
   return (
     <>

@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import LoginPage from "./login/page";
+import LoginView from "./login/LoginView";
 
 export default async function HomePage() {
   const session = await getSession();
   if (!session) {
-    return <LoginPage />;
+    return <LoginView />;
   }
 
   if (session.account.role === "admin") {
