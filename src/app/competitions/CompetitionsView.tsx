@@ -32,6 +32,20 @@ interface StoredSubmission {
   passedBenchmark?: boolean;
 }
 
+function formatBenchmarkDisplay(minAccuracy?: string | null, metric?: string | null): string {
+  const m = (metric || "").trim();
+  if (!minAccuracy || !minAccuracy.trim()) {
+    return m ? `88.5 ${m}` : "88.5 Accuracy";
+  }
+  const raw = minAccuracy.trim();
+  const numMatch = raw.match(/[-+]?[0-9]*\.?[0-9]+/);
+  const scoreNum = numMatch ? numMatch[0] : raw;
+  if (m) {
+    return `${scoreNum} ${m}`;
+  }
+  return scoreNum;
+}
+
 function DatasetMetadataEditor({
   caseStudyId,
   initialMetadata,
@@ -1398,7 +1412,7 @@ export default function CompetitionsView({
                     </span>
                     {cs.min_accuracy_required && (
                       <span className="d-inline-flex align-items-center gap-2 text-success fw-semibold">
-                        <i className="bi bi-bullseye"></i> <strong>Benchmark:</strong> {cs.min_accuracy_required}
+                        <i className="bi bi-bullseye"></i> <strong>Benchmark:</strong> {formatBenchmarkDisplay(cs.min_accuracy_required, cs.evaluation_metric)}
                       </span>
                     )}
                   </div>
@@ -1689,7 +1703,7 @@ export default function CompetitionsView({
                         </p>
                         <div className="alert alert-info py-2 px-3 small mb-0 border-info-subtle">
                           <i className="bi bi-info-circle me-1"></i> Baseline benchmark score to beat:{" "}
-                          <strong>{cs.min_accuracy_required || "88.5% Accuracy"}</strong>
+                          <strong>{formatBenchmarkDisplay(cs.min_accuracy_required, cs.evaluation_metric)}</strong>
                         </div>
                       </div>
                     </div>

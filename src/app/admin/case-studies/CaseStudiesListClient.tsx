@@ -10,6 +10,26 @@ interface CaseStudiesListClientProps {
   initialCaseStudies: CaseStudyRecord[];
 }
 
+function extractBenchmarkNumber(val: string): string {
+  if (!val) return "";
+  const match = val.match(/[-+]?[0-9]*\.?[0-9]+/);
+  return match ? match[0] : "";
+}
+
+function formatBenchmarkDisplay(minAccuracy?: string | null, metric?: string | null): string {
+  const m = (metric || "").trim();
+  if (!minAccuracy || !minAccuracy.trim()) {
+    return m ? `88.5 ${m}` : "88.5 Accuracy";
+  }
+  const raw = minAccuracy.trim();
+  const numMatch = raw.match(/[-+]?[0-9]*\.?[0-9]+/);
+  const scoreNum = numMatch ? numMatch[0] : raw;
+  if (m) {
+    return `${scoreNum} ${m}`;
+  }
+  return scoreNum;
+}
+
 export default function CaseStudiesListClient({
   initialCaseStudies,
 }: CaseStudiesListClientProps) {
@@ -116,8 +136,11 @@ export default function CaseStudiesListClient({
   }
 
   async function handleSaveBenchmark(id: number) {
-    const val = editingBenchmarkValue.trim();
-    if (!val) return;
+    const val = extractBenchmarkNumber(editingBenchmarkValue);
+    if (!val) {
+      alert("Please enter a valid numeric benchmark score");
+      return;
+    }
     setBenchmarkSaving(true);
     try {
       const res = await fetch(withBasePath("/api/admin/case-studies"), {
@@ -397,15 +420,16 @@ export default function CaseStudiesListClient({
                     </td>
                     <td>
                       {editingBenchmarkId === cs.id ? (
-                        <div className="d-flex align-items-center gap-1" style={{ minWidth: "180px" }}>
+                        <div className="d-flex align-items-center gap-1" style={{ minWidth: "160px" }}>
                           <input
-                            type="text"
+                            type="number"
+                            step="any"
                             value={editingBenchmarkValue}
                             onChange={(e) => setEditingBenchmarkValue(e.target.value)}
                             className="form-control form-control-sm py-0.5 px-2 text-dark font-monospace"
-                            style={{ fontSize: "0.78rem" }}
+                            style={{ fontSize: "0.78rem", width: "85px" }}
                             autoFocus
-                            placeholder="e.g. 88.5% Accuracy"
+                            placeholder="e.g. 95.5"
                             onKeyDown={(e) => {
                               if (e.key === "Enter") handleSaveBenchmark(cs.id);
                               if (e.key === "Escape") setEditingBenchmarkId(null);
@@ -437,17 +461,17 @@ export default function CaseStudiesListClient({
                             title="Click to quickly edit benchmark score"
                             onClick={() => {
                               setEditingBenchmarkId(cs.id);
-                              setEditingBenchmarkValue(cs.min_accuracy_required || "");
+                              setEditingBenchmarkValue(extractBenchmarkNumber(cs.min_accuracy_required || ""));
                             }}
                           >
                             <i className="bi bi-shield-check me-1"></i>
-                            {cs.min_accuracy_required}
+                            {formatBenchmarkDisplay(cs.min_accuracy_required, cs.evaluation_metric)}
                           </span>
                           <button
                             type="button"
                             onClick={() => {
                               setEditingBenchmarkId(cs.id);
-                              setEditingBenchmarkValue(cs.min_accuracy_required || "");
+                              setEditingBenchmarkValue(extractBenchmarkNumber(cs.min_accuracy_required || ""));
                             }}
                             className="btn btn-link p-0 text-muted"
                             title="Edit Benchmark Score"

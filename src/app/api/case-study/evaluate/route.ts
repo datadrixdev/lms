@@ -236,7 +236,13 @@ export async function POST(req: Request) {
     const benchmarkStr = caseStudy.min_accuracy_required || "";
     const numMatch = benchmarkStr.match(/([0-9]+(\.[0-9]+)?)/);
     const benchmarkNum = numMatch ? parseFloat(numMatch[1]) : 0;
-    const isPct = benchmarkStr.includes("%");
+    const isPct =
+      benchmarkStr.includes("%") ||
+      (benchmarkNum > 1 &&
+        (finalMetricName.toLowerCase().includes("accuracy") ||
+          finalMetricName.toLowerCase().includes("f1") ||
+          finalMetricName.toLowerCase().includes("precision") ||
+          finalMetricName.toLowerCase().includes("recall")));
 
     let passedBenchmark = true;
     if (benchmarkNum > 0) {
@@ -246,7 +252,8 @@ export async function POST(req: Request) {
       if (lowerIsBetter) {
         passedBenchmark = finalValue <= benchmarkNum;
       } else {
-        const compareVal = isPct ? finalValue * 100 : finalValue;
+        const compareVal =
+          isPct || (benchmarkNum > 1 && finalValue <= 1) ? finalValue * 100 : finalValue;
         passedBenchmark = compareVal >= benchmarkNum;
       }
     }

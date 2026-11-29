@@ -49,6 +49,12 @@ const regressionMetrics = [
   { value: "Maximum Error", label: "Maximum Error" },
 ];
 
+export function extractBenchmarkNumber(val?: string | null): string {
+  if (!val) return "";
+  const match = val.trim().match(/[-+]?[0-9]*\.?[0-9]+/);
+  return match ? match[0] : val.trim();
+}
+
 export default function CaseStudyForm({
   initialCaseStudy,
   isEdit = false,
@@ -92,7 +98,7 @@ export default function CaseStudyForm({
         : "Accuracy")
   );
   const [minAccuracyRequired, setMinAccuracyRequired] = useState(
-    initialCaseStudy?.min_accuracy_required || "88.5% Accuracy"
+    extractBenchmarkNumber(initialCaseStudy?.min_accuracy_required) || "88.5"
   );
 
   const [loading, setLoading] = useState(false);
@@ -214,7 +220,9 @@ export default function CaseStudyForm({
             ? "ROC-AUC Score"
             : "Accuracy")
       );
-      setMinAccuracyRequired(initialCaseStudy.min_accuracy_required || "88.5% Accuracy");
+      setMinAccuracyRequired(
+        extractBenchmarkNumber(initialCaseStudy.min_accuracy_required) || "88.5"
+      );
     }
   }, [initialCaseStudy]);
 
@@ -299,7 +307,7 @@ export default function CaseStudyForm({
         sample_submission_gdrive_url: sampleSubmissionGdriveUrl.trim() || null,
         output_file_url: outputFileUrl.trim() || null,
         dataset_metadata: datasetMetadata.trim() || null,
-        min_accuracy_required: minAccuracyRequired.trim(),
+        min_accuracy_required: extractBenchmarkNumber(minAccuracyRequired) || minAccuracyRequired.trim(),
         category: problemType,
         evaluation_metric: evaluationMetric,
         course: initialCaseStudy?.course || "Data Science & Machine Learning",
@@ -668,20 +676,18 @@ export default function CaseStudyForm({
                       <i className="bi bi-speedometer2"></i>
                     </span>
                     <input
-                      type="text"
+                      type="number"
+                      step="any"
                       className="form-control"
                       id="minAccuracyInput"
                       value={minAccuracyRequired}
                       onChange={(e) => setMinAccuracyRequired(e.target.value)}
-                      placeholder={
-                        isRegression
-                          ? "e.g. 0.85 R-squared (R²) or 1.25 RMSE"
-                          : problemType === "aucroc"
-                          ? "e.g. 0.85 aucroc"
-                          : "e.g. 88.5% Accuracy or 0.85 recall for one"
-                      }
+                      placeholder="e.g. 95.5 or 0.85"
                       required
                     />
+                  </div>
+                  <div className="form-text small text-muted" style={{ fontSize: "0.72rem" }}>
+                    Enter numeric score only (e.g. 95.5 or 0.85). Metric is selected alongside.
                   </div>
                 </div>
 
