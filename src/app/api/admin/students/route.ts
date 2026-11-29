@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
 import { getSession, hashWerkzeugPassword } from "@/lib/auth";
-import { db, toggleStudentStatus, deleteStudent, getAllStudents, StudentRecord, LMSAccountRecord, generateUniqueStudentId } from "@/lib/db";
+import {
+  db,
+  ensureMongoSynced,
+  toggleStudentStatus,
+  deleteStudent,
+  getAllStudents,
+  StudentRecord,
+  LMSAccountRecord,
+  generateUniqueStudentId,
+} from "@/lib/db";
 import { mongoInsert, mongoUpdate } from "@/lib/mongodb";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +22,7 @@ export async function GET() {
   }
 
   try {
+    await ensureMongoSynced({ force: true });
     const students = getAllStudents();
     return NextResponse.json({ success: true, students });
   } catch (err: any) {
@@ -29,6 +39,17 @@ export async function POST(req: Request) {
 
   try {
     const data = await req.json();
+
+    const synced = await ensureMongoSynced({ force: true });
+    if (process.env.VERCEL && !synced) {
+      return NextResponse.json(
+        {
+          error:
+            "Unable to connect to MongoDB Atlas cloud database. Please ensure MongoDB Atlas Network Access allows connections before creating or modifying students.",
+        },
+        { status: 503 }
+      );
+    }
 
     // Check if this is a sync accounts action
     if (data.action === "sync") {
@@ -49,7 +70,19 @@ export async function POST(req: Request) {
       `);
 
       for (const s of unprovisioned) {
-        stmt.run(s.id, s.email, defaultPasswordHash, now, now);
+        const accRes = stmt.run(s.id, s.email, defaultPasswordHash, now, now);
+        await mongoInsert("lms_accounts", {
+          id: Number(accRes.lastInsertRowid),
+          student_id: s.id,
+          email: s.email,
+          password_hash: defaultPasswordHash,
+          role: "student",
+          must_change_password: 1,
+          is_active_account: 1,
+          failed_login_attempts: 0,
+          created_at: now,
+          updated_at: now,
+        });
       }
 
       return NextResponse.json({
@@ -104,7 +137,7 @@ export async function POST(req: Request) {
         existingStudent.id
       );
 
-      mongoUpdate("students", { id: existingStudent.id }, {
+      await mongoUpdate("students", { id: existingStudent.id }, {
         student_id: cleanStudentId || existingStudent.student_id,
         username: data.username || existingStudent.username,
         email: cleanEmail,
@@ -136,7 +169,7 @@ export async function POST(req: Request) {
           WHERE id = ?
         `).run(existingStudent.id, defaultPasswordHash, now, existingAccount.id);
 
-        mongoUpdate("lms_accounts", { id: existingAccount.id }, {
+        await mongoUpdate("lms_accounts", { id: existingAccount.id }, {
           student_id: existingStudent.id,
           password_hash: defaultPasswordHash,
           must_change_password: 0,
@@ -153,7 +186,7 @@ export async function POST(req: Request) {
           ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?)
         `).run(existingStudent.id, cleanEmail, defaultPasswordHash, now, now);
 
-        mongoInsert("lms_accounts", {
+        await mongoInsert("lms_accounts", {
           id: Number(accRes.lastInsertRowid),
           student_id: existingStudent.id,
           email: cleanEmail,
@@ -197,65 +230,70 @@ export async function POST(req: Request) {
 
     const studentId = Number(result.lastInsertRowid);
 
-    mongoInsert("students", {
-      id: studentId,
-      student_id: cleanStudentId,
-      username: data.username,
-      email: cleanEmail,
-      phone: data.phone,
-      course: data.course,
-      start_date: data.start_date,
-      duration: data.duration,
-      is_active: 1,
-      created_at: now,
-      updated_at: now,
-      student_type: targetType,
-    });
-
-    if (existingAccount) {
-      db.prepare(`
-        UPDATE lms_accounts SET
-          student_id = ?,
-          password_hash = ?,
-          must_change_password = 0,
-          is_active_account = 1,
-          failed_login_attempts = 0,
-          locked_until = NULL,
-          updated_at = ?
-        WHERE id = ?
-      `).run(studentId, defaultPasswordHash, now, existingAccount.id);
-
-      mongoUpdate("lms_accounts", { id: existingAccount.id }, {
-        student_id: studentId,
-        password_hash: defaultPasswordHash,
-        must_change_password: 0,
-        is_active_account: 1,
-        failed_login_attempts: 0,
-        locked_until: null,
-        updated_at: now,
-      });
-    } else {
-      const accountStmt = db.prepare(`
-        INSERT INTO lms_accounts (
-          student_id, email, password_hash, role, must_change_password,
-          is_active_account, failed_login_attempts, created_at, updated_at
-        ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?)
-      `);
-
-      const accRes = accountStmt.run(studentId, cleanEmail, defaultPasswordHash, now, now);
-
-      mongoInsert("lms_accounts", {
-        id: Number(accRes.lastInsertRowid),
-        student_id: studentId,
+    try {
+      await mongoInsert("students", {
+        id: studentId,
+        student_id: cleanStudentId,
+        username: data.username,
         email: cleanEmail,
-        password_hash: defaultPasswordHash,
-        role: "student",
-        must_change_password: 0,
-        is_active_account: 1,
-        failed_login_attempts: 0,
+        phone: data.phone,
+        course: data.course,
+        start_date: data.start_date,
+        duration: data.duration,
+        is_active: 1,
         created_at: now,
         updated_at: now,
+        student_type: targetType,
       });
+
+      if (existingAccount) {
+        db.prepare(`
+          UPDATE lms_accounts SET
+            student_id = ?,
+            password_hash = ?,
+            must_change_password = 0,
+            is_active_account = 1,
+            failed_login_attempts = 0,
+            locked_until = NULL,
+            updated_at = ?
+          WHERE id = ?
+        `).run(studentId, defaultPasswordHash, now, existingAccount.id);
+
+        await mongoUpdate("lms_accounts", { id: existingAccount.id }, {
+          student_id: studentId,
+          password_hash: defaultPasswordHash,
+          must_change_password: 0,
+          is_active_account: 1,
+          failed_login_attempts: 0,
+          locked_until: null,
+          updated_at: now,
+        });
+      } else {
+        const accountStmt = db.prepare(`
+          INSERT INTO lms_accounts (
+            student_id, email, password_hash, role, must_change_password,
+            is_active_account, failed_login_attempts, created_at, updated_at
+          ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?)
+        `);
+
+        const accRes = accountStmt.run(studentId, cleanEmail, defaultPasswordHash, now, now);
+
+        await mongoInsert("lms_accounts", {
+          id: Number(accRes.lastInsertRowid),
+          student_id: studentId,
+          email: cleanEmail,
+          password_hash: defaultPasswordHash,
+          role: "student",
+          must_change_password: 0,
+          is_active_account: 1,
+          failed_login_attempts: 0,
+          created_at: now,
+          updated_at: now,
+        });
+      }
+    } catch (mongoErr) {
+      db.prepare("DELETE FROM students WHERE id = ?").run(studentId);
+      throw mongoErr;
     }
 
     return NextResponse.json({ success: true, studentId });
@@ -277,7 +315,8 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Missing student ID" }, { status: 400 });
     }
 
-    const success = toggleStudentStatus(Number(id));
+    await ensureMongoSynced({ force: true });
+    const success = await toggleStudentStatus(Number(id));
     if (!success) {
       return NextResponse.json({ error: "Student not found" }, { status: 404 });
     }
@@ -313,7 +352,8 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "Missing student ID" }, { status: 400 });
     }
 
-    const success = deleteStudent(id);
+    await ensureMongoSynced({ force: true });
+    const success = await deleteStudent(id);
     if (!success) {
       return NextResponse.json({ error: "Student not found" }, { status: 404 });
     }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
   db,
+  ensureMongoSynced,
   getAccountByEmail,
   getAccountById,
   getStudentByPhone,
@@ -25,6 +26,8 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
+    await ensureMongoSynced({ force: true });
 
     const identifier = email.trim();
     let account = getAccountByEmail(identifier.toLowerCase());
@@ -101,7 +104,7 @@ export async function POST(req: Request) {
       db.prepare(
         "UPDATE lms_accounts SET must_change_password = 0, updated_at = ? WHERE id = ?"
       ).run(now, account.id);
-      mongoUpdate("lms_accounts", { id: account.id }, { must_change_password: 0, updated_at: now });
+      await mongoUpdate("lms_accounts", { id: account.id }, { must_change_password: 0, updated_at: now }, false);
       account.must_change_password = 0;
     }
 

@@ -8,6 +8,7 @@ import {
   getDeviceByToken,
   registerUserDevice,
   updateLastActiveDevice,
+  ensureMongoSynced,
   LMSAccountRecord,
   StudentRecord,
 } from "./db";
@@ -79,7 +80,7 @@ export async function syncUserDevice(
   if (existingToken) {
     const existing = getDeviceByToken(accountId, existingToken);
     if (existing) {
-      updateLastActiveDevice(existing.id);
+      await updateLastActiveDevice(existing.id);
       return {
         registered: true,
         deviceId: existing.id,
@@ -97,7 +98,7 @@ export async function syncUserDevice(
   const newToken = crypto.randomBytes(32).toString("base64url");
   const info = parseDeviceInfo(ua, ip);
 
-  registerUserDevice(
+  await registerUserDevice(
     accountId,
     newToken,
     info.deviceName,
@@ -213,6 +214,7 @@ export async function getSession(): Promise<{
     if (!token) return null;
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
+    await ensureMongoSynced({ maxAgeMs: 10000 });
     const accountId = payload.accountId as number;
     const account = getAccountById(accountId);
     if (!account || !account.is_active_account) return null;

@@ -21,7 +21,7 @@ export async function POST(req: Request) {
 
     // Update student record in database
     if (session.student) {
-      updateStudentCourseAndPhone(session.student.id, course.trim(), phone.trim());
+      await updateStudentCourseAndPhone(session.student.id, course.trim(), phone.trim());
     }
 
     // Refresh JWT session with needsOnboarding set to false

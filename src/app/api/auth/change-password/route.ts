@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     }
 
     const newHash = hashWerkzeugPassword(newPassword);
-    updateAccountPassword(session.account.id, newHash);
+    await updateAccountPassword(session.account.id, newHash);
 
     // Refresh session so mustChangePassword flag is cleared
     const updatedAccount = getAccountById(session.account.id);

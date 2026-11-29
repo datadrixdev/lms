@@ -42,56 +42,107 @@ export const db = new Database(dbPath, {
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
 
-let isSyncing = false;
-export async function syncDatabaseFromMongo() {
-  if (isSyncing) return;
-  isSyncing = true;
-  try {
-    const mdb = await getMongoDb();
-    const tables = [
-      "students",
-      "lms_accounts",
-      "assignments",
-      "class_notes",
-      "knowledge_problems",
-      "user_devices",
-      "case_studies",
-      "case_study_submissions",
-      "password_reset_tokens",
-    ];
+let syncPromise: Promise<boolean> | null = null;
+let lastSyncAt = 0;
 
-    db.pragma("foreign_keys = OFF");
-
-    for (const table of tables) {
-      const docs = await mdb.collection(table).find({}).toArray();
-      db.prepare(`DELETE FROM ${table}`).run();
-      if (docs && docs.length > 0) {
-        const first = docs[0];
-        const keys = Object.keys(first).filter((k) => k !== "_id");
-        if (keys.length === 0) continue;
-        const placeholders = keys.map(() => "?").join(", ");
-        const stmt = db.prepare(`INSERT OR REPLACE INTO ${table} (${keys.join(", ")}) VALUES (${placeholders})`);
-        const insertTx = db.transaction((items: any[]) => {
-          for (const item of items) {
-            const values = keys.map((k) => item[k]);
-            stmt.run(...values);
-          }
-        });
-        insertTx(docs);
-      }
-    }
-
-    db.pragma("foreign_keys = ON");
-  } catch (err: any) {
-    console.warn("MongoDB Atlas sync notice:", err.message);
-  } finally {
-    isSyncing = false;
+export async function syncDatabaseFromMongo(force = false): Promise<boolean> {
+  if (syncPromise) {
+    return syncPromise;
   }
+  if (!force && lastSyncAt > 0 && Date.now() - lastSyncAt < 3000) {
+    return true;
+  }
+
+  syncPromise = (async () => {
+    try {
+      const mdb = await getMongoDb();
+      const tables = [
+        "students",
+        "lms_accounts",
+        "assignments",
+        "class_notes",
+        "knowledge_problems",
+        "user_devices",
+        "case_studies",
+        "case_study_submissions",
+        "password_reset_tokens",
+      ];
+
+      db.pragma("foreign_keys = OFF");
+
+      for (const table of tables) {
+        const docs = await mdb.collection(table).find({}).toArray();
+        // Guard: if MongoDB lms_accounts is completely empty, keep bundled admin/local fallback rows intact
+        if (table === "lms_accounts" && (!docs || docs.length === 0)) {
+          continue;
+        }
+
+        db.prepare(`DELETE FROM ${table}`).run();
+        if (docs && docs.length > 0) {
+          const tableCols = (
+            db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+          ).map((c) => c.name);
+          const docKeys = Array.from(
+            new Set(docs.flatMap((d) => Object.keys(d).filter((k) => k !== "_id")))
+          );
+          const keys = tableCols.length > 0
+            ? docKeys.filter((k) => tableCols.includes(k))
+            : docKeys;
+
+          if (keys.length === 0) continue;
+          const placeholders = keys.map(() => "?").join(", ");
+          const stmt = db.prepare(`INSERT OR REPLACE INTO ${table} (${keys.join(", ")}) VALUES (${placeholders})`);
+          const insertTx = db.transaction((items: any[]) => {
+            for (const item of items) {
+              const values = keys.map((k) => (item[k] === undefined ? null : item[k]));
+              stmt.run(...values);
+            }
+          });
+          insertTx(docs);
+        }
+
+        try {
+          db.prepare("DELETE FROM sqlite_sequence WHERE name = ?").run(table);
+          db.prepare(
+            `INSERT INTO sqlite_sequence (name, seq) SELECT ?, COALESCE(MAX(id), 0) FROM ${table}`
+          ).run(table);
+        } catch {
+          // Ignore tables without sqlite_sequence entry
+        }
+      }
+
+      db.pragma("foreign_keys = ON");
+      lastSyncAt = Date.now();
+      return true;
+    } catch (err: any) {
+      try {
+        db.pragma("foreign_keys = ON");
+      } catch {}
+      console.warn("MongoDB Atlas sync notice:", err.message);
+      return false;
+    } finally {
+      syncPromise = null;
+    }
+  })();
+
+  return syncPromise;
+}
+
+export async function ensureMongoSynced(options?: { force?: boolean; maxAgeMs?: number }): Promise<boolean> {
+  if (!process.env.MONGODB_URI && !process.env.VERCEL) {
+    return false;
+  }
+  const force = Boolean(options?.force);
+  const maxAgeMs = options?.maxAgeMs ?? 5000;
+  if (!force && lastSyncAt > 0 && Date.now() - lastSyncAt < maxAgeMs) {
+    return true;
+  }
+  return syncDatabaseFromMongo(force);
 }
 
 // Trigger initial sync on startup
 if (process.env.MONGODB_URI) {
-  syncDatabaseFromMongo().catch((err) => {
+  syncDatabaseFromMongo(true).catch((err) => {
     console.warn("Initial MongoDB sync notice:", err.message);
   });
 }
@@ -313,7 +364,7 @@ export function getDeviceByToken(accountId: number, token: string): UserDeviceRe
     .get(accountId, token) as UserDeviceRecord | undefined;
 }
 
-export function registerUserDevice(
+export async function registerUserDevice(
   accountId: number,
   token: string,
   name: string,
@@ -331,7 +382,7 @@ export function registerUserDevice(
     )
     .run(accountId, token, name, type, browser, os, ip, ua, now, now);
 
-  mongoInsert("user_devices", {
+  await mongoInsert("user_devices", {
     id: Number(result.lastInsertRowid),
     account_id: accountId,
     device_token: token,
@@ -343,7 +394,7 @@ export function registerUserDevice(
     user_agent: ua,
     created_at: now,
     last_active_at: now,
-  });
+  }, false);
 
   return result;
 }
@@ -362,9 +413,9 @@ export async function deleteUserDevice(deviceId: number, accountId: number) {
     .run(deviceId, accountId);
 }
 
-export function updateLastActiveDevice(deviceId: number) {
+export async function updateLastActiveDevice(deviceId: number) {
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
-  mongoUpdate("user_devices", { id: deviceId }, { last_active_at: now });
+  await mongoUpdate("user_devices", { id: deviceId }, { last_active_at: now }, false);
   return db
     .prepare("UPDATE user_devices SET last_active_at = ? WHERE id = ?")
     .run(now, deviceId);
@@ -447,17 +498,17 @@ export function getAccountByGoogleId(googleId: string): LMSAccountRecord | undef
     .get(googleId) as LMSAccountRecord | undefined;
 }
 
-export function linkGoogleAccount(accountId: number, googleId: string) {
+export async function linkGoogleAccount(accountId: number, googleId: string) {
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
-  mongoUpdate("lms_accounts", { id: accountId }, { google_id: googleId, updated_at: now });
+  await mongoUpdate("lms_accounts", { id: accountId }, { google_id: googleId, updated_at: now });
   return db
     .prepare("UPDATE lms_accounts SET google_id = ?, updated_at = ? WHERE id = ?")
     .run(googleId, now, accountId);
 }
 
-export function updateStudentCourseAndPhone(studentId: number, course: string, phone: string) {
+export async function updateStudentCourseAndPhone(studentId: number, course: string, phone: string) {
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
-  mongoUpdate("students", { id: studentId }, { course, phone, updated_at: now });
+  await mongoUpdate("students", { id: studentId }, { course, phone, updated_at: now });
   return db
     .prepare("UPDATE students SET course = ?, phone = ?, updated_at = ? WHERE id = ?")
     .run(course, phone, now, studentId);
@@ -516,12 +567,12 @@ export function generateCertificateId(studentId?: string | null, seed?: string):
   return `${baseId}${random3Digits}`;
 }
 
-export function createGoogleStudentAndAccount(
+export async function createGoogleStudentAndAccount(
   googleId: string,
   email: string,
   name: string,
   passwordHash: string
-): { accountId: number; studentId: number } {
+): Promise<{ accountId: number; studentId: number }> {
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
   const studentCode = generateUniqueStudentId();
 
@@ -547,7 +598,7 @@ export function createGoogleStudentAndAccount(
 
   const accountId = Number(accountResult.lastInsertRowid);
 
-  mongoInsert("students", {
+  await mongoInsert("students", {
     id: studentId,
     student_id: studentCode,
     username: name || email.split("@")[0],
@@ -562,7 +613,7 @@ export function createGoogleStudentAndAccount(
     student_type: "free",
   });
 
-  mongoInsert("lms_accounts", {
+  await mongoInsert("lms_accounts", {
     id: accountId,
     student_id: studentId,
     email,
@@ -579,9 +630,9 @@ export function createGoogleStudentAndAccount(
   return { accountId, studentId };
 }
 
-export function updateAccountPassword(accountId: number, passwordHash: string): void {
+export async function updateAccountPassword(accountId: number, passwordHash: string): Promise<void> {
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
-  mongoUpdate("lms_accounts", { id: accountId }, {
+  await mongoUpdate("lms_accounts", { id: accountId }, {
     password_hash: passwordHash,
     must_change_password: 0,
     updated_at: now,
@@ -601,7 +652,7 @@ export interface PasswordResetTokenRecord {
   created_at: string;
 }
 
-export function createPasswordResetToken(
+export async function createPasswordResetToken(
   accountId: number,
   studentId: number | null,
   tokenHash: string,
@@ -612,7 +663,13 @@ export function createPasswordResetToken(
   const nowStr = now.toISOString().replace("T", " ").substring(0, 19);
   const expiresStr = expiresAt.toISOString().replace("T", " ").substring(0, 19);
 
-  mongoInsert("password_reset_tokens", {
+  const res = db.prepare(`
+    INSERT INTO password_reset_tokens (account_id, student_id, token_hash, expires_at, used_at, created_at)
+    VALUES (?, ?, ?, ?, NULL, ?)
+  `).run(accountId, studentId || null, tokenHash, expiresStr, nowStr);
+
+  await mongoInsert("password_reset_tokens", {
+    id: Number(res.lastInsertRowid),
     account_id: accountId,
     student_id: studentId || null,
     token_hash: tokenHash,
@@ -621,10 +678,7 @@ export function createPasswordResetToken(
     created_at: nowStr,
   });
 
-  return db.prepare(`
-    INSERT INTO password_reset_tokens (account_id, student_id, token_hash, expires_at, used_at, created_at)
-    VALUES (?, ?, ?, ?, NULL, ?)
-  `).run(accountId, studentId || null, tokenHash, expiresStr, nowStr);
+  return res;
 }
 
 export function getValidPasswordResetToken(tokenHash: string): PasswordResetTokenRecord | undefined {
@@ -635,17 +689,17 @@ export function getValidPasswordResetToken(tokenHash: string): PasswordResetToke
   `).get(tokenHash, nowStr) as PasswordResetTokenRecord | undefined;
 }
 
-export function markPasswordResetTokenUsed(tokenHash: string) {
+export async function markPasswordResetTokenUsed(tokenHash: string) {
   const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
-  mongoUpdate("password_reset_tokens", { token_hash: tokenHash }, { used_at: nowStr });
+  await mongoUpdate("password_reset_tokens", { token_hash: tokenHash }, { used_at: nowStr });
   return db.prepare(`
     UPDATE password_reset_tokens SET used_at = ? WHERE token_hash = ?
   `).run(nowStr, tokenHash);
 }
 
-export function resetAccountPassword(accountId: number, passwordHash: string): void {
+export async function resetAccountPassword(accountId: number, passwordHash: string): Promise<void> {
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
-  mongoUpdate("lms_accounts", { id: accountId }, {
+  await mongoUpdate("lms_accounts", { id: accountId }, {
     password_hash: passwordHash,
     must_change_password: 0,
     failed_login_attempts: 0,
@@ -874,26 +928,35 @@ export function getKnowledgeProblemById(id: number): KnowledgeProblemRecord | un
   return db.prepare("SELECT * FROM knowledge_problems WHERE id = ?").get(id) as KnowledgeProblemRecord | undefined;
 }
 
-export function toggleStudentStatus(id: number) {
+export async function toggleStudentStatus(id: number): Promise<boolean> {
   const cur = db.prepare("SELECT is_active FROM students WHERE id = ?").get(id) as { is_active: number } | undefined;
   if (!cur) return false;
   const newStatus = cur.is_active === 1 ? 0 : 1;
-  mongoUpdate("students", { id }, { is_active: newStatus });
+  await mongoUpdate("students", { id }, { is_active: newStatus });
   db.prepare("UPDATE students SET is_active = ? WHERE id = ?").run(newStatus, id);
   return true;
 }
 
-export function deleteStudent(id: number): boolean {
+export async function deleteStudent(id: number): Promise<boolean> {
   const student = db.prepare("SELECT * FROM students WHERE id = ?").get(id) as StudentRecord | undefined;
   if (!student) return false;
 
-  const transaction = db.transaction((studentId: number, email: string) => {
-    // 1. Find all student accounts associated with this student (protect admin accounts!)
-    const accounts = db.prepare(`
-      SELECT id FROM lms_accounts
-      WHERE (student_id = ? OR LOWER(email) = LOWER(?)) AND role != 'admin'
-    `).all(studentId, email) as { id: number }[];
+  const accounts = db.prepare(`
+    SELECT id FROM lms_accounts
+    WHERE (student_id = ? OR LOWER(email) = LOWER(?)) AND role != 'admin'
+  `).all(id, student.email) as { id: number }[];
+  const accountIds = accounts.map((a) => a.id);
 
+  // Sync deletion to MongoDB Atlas first so production fails loudly before mutating /tmp
+  await mongoDelete("students", { id });
+  await mongoDeleteMany("lms_accounts", { student_id: id });
+  if (accountIds.length > 0) {
+    await mongoDeleteMany("user_devices", { account_id: { $in: accountIds } });
+    await mongoDeleteMany("case_study_submissions", { account_id: { $in: accountIds } });
+  }
+  await mongoDeleteMany("password_reset_tokens", { student_id: id });
+
+  const transaction = db.transaction((studentId: number) => {
     for (const acc of accounts) {
       db.prepare("DELETE FROM case_study_submissions WHERE account_id = ?").run(acc.id);
       db.prepare("DELETE FROM user_devices WHERE account_id = ?").run(acc.id);
@@ -903,16 +966,9 @@ export function deleteStudent(id: number): boolean {
 
     db.prepare("DELETE FROM password_reset_tokens WHERE student_id = ?").run(studentId);
     db.prepare("DELETE FROM students WHERE id = ?").run(studentId);
-
-    // Sync deletion to MongoDB Atlas
-    mongoDelete("students", { id: studentId });
-    mongoDeleteMany("lms_accounts", { student_id: studentId });
-    mongoDeleteMany("user_devices", { account_id: { $in: accounts.map((a) => a.id) } });
-    mongoDeleteMany("case_study_submissions", { account_id: { $in: accounts.map((a) => a.id) } });
-    mongoDeleteMany("password_reset_tokens", { student_id: studentId });
   });
 
-  transaction(id, student.email);
+  transaction(id);
   return true;
 }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import {
+  ensureMongoSynced,
   getAccountByEmail,
   getStudentByEmail,
   createPasswordResetToken,
@@ -18,6 +19,8 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
+    await ensureMongoSynced({ force: true });
 
     const cleanEmail = email.trim().toLowerCase();
     const account = getAccountByEmail(cleanEmail);
@@ -59,7 +62,7 @@ export async function POST(req: Request) {
 
     // Timeout (default 30 mins)
     const timeout = Number(process.env.PASSWORD_RESET_TIMEOUT_MINUTES) || 30;
-    createPasswordResetToken(account.id, studentId, tokenHash, timeout);
+    await createPasswordResetToken(account.id, studentId, tokenHash, timeout);
 
     // Build reset link
     const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "localhost:5000";

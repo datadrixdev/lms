@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import crypto from "crypto";
 import {
+  ensureMongoSynced,
   getAccountByGoogleId,
   getAccountByEmail,
   getStudentByAccountId,
@@ -99,11 +100,12 @@ export async function GET(req: Request) {
     const name = profile.name || email.split("@")[0];
 
     // 3. Find or create account
+    await ensureMongoSynced({ force: true });
     let account = getAccountByGoogleId(googleId);
     if (!account) {
       account = getAccountByEmail(email);
       if (account) {
-        linkGoogleAccount(account.id, googleId);
+        await linkGoogleAccount(account.id, googleId);
       }
     }
 
@@ -120,7 +122,7 @@ export async function GET(req: Request) {
       // New Google Signup
       const randomPass = crypto.randomUUID();
       const hash = hashWerkzeugPassword(randomPass);
-      const { accountId } = createGoogleStudentAndAccount(googleId, email, name, hash);
+      const { accountId } = await createGoogleStudentAndAccount(googleId, email, name, hash);
       account = getAccountById(accountId);
       needsOnboarding = true;
     }
