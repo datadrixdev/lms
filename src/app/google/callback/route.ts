@@ -134,6 +134,10 @@ export async function GET(req: Request) {
     // 4. Create session
     await createSession(account, needsOnboarding);
 
+    if (account.role !== "admin" && account.must_change_password) {
+      return NextResponse.redirect(`${baseUrl}${withBasePath("/change-password?first_login=1")}`);
+    }
+
     if (needsOnboarding) {
       return NextResponse.redirect(`${baseUrl}${withBasePath("/onboarding")}`);
     }

@@ -11,6 +11,7 @@ interface NavbarProps {
     course?: string;
   } | null;
   needsOnboarding?: boolean;
+  restrictedHome?: string;
   mobileMenuOpen?: boolean;
   onToggleMobileMenu?: () => void;
 }
@@ -18,6 +19,7 @@ interface NavbarProps {
 export default function Navbar({
   user,
   needsOnboarding = false,
+  restrictedHome,
   mobileMenuOpen = false,
   onToggleMobileMenu,
 }: NavbarProps) {
@@ -28,7 +30,7 @@ export default function Navbar({
 
   const isAdmin = user?.role === "admin";
   const homeUrl = needsOnboarding
-    ? "/login"
+    ? restrictedHome || "/login"
     : user
     ? isAdmin
       ? "/admin/dashboard"

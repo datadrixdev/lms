@@ -30,12 +30,18 @@ export default async function AppShell({ children }: AppShellProps) {
     course: student?.course,
   };
 
-  // If student needs onboarding, render Navbar with Sign Out button and no sidebar, exactly like Python base.html
-  if (needsOnboarding) {
+  const mustChangePassword = Boolean(account.must_change_password) && !isAdmin;
+
+  // If student needs password change or onboarding, render Navbar with Sign Out button and no sidebar
+  if (mustChangePassword || needsOnboarding) {
     return (
       <>
         <DeviceTracker />
-        <Navbar user={userObj} needsOnboarding={true} />
+        <Navbar
+          user={userObj}
+          needsOnboarding={true}
+          restrictedHome={mustChangePassword ? "/change-password?first_login=1" : "/login"}
+        />
         <main>{children}</main>
       </>
     );

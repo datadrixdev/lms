@@ -8,13 +8,14 @@ export default async function ChangePasswordPage() {
   if (!session) {
     redirect("/login");
   }
-  if (session.needsOnboarding) {
+  const forceFirstLogin = Boolean(session.account.must_change_password);
+  if (!forceFirstLogin && session.needsOnboarding) {
     redirect("/onboarding");
   }
 
   return (
     <Suspense fallback={<div className="text-center p-5 text-muted">Loading security credentials...</div>}>
-      <ChangePasswordView />
+      <ChangePasswordView forceFirstLogin={forceFirstLogin} />
     </Suspense>
   );
 }

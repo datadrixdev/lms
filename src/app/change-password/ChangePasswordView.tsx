@@ -5,10 +5,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { withBasePath } from "@/lib/basePath";
 
-export default function ChangePasswordView() {
+interface ChangePasswordViewProps {
+  forceFirstLogin?: boolean;
+}
+
+export default function ChangePasswordView({ forceFirstLogin = false }: ChangePasswordViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isFirstLogin = searchParams.get("first_login") === "1";
+  const isFirstLogin = forceFirstLogin || searchParams.get("first_login") === "1";
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -79,9 +83,14 @@ export default function ChangePasswordView() {
         setNewPassword("");
         setConfirmPassword("");
         setTimeout(() => {
-          router.push(data.redirectUrl || "/dashboard");
-          router.refresh();
-        }, 1500);
+          const nextUrl = withBasePath(data.redirectUrl || "/dashboard");
+          if (isFirstLogin) {
+            window.location.assign(nextUrl);
+          } else {
+            router.push(data.redirectUrl || "/dashboard");
+            router.refresh();
+          }
+        }, 1000);
       }
     } catch {
       setError("Network error. Please try again.");
@@ -176,7 +185,9 @@ export default function ChangePasswordView() {
 
               {/* New Password */}
               <div className="mb-2.5">
-                <label className="form-label text-dark fw-semibold small mb-1">New Password</label>
+                <label className="form-label text-dark fw-semibold small mb-1">
+                  {isFirstLogin ? "Create New Password" : "New Password"}
+                </label>
                 <div className="position-relative">
                   <div className="input-group">
                     <span className="input-group-text bg-light border-end-0 text-muted py-1.5">
@@ -187,7 +198,7 @@ export default function ChangePasswordView() {
                       className="form-control border-start-0 pe-5 py-1.5"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Enter your new password"
+                      placeholder={isFirstLogin ? "Create your new password" : "Enter your new password"}
                       required
                     />
                   </div>
@@ -270,7 +281,9 @@ export default function ChangePasswordView() {
 
               {/* Confirm New Password */}
               <div className="mb-3">
-                <label className="form-label text-dark fw-semibold small mb-1">Confirm New Password</label>
+                <label className="form-label text-dark fw-semibold small mb-1">
+                  {isFirstLogin ? "Re-enter New Password" : "Confirm New Password"}
+                </label>
                 <div className="position-relative">
                   <div className="input-group">
                     <span className="input-group-text bg-light border-end-0 text-muted py-1.5">
@@ -281,7 +294,7 @@ export default function ChangePasswordView() {
                       className="form-control border-start-0 pe-5 py-1.5"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Confirm your new password"
+                      placeholder={isFirstLogin ? "Re-enter your new password" : "Confirm your new password"}
                       required
                     />
                   </div>
@@ -305,9 +318,9 @@ export default function ChangePasswordView() {
                 style={{ height: "42px" }}
               >
                 {loading
-                  ? "Activating Account..."
+                  ? "Saving Password..."
                   : isFirstLogin
-                  ? "Create Password & Activate Account"
+                  ? "Save Password & Continue"
                   : "Change Password"}
               </button>
             </form>

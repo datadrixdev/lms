@@ -55,6 +55,21 @@ export async function POST(req: Request) {
       );
     }
 
+    if (isFirstTime && session.student?.phone && session.student.phone !== "Pending") {
+      const cleanStudentPhone = session.student.phone.replace(/[^0-9]/g, "");
+      const cleanInputPass = newPassword.replace(/[^0-9]/g, "");
+      if (
+        newPassword.trim() === session.student.phone.trim() ||
+        (cleanStudentPhone.length >= 10 &&
+          (cleanInputPass === cleanStudentPhone || cleanInputPass === cleanStudentPhone.slice(-10)))
+      ) {
+        return NextResponse.json(
+          { error: "Please choose a personalized password instead of reusing your registered mobile number." },
+          { status: 400 }
+        );
+      }
+    }
+
     const newHash = hashWerkzeugPassword(newPassword);
     await updateAccountPassword(session.account.id, newHash);
 

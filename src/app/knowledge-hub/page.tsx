@@ -8,6 +8,9 @@ export default async function KnowledgeHubPage() {
   if (!session) {
     redirect("/login");
   }
+  if (session.account.must_change_password && session.account.role !== "admin") {
+    redirect("/change-password?first_login=1");
+  }
   if (session.needsOnboarding) {
     redirect("/onboarding");
   }

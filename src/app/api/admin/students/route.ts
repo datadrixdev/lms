@@ -161,7 +161,7 @@ export async function POST(req: Request) {
           UPDATE lms_accounts SET
             student_id = ?,
             password_hash = ?,
-            must_change_password = 0,
+            must_change_password = 1,
             is_active_account = 1,
             failed_login_attempts = 0,
             locked_until = NULL,
@@ -172,7 +172,7 @@ export async function POST(req: Request) {
         await mongoUpdate("lms_accounts", { id: existingAccount.id }, {
           student_id: existingStudent.id,
           password_hash: defaultPasswordHash,
-          must_change_password: 0,
+          must_change_password: 1,
           is_active_account: 1,
           failed_login_attempts: 0,
           locked_until: null,
@@ -183,7 +183,7 @@ export async function POST(req: Request) {
           INSERT INTO lms_accounts (
             student_id, email, password_hash, role, must_change_password,
             is_active_account, failed_login_attempts, created_at, updated_at
-          ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?)
+          ) VALUES (?, ?, ?, 'student', 1, 1, 0, ?, ?)
         `).run(existingStudent.id, cleanEmail, defaultPasswordHash, now, now);
 
         await mongoInsert("lms_accounts", {
@@ -192,7 +192,7 @@ export async function POST(req: Request) {
           email: cleanEmail,
           password_hash: defaultPasswordHash,
           role: "student",
-          must_change_password: 0,
+          must_change_password: 1,
           is_active_account: 1,
           failed_login_attempts: 0,
           created_at: now,
@@ -251,7 +251,7 @@ export async function POST(req: Request) {
           UPDATE lms_accounts SET
             student_id = ?,
             password_hash = ?,
-            must_change_password = 0,
+            must_change_password = 1,
             is_active_account = 1,
             failed_login_attempts = 0,
             locked_until = NULL,
@@ -262,7 +262,7 @@ export async function POST(req: Request) {
         await mongoUpdate("lms_accounts", { id: existingAccount.id }, {
           student_id: studentId,
           password_hash: defaultPasswordHash,
-          must_change_password: 0,
+          must_change_password: 1,
           is_active_account: 1,
           failed_login_attempts: 0,
           locked_until: null,
@@ -273,7 +273,7 @@ export async function POST(req: Request) {
           INSERT INTO lms_accounts (
             student_id, email, password_hash, role, must_change_password,
             is_active_account, failed_login_attempts, created_at, updated_at
-          ) VALUES (?, ?, ?, 'student', 0, 1, 0, ?, ?)
+          ) VALUES (?, ?, ?, 'student', 1, 1, 0, ?, ?)
         `);
 
         const accRes = accountStmt.run(studentId, cleanEmail, defaultPasswordHash, now, now);
@@ -284,7 +284,7 @@ export async function POST(req: Request) {
           email: cleanEmail,
           password_hash: defaultPasswordHash,
           role: "student",
-          must_change_password: 0,
+          must_change_password: 1,
           is_active_account: 1,
           failed_login_attempts: 0,
           created_at: now,

@@ -9,6 +9,10 @@ export default async function CompleteProfilePage() {
     redirect("/login");
   }
 
+  if (session.account.must_change_password && session.account.role !== "admin") {
+    redirect("/change-password?first_login=1");
+  }
+
   // If student already completed onboarding, send to dashboard
   if (!session.needsOnboarding) {
     redirect(session.account.role === "admin" ? "/admin/dashboard" : "/dashboard");

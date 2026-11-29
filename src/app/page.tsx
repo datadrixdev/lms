@@ -12,5 +12,9 @@ export default async function HomePage() {
     redirect("/admin/dashboard");
   }
 
+  if (session.account.must_change_password) {
+    redirect("/change-password?first_login=1");
+  }
+
   redirect("/dashboard");
 }
