@@ -10,15 +10,15 @@ export async function POST(req: Request) {
 
   try {
     const data = await req.json();
-    createClassNote({
+    await createClassNote({
       title: data.title,
       course: data.course,
       module_name: data.module_name || "General Module",
       content: data.content || data.title,
       resource_link: data.resource_link || null,
-      pdf_filename: data.pdf_filename || "datadrix_note_module01.pdf",
-      page_count: Number(data.page_count) || 16,
-      file_size_mb: Number(data.file_size_mb) || 3.8,
+      pdf_filename: data.pdf_filename || "",
+      page_count: Number(data.page_count) || 1,
+      file_size_mb: Number(data.file_size_mb) || 1.0,
       created_by_id: session.account.id,
     });
 
@@ -40,7 +40,7 @@ export async function DELETE(req: Request) {
     const id = Number(searchParams.get("id"));
     if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-    deleteClassNote(id);
+    await deleteClassNote(id);
     return NextResponse.json({ success: true });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
@@ -56,7 +56,7 @@ export async function PATCH(req: Request) {
   try {
     const body = await req.json();
     const { id, direction, course } = body;
-    moveClassNote(Number(id), direction, course);
+    await moveClassNote(Number(id), direction, course);
     return NextResponse.json({ success: true });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

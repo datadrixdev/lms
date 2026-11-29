@@ -104,8 +104,8 @@ export default function ClassNotesListClient({
           <Link href="/learning-materials" className="btn btn-outline-primary" target="_blank">
             <i className="bi bi-eye me-1"></i> View Student Portal
           </Link>
-          <Link href="/admin/class-notes/add" className="btn btn-primary-datadrix">
-            <i className="bi bi-plus-circle me-1"></i> Add Class Notes
+          <Link href="/admin/learning-materials/add" className="btn btn-primary-datadrix">
+            <i className="bi bi-plus-circle me-1"></i> Add Material
           </Link>
         </div>
       </div>
@@ -254,8 +254,30 @@ export default function ClassNotesListClient({
                     </td>
                     <td>
                       <div className="fw-semibold text-dark">{n.title}</div>
+                      {n.pdf_filename && (
+                        <div className="mt-1">
+                          {n.pdf_filename.includes("drive.google.com") || n.pdf_filename.includes("docs.google.com") ? (
+                            <a
+                              href={n.pdf_filename}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="badge bg-primary-subtle text-primary border border-primary-subtle text-decoration-none d-inline-flex align-items-center gap-1"
+                              style={{ fontSize: "0.75rem" }}
+                            >
+                              <i className="bi bi-google"></i> Google Drive Deck
+                            </a>
+                          ) : (
+                            <span
+                              className="badge bg-light text-secondary border d-inline-flex align-items-center gap-1"
+                              style={{ fontSize: "0.75rem" }}
+                            >
+                              <i className="bi bi-file-earmark-pdf"></i> {n.pdf_filename}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {n.content && n.content !== n.title && (
-                        <small className="text-muted d-block text-truncate" style={{ maxWidth: "320px" }}>
+                        <small className="text-muted d-block text-truncate mt-0.5" style={{ maxWidth: "320px" }}>
                           {n.content}
                         </small>
                       )}
@@ -292,8 +314,8 @@ export default function ClassNotesListClient({
             </div>
             <h2 className="h6 fw-bold text-dark">No class notes found</h2>
             <p className="small text-muted mb-3">Add study decks to build the course curriculum materials.</p>
-            <Link href="/admin/class-notes/add" className="btn btn-sm btn-primary-datadrix">
-              <i className="bi bi-plus-circle me-1"></i> Add Class Notes
+            <Link href="/admin/learning-materials/add" className="btn btn-sm btn-primary-datadrix">
+              <i className="bi bi-plus-circle me-1"></i> Add Learning Material
             </Link>
           </div>
         )}

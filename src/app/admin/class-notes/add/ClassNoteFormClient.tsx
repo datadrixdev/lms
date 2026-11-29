@@ -11,7 +11,6 @@ export default function ClassNoteFormClient() {
   const [course, setCourse] = useState("Data Science & Machine Learning");
   const [moduleName, setModuleName] = useState("Python Programming");
   const [pdfFilename, setPdfFilename] = useState("");
-  const [resourceLink, setResourceLink] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,7 +26,7 @@ export default function ClassNoteFormClient() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title || !course || !moduleName) {
+    if (!title || !course || !moduleName || !pdfFilename) {
       setError("Please fill in all required fields marked with *.");
       return;
     }
@@ -44,8 +43,7 @@ export default function ClassNoteFormClient() {
           course,
           module_name: moduleName,
           content: title,
-          resource_link: resourceLink,
-          pdf_filename: pdfFilename || "datadrix_note_module01.pdf",
+          pdf_filename: pdfFilename.trim(),
         }),
       });
 
@@ -54,7 +52,7 @@ export default function ClassNoteFormClient() {
         throw new Error(data.error || "Failed to publish class notes");
       }
 
-      router.push("/admin/class-notes");
+      router.push("/admin/learning-materials");
       router.refresh();
     } catch (err: any) {
       setError(err.message || "Failed to publish class notes");
@@ -68,10 +66,10 @@ export default function ClassNoteFormClient() {
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">Publish Class Notes &amp; Materials</h1>
-          <p className="text-muted mb-0">Post lecture notes, code snippets, and study guides for students of a course track.</p>
+          <p className="text-muted mb-0">Post lecture notes, study decks, and learning materials from Google Drive for students.</p>
         </div>
-        <Link href="/admin/class-notes" className="btn btn-secondary-datadrix">
-          <i className="bi bi-arrow-left me-1"></i> Back to Class Notes
+        <Link href="/admin/learning-materials" className="btn btn-secondary-datadrix">
+          <i className="bi bi-arrow-left me-1"></i> Back to Materials
         </Link>
       </div>
 
@@ -147,38 +145,25 @@ export default function ClassNoteFormClient() {
                     required
                   />
                   <div className="form-text small">
-                    Select one of the 7 curriculum categories, or type a custom module name.
+                    Select one of the curriculum categories, or type a custom module name.
                   </div>
                 </div>
               </div>
 
-              <div className="mb-3">
+              <div className="mb-4">
                 <label className="form-label fw-semibold text-dark">
-                  <i className="bi bi-file-earmark-pdf text-danger me-1"></i> Attached PDF Filename / Deck Reference
+                  <i className="bi bi-file-earmark-pdf-fill text-danger me-1"></i> PDF Filename (Google Drive Location) <span className="text-danger">*</span>
                 </label>
                 <input
                   type="text"
                   className="form-control"
                   value={pdfFilename}
                   onChange={(e) => setPdfFilename(e.target.value)}
-                  placeholder="e.g. datadrix_note_module01.pdf"
+                  placeholder="Paste Google Drive link (e.g. https://drive.google.com/file/d/.../view) or PDF filename"
+                  required
                 />
                 <div className="form-text">
-                  Attach an official PDF study deck filename. Students can view it directly in the in-app workstation.
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <label className="form-label fw-semibold text-dark">External Resource / Code Link</label>
-                <input
-                  type="url"
-                  className="form-control"
-                  value={resourceLink}
-                  onChange={(e) => setResourceLink(e.target.value)}
-                  placeholder="https://github.com/... or Google Drive URL"
-                />
-                <div className="form-text">
-                  Optional external link to code repository (GitHub), dataset, or drive.
+                  Provide the Google Drive share link (e.g. <code>https://drive.google.com/file/d/.../view</code>) or PDF document reference. The study deck will be securely rendered directly inside the student&apos;s workstation.
                 </div>
               </div>
 
@@ -186,7 +171,7 @@ export default function ClassNoteFormClient() {
                 <button type="submit" disabled={loading} className="btn btn-primary-datadrix">
                   {loading ? "Publishing..." : "Publish Materials"}
                 </button>
-                <Link href="/admin/class-notes" className="btn btn-light border">
+                <Link href="/admin/learning-materials" className="btn btn-light border">
                   Cancel
                 </Link>
               </div>
@@ -204,10 +189,13 @@ export default function ClassNoteFormClient() {
                 Materials appear immediately on the <strong>Learning Materials</strong> page of students enrolled in the selected course.
               </li>
               <li className="mb-2">
-                Use the <strong>Module Category</strong> field to keep materials neatly organized according to the official syllabus modules.
+                Use the <strong>Category / Module</strong> field to keep materials neatly organized according to the official syllabus modules.
               </li>
               <li className="mb-2">
-                Provide downloadable resource links using standard cloud storage URLs.
+                In <strong>PDF Filename (Google Drive Location)</strong>, you can paste any public or shared Google Drive document link.
+              </li>
+              <li className="mb-2">
+                The LMS workstation automatically formats Google Drive documents for secure in-app viewing without external downloads.
               </li>
             </ul>
           </div>

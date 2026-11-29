@@ -57,6 +57,45 @@ const CATEGORIES: CategoryInfo[] = [
   },
 ];
 
+function resolvePdfViewerUrl(pdfRef?: string | null): string {
+  if (!pdfRef || !pdfRef.trim()) return "";
+  const raw = pdfRef.trim();
+
+  // 1. Google Drive file link: /file/d/<id>/...
+  const driveFileMatch = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (driveFileMatch && driveFileMatch[1]) {
+    return `https://drive.google.com/file/d/${driveFileMatch[1]}/preview`;
+  }
+
+  // 2. Google Drive / open?id=<id> or uc?id=<id>
+  const driveIdMatch = raw.match(/drive\.google\.com\/(?:open|uc)\?.*?\bid=([a-zA-Z0-9_-]+)/);
+  if (driveIdMatch && driveIdMatch[1]) {
+    return `https://drive.google.com/file/d/${driveIdMatch[1]}/preview`;
+  }
+
+  // 3. Google Docs / Presentation / Spreadsheets embed:
+  const docsMatch = raw.match(/docs\.google\.com\/(presentation|document|spreadsheets)\/d\/([a-zA-Z0-9_-]+)/);
+  if (docsMatch && docsMatch[1] && docsMatch[2]) {
+    return `https://docs.google.com/${docsMatch[1]}/d/${docsMatch[2]}/preview`;
+  }
+
+  // 4. Any generic Google Drive link with ?id=
+  if (raw.includes("drive.google.com") && raw.includes("id=")) {
+    const genericIdMatch = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (genericIdMatch && genericIdMatch[1]) {
+      return `https://drive.google.com/file/d/${genericIdMatch[1]}/preview`;
+    }
+  }
+
+  // 5. If it's an external URL (http or https)
+  if (raw.startsWith("http://") || raw.startsWith("https://")) {
+    return raw;
+  }
+
+  // 6. Otherwise relative/local docs notes
+  return `${withBasePath(`/docs/notes/${raw}`)}#toolbar=0&navpanes=0&scrollbar=1`;
+}
+
 interface LearningMaterialsViewProps {
   notes: ClassNoteRecord[];
   course: string;
@@ -308,7 +347,16 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
                                 <div className="fw-semibold text-dark text-truncate" title={note.title}>
                                   {note.title}
                                 </div>
-                                <small className="text-muted">{note.page_count} Pages &bull; {note.file_size_mb} MB</small>
+                                {note.pdf_filename && (note.pdf_filename.includes("drive.google.com") || note.pdf_filename.includes("docs.google.com")) ? (
+                                  <small className="text-primary fw-medium d-inline-flex align-items-center gap-1">
+                                    <i className="bi bi-google"></i> Google Drive Deck
+                                  </small>
+                                ) : (
+                                  <small className="text-muted">
+                                    {note.page_count ? `${note.page_count} Pages` : "Study Deck"}
+                                    {note.file_size_mb ? ` &bull; ${note.file_size_mb} MB` : ""}
+                                  </small>
+                                )}
                               </div>
                             </div>
                             <div className="mt-auto d-flex gap-2 pt-1">
@@ -368,7 +416,11 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
                 <div className="d-flex align-items-center gap-2 text-white-50 small d-none d-sm-flex" style={{ fontSize: "0.72rem" }}>
                   <span>{viewingDeck.module_name || "Course Notes"}</span>
                   <span>&bull;</span>
-                  <span>{viewingDeck.page_count} Pages</span>
+                  <span>
+                    {viewingDeck.pdf_filename && (viewingDeck.pdf_filename.includes("drive.google.com") || viewingDeck.pdf_filename.includes("docs.google.com"))
+                      ? "Google Drive Document"
+                      : `${viewingDeck.page_count || 1} Pages`}
+                  </span>
                 </div>
               </div>
               <span className="badge bg-danger-subtle text-danger border border-danger-subtle ms-2 px-2.5 py-1 small d-none d-md-inline-flex align-items-center gap-1">
@@ -393,12 +445,22 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
 
           {/* Full Screen Iframe Content */}
           <div className="flex-grow-1 w-100 position-relative bg-black" style={{ minHeight: 0 }}>
-            <iframe
-              src={`${withBasePath(`/docs/notes/${viewingDeck.pdf_filename || "datadrix_note_module01.pdf"}`)}#toolbar=0&navpanes=0&scrollbar=1`}
-              title={viewingDeck.title}
-              className="w-100 h-100 border-0"
-              style={{ display: "block", width: "100%", height: "100%" }}
-            />
+            {resolvePdfViewerUrl(viewingDeck.pdf_filename) ? (
+              <iframe
+                src={resolvePdfViewerUrl(viewingDeck.pdf_filename)}
+                title={viewingDeck.title}
+                className="w-100 h-100 border-0"
+                allow="autoplay"
+                style={{ display: "block", width: "100%", height: "100%" }}
+              />
+            ) : (
+              <div className="d-flex align-items-center justify-content-center h-100 text-white-50">
+                <div className="text-center p-4">
+                  <i className="bi bi-exclamation-triangle fs-1 text-warning mb-2 d-block"></i>
+                  <p className="mb-0">No document or Google Drive URL provided for this note.</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

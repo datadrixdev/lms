@@ -845,7 +845,7 @@ export function moveAssignment(id: number, direction: "up" | "down", course?: st
   return true;
 }
 
-export function createClassNote(data: {
+export async function createClassNote(data: {
   title: string;
   course: string;
   module_name: string;
@@ -877,7 +877,7 @@ export function createClassNote(data: {
     nextOrder
   );
 
-  mongoInsert("class_notes", {
+  await mongoInsert("class_notes", {
     id: Number(res.lastInsertRowid),
     title: data.title,
     course: data.course,
@@ -895,12 +895,12 @@ export function createClassNote(data: {
   return res;
 }
 
-export function deleteClassNote(id: number) {
-  mongoDelete("class_notes", { id });
+export async function deleteClassNote(id: number) {
+  await mongoDelete("class_notes", { id });
   return db.prepare("DELETE FROM class_notes WHERE id = ?").run(id);
 }
 
-export function moveClassNote(id: number, direction: "up" | "down", course?: string) {
+export async function moveClassNote(id: number, direction: "up" | "down", course?: string) {
   let items = db.prepare(
     "SELECT id, order_index FROM class_notes " +
     (course && course !== "all" ? "WHERE course = ? " : "") +
@@ -918,6 +918,9 @@ export function moveClassNote(id: number, direction: "up" | "down", course?: str
 
   db.prepare("UPDATE class_notes SET order_index = ? WHERE id = ?").run(target.order_index, cur.id);
   db.prepare("UPDATE class_notes SET order_index = ? WHERE id = ?").run(cur.order_index, target.id);
+
+  await mongoUpdate("class_notes", { id: cur.id }, { order_index: target.order_index }, false);
+  await mongoUpdate("class_notes", { id: target.id }, { order_index: cur.order_index }, false);
   return true;
 }
 
