@@ -9,17 +9,17 @@ import {
 
 export async function POST(req: Request) {
   const session = await getSession();
-  if (!session || session.account.role !== "admin") {
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
     const data = await req.json();
-    createKnowledgeProblem({
+    const newId = await createKnowledgeProblem({
       ...data,
       created_by_id: session.account.id,
     });
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, id: newId });
   } catch (err: any) {
     console.error("Create competition problem error:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });
@@ -37,7 +37,7 @@ export async function PUT(req: Request) {
     const { id, ...rest } = data;
     if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-    updateKnowledgeProblem(Number(id), rest);
+    await updateKnowledgeProblem(Number(id), rest);
     return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error("Update competition problem error:", err);
@@ -56,7 +56,7 @@ export async function DELETE(req: Request) {
     const id = Number(searchParams.get("id"));
     if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-    deleteKnowledgeProblem(id);
+    await deleteKnowledgeProblem(id);
     return NextResponse.json({ success: true });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

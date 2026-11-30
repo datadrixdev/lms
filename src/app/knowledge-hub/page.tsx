@@ -18,7 +18,7 @@ export default async function KnowledgeHubPage() {
     redirect("/my-devices");
   }
 
-  await ensureMongoSynced({ tables: ["knowledge_problems"], maxAgeMs: 30000 });
+  await ensureMongoSynced({ tables: ["knowledge_problems"], maxAgeMs: 5000 });
   const { student, account } = session;
   const course = student?.course || "Data Science & Machine Learning";
   const rawProblems = getKnowledgeProblems();
@@ -32,6 +32,7 @@ export default async function KnowledgeHubPage() {
       problems={problems}
       course={course}
       accountId={account?.id || student?.id || 1}
+      isAdmin={account?.role === "admin"}
     />
   );
 }

@@ -3,13 +3,65 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { KnowledgeProblemRecord } from "@/lib/db";
+import { withBasePath } from "@/lib/basePath";
 import "./knowledge-hub.css";
 
 interface KnowledgeHubViewProps {
   problems: KnowledgeProblemRecord[];
   course: string;
   accountId?: number;
+  isAdmin?: boolean;
 }
+
+const CATEGORY_META: Record<
+  string,
+  { label: string; icon: string; badgeClass: string; color: string; desc: string }
+> = {
+  Python: {
+    label: "Python & Data Science",
+    icon: "bi-filetype-py",
+    badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
+    color: "#2563eb",
+    desc: "Core Python algorithms, Pandas vectorized operations, and feature transformations.",
+  },
+  DSA: {
+    label: "Data Structures & Algorithms (DSA)",
+    icon: "bi-diagram-3-fill",
+    badgeClass: "bg-purple-subtle text-purple border-purple-subtle",
+    color: "#7c3aed",
+    desc: "Memory management, two-pointers, hash tables, linked lists, and tree structures.",
+  },
+  Mysql: {
+    label: "MySQL Database & SQL",
+    icon: "bi-database-fill-gear",
+    badgeClass: "bg-info-subtle text-info border-info-subtle",
+    color: "#0284c7",
+    desc: "Complex window functions, running aggregations, top-K analytics, and indexing.",
+  },
+  PowerBi: {
+    label: "Power BI & Business Intelligence",
+    icon: "bi-bar-chart-fill",
+    badgeClass: "bg-warning-subtle text-warning-emphasis border-warning-subtle",
+    color: "#d97706",
+    desc: "DAX formulas, time-intelligence calculations, and enterprise reporting models.",
+  },
+  Excel: {
+    label: "Excel Advanced Analytics",
+    icon: "bi-file-earmark-spreadsheet-fill",
+    badgeClass: "bg-success-subtle text-success border-success-subtle",
+    color: "#059669",
+    desc: "Dynamic arrays, XLOOKUP nested matrices, and financial modeling equations.",
+  },
+  "Machine Learning": {
+    label: "Machine Learning & AI",
+    icon: "bi-cpu-fill",
+    badgeClass: "bg-danger-subtle text-danger border-danger-subtle",
+    color: "#dc2626",
+    desc: "Cross-validation leak prevention, pipeline transformers, and gradient optimization.",
+  },
+};
+
+const DEFAULT_CATEGORIES = ["Python", "DSA", "Mysql", "PowerBi", "Excel"];
 
 function escapeHtml(str: string): string {
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -155,19 +207,38 @@ function formatTime(seconds: number): string {
   return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
 }
 
-export default function KnowledgeHubView({ problems, course, accountId }: KnowledgeHubViewProps) {
-  const PAGE_SIZE = 5;
-  const [currentPage, setCurrentPage] = useState<number>(1);
+export default function KnowledgeHubView({
+  problems: initialProblems,
+  course,
+  isAdmin = false,
+}: KnowledgeHubViewProps) {
+  const [problemsList, setProblemsList] = useState<KnowledgeProblemRecord[]>(initialProblems);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
+
+  // Per-tile active question index
+  const [tileIndices, setTileIndices] = useState<Record<string, number>>({});
   const [expandedSolutions, setExpandedSolutions] = useState<{ [key: number]: boolean }>({});
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [copiedSolutionId, setCopiedSolutionId] = useState<number | null>(null);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedCategory, selectedDifficulty, searchQuery]);
+  // Add Question Modal State
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [modalCategory, setModalCategory] = useState("Python");
+  const [formTitle, setFormTitle] = useState("");
+  const [formDifficulty, setFormDifficulty] = useState("Medium");
+  const [formCourse, setFormCourse] = useState("All Courses");
+  const [formProblemStatement, setFormProblemStatement] = useState("");
+  const [formPythonCode, setFormPythonCode] = useState("");
+  const [formSolutionCode, setFormSolutionCode] = useState("");
+  const [formSolutionLanguage, setFormSolutionLanguage] = useState("python");
+  const [formExplanationText, setFormExplanationText] = useState("");
+  const [formVideoUrl, setFormVideoUrl] = useState("");
+  const [formVideoTitle, setFormVideoTitle] = useState("");
+  const [formLoading, setFormLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Video Modal State
   const [activeVideo, setActiveVideo] = useState<KnowledgeProblemRecord | null>(null);
@@ -185,7 +256,9 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const categories = Array.from(new Set(problems.map((p) => p.category)));
+  // Discover all unique categories dynamically
+  const dynamicCategories = Array.from(new Set(problemsList.map((p) => p.category)));
+  const allCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...dynamicCategories]));
 
   const toggleSolution = (id: number) => {
     setExpandedSolutions((prev) => ({
@@ -195,17 +268,21 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
   };
 
   const copyCode = (id: number, code: string) => {
-    navigator.clipboard.writeText(code).then(() => {
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
-    });
+    if (typeof window !== "undefined" && navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
+      });
+    }
   };
 
   const copySolutionCode = (id: number, code: string) => {
-    navigator.clipboard.writeText(code).then(() => {
-      setCopiedSolutionId(id);
-      setTimeout(() => setCopiedSolutionId(null), 2000);
-    });
+    if (typeof window !== "undefined" && navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        setCopiedSolutionId(id);
+        setTimeout(() => setCopiedSolutionId(null), 2000);
+      });
+    }
   };
 
   // Video Player postMessage command helper
@@ -220,7 +297,7 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
           }),
           "*"
         );
-      } catch (err) {}
+      } catch {}
     }
   };
 
@@ -228,7 +305,6 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
     setActiveVideo(problem);
     setIsPlaying(true);
     setCurrentSec(0);
-    // Parse duration string e.g. "11:42"
     if (problem.video_duration) {
       const parts = problem.video_duration.split(":");
       if (parts.length === 2) {
@@ -298,9 +374,7 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
     if (isMuted) {
       setIsMuted(false);
       sendCommand("unMute");
-      const restore = volume || 80;
-      sendCommand("setVolume", [restore]);
-      setVolume(restore);
+      sendCommand("setVolume", [volume]);
     } else {
       setIsMuted(true);
       sendCommand("mute");
@@ -316,66 +390,156 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
   const toggleFullscreen = () => {
     if (!playerContainerRef.current) return;
     if (!document.fullscreenElement) {
-      if (playerContainerRef.current.requestFullscreen) {
-        playerContainerRef.current.requestFullscreen().catch(() => setIsFullscreen(true));
-      }
-      setIsFullscreen(true);
+      playerContainerRef.current.requestFullscreen().catch(() => {});
     } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-      setIsFullscreen(false);
+      document.exitFullscreen().catch(() => {});
     }
   };
 
-  // Setup periodic timeline sync when video modal is open
   useEffect(() => {
-    if (activeVideo) {
+    if (activeVideo && isPlaying) {
       timerRef.current = setInterval(() => {
-        sendCommand("listening");
-        if (isPlaying) {
-          setCurrentSec((prev) => {
-            if (prev < totalDurationSec) return prev + 0.5;
-            return prev;
-          });
-        }
-      }, 500);
-
-      const handleKey = (e: KeyboardEvent) => {
-        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-        if (e.key === "f" || e.key === "F") {
-          e.preventDefault();
-          toggleFullscreen();
-        } else if (e.code === "Space") {
-          e.preventDefault();
-          togglePlayPause();
-        } else if (e.key === "ArrowLeft") {
-          e.preventDefault();
-          handleRewind();
-        } else if (e.key === "ArrowRight") {
-          e.preventDefault();
-          handleForward();
-        } else if (e.key === "Escape") {
-          closeVideo();
-        }
-      };
-
-      const handleFullscreenChange = () => {
-        setIsFullscreen(Boolean(document.fullscreenElement));
-      };
-
-      window.addEventListener("keydown", handleKey);
-      document.addEventListener("fullscreenchange", handleFullscreenChange);
-
-      return () => {
-        if (timerRef.current) clearInterval(timerRef.current);
-        window.removeEventListener("keydown", handleKey);
-        document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      };
+        setCurrentSec((prev) => {
+          if (prev >= totalDurationSec) {
+            setIsPlaying(false);
+            return totalDurationSec;
+          }
+          return prev + 1;
+        });
+      }, 1000);
     }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
   }, [activeVideo, isPlaying, totalDurationSec]);
 
-  // Construct YouTube embed URL
+  // Next / Previous Navigation Helpers per Tile
+  const handlePrevQuestion = (category: string) => {
+    setTileIndices((prev) => ({
+      ...prev,
+      [category]: Math.max(0, (prev[category] || 0) - 1),
+    }));
+  };
+
+  const handleNextQuestion = (category: string, total: number) => {
+    setTileIndices((prev) => ({
+      ...prev,
+      [category]: Math.min(total - 1, (prev[category] || 0) + 1),
+    }));
+  };
+
+  const handleJumpQuestion = (category: string, index: number) => {
+    setTileIndices((prev) => ({
+      ...prev,
+      [category]: index,
+    }));
+  };
+
+  // Open Add Question Modal
+  const openAddModal = (cat: string) => {
+    setModalCategory(cat);
+    setFormTitle("");
+    setFormDifficulty("Medium");
+    setFormCourse(course || "Data Science & Machine Learning");
+    setFormProblemStatement("");
+    setFormPythonCode("");
+    setFormSolutionCode("");
+    setFormSolutionLanguage(
+      cat.toLowerCase() === "mysql"
+        ? "sql"
+        : cat.toLowerCase() === "powerbi"
+        ? "dax"
+        : cat.toLowerCase() === "excel"
+        ? "excel"
+        : "python"
+    );
+    setFormExplanationText("");
+    setFormVideoUrl("");
+    setFormVideoTitle("");
+    setFormError(null);
+    setIsAddModalOpen(true);
+  };
+
+  // Submit New Question to MongoDB + SQLite
+  const handleAddQuestionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formTitle.trim() || !formProblemStatement.trim() || !formSolutionCode.trim() || !formExplanationText.trim()) {
+      setFormError("Please fill out all required fields (Title, Problem Statement, Solution Code, and Walkthrough).");
+      return;
+    }
+
+    setFormLoading(true);
+    setFormError(null);
+
+    try {
+      const payload = {
+        title: formTitle.trim(),
+        category: modalCategory,
+        course: formCourse,
+        difficulty: formDifficulty,
+        problem_statement: formProblemStatement.trim(),
+        python_code: formPythonCode.trim() || null,
+        solution_code: formSolutionCode.trim(),
+        solution_language: formSolutionLanguage,
+        explanation_text: formExplanationText.trim(),
+        video_url: formVideoUrl.trim() || null,
+        video_title: formVideoTitle.trim() || null,
+        video_duration: "10:00",
+      };
+
+      const res = await fetch(withBasePath("/api/admin/competitions"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || "Failed to add new question.");
+        setFormLoading(false);
+        return;
+      }
+
+      const newRecord: KnowledgeProblemRecord = {
+        id: data.id || Date.now(),
+        title: payload.title,
+        category: payload.category,
+        course: payload.course,
+        difficulty: payload.difficulty,
+        problem_statement: payload.problem_statement,
+        constraints: null,
+        sample_input_output: null,
+        solution_code: payload.solution_code,
+        solution_language: payload.solution_language,
+        complexity_analysis: null,
+        explanation_text: payload.explanation_text,
+        video_url: payload.video_url,
+        video_title: payload.video_title,
+        video_duration: "10:00",
+        created_at: new Date().toISOString(),
+        created_by_id: null,
+        python_code: payload.python_code,
+      };
+
+      setProblemsList((prev) => [...prev, newRecord]);
+
+      // Count existing problems in this category and navigate to the newly added question
+      const existingInCat = problemsList.filter((p) => p.category.toLowerCase() === modalCategory.toLowerCase());
+      setTileIndices((prev) => ({
+        ...prev,
+        [modalCategory]: existingInCat.length,
+      }));
+
+      setIsAddModalOpen(false);
+      setToastMessage(`Question successfully added to "${modalCategory}" tile!`);
+      setTimeout(() => setToastMessage(null), 4000);
+    } catch {
+      setFormError("A network error occurred while publishing the question.");
+    } finally {
+      setFormLoading(false);
+    }
+  };
+
   const getEmbedUrl = (problem: KnowledgeProblemRecord | null) => {
     if (!problem || !problem.video_url) return "";
     let videoId = "";
@@ -390,8 +554,8 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
     return problem.video_url + sep + "autoplay=1&controls=0&modestbranding=1&rel=0&enablejsapi=1";
   };
 
-  const filteredProblems = problems.filter((p) => {
-    const matchCat = selectedCategory === "All" || p.category === selectedCategory;
+  // Filter problems across all tiles based on Search & Difficulty
+  const filteredProblems = problemsList.filter((p) => {
     const matchDiff =
       selectedDifficulty === "All" || p.difficulty.toLowerCase() === selectedDifficulty.toLowerCase();
     const q = searchQuery.trim().toLowerCase();
@@ -400,16 +564,40 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
       p.title.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
       p.problem_statement.toLowerCase().includes(q);
-    return matchCat && matchDiff && matchSearch;
+    return matchDiff && matchSearch;
   });
 
-  const totalPages = Math.ceil(filteredProblems.length / PAGE_SIZE) || 1;
-  const paginatedProblems = filteredProblems.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  // Determine active category tiles to display
+  const activeTileCategories = allCategories.filter((cat) => {
+    if (selectedCategory !== "All" && selectedCategory.toLowerCase() !== cat.toLowerCase()) {
+      return false;
+    }
+    // If a search query is active, only show tiles that contain matching questions
+    if (searchQuery.trim()) {
+      const hasMatch = filteredProblems.some((p) => p.category.toLowerCase() === cat.toLowerCase());
+      return hasMatch;
+    }
+    return true;
+  });
 
-  const progressPct = totalDurationSec > 0 ? Math.min(100, Math.max(0, (currentSec / totalDurationSec) * 100)) : 0;
+  const progressPct =
+    totalDurationSec > 0 ? Math.min(100, Math.max(0, (currentSec / totalDurationSec) * 100)) : 0;
 
   return (
     <div>
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div
+          className="position-fixed top-0 end-0 p-3"
+          style={{ zIndex: 1080, marginTop: "70px" }}
+        >
+          <div className="alert alert-success shadow-lg border-0 rounded-4 d-flex align-items-center gap-2 py-3 px-4">
+            <i className="bi bi-check-circle-fill fs-5 text-success"></i>
+            <span className="fw-semibold small">{toastMessage}</span>
+          </div>
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
         <div>
@@ -421,10 +609,18 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
           </div>
           <h1 className="h3 fw-bold text-dark mb-1">Knowledge Hub &amp; Interview Deep Dives</h1>
           <p className="text-muted mb-0">
-            Production coding challenges, verified solutions, complexity analyses, and mentor video walkthroughs.
+            Topic tiles with verified challenge questions, Next/Previous controls, interactive solutions, and mentor walkthroughs.
           </p>
         </div>
         <div className="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            className="btn btn-primary-datadrix d-inline-flex align-items-center gap-2"
+            onClick={() => openAddModal("Python")}
+          >
+            <i className="bi bi-plus-circle-fill"></i>
+            <span>Add Question</span>
+          </button>
           <Link href="/dashboard" className="btn btn-secondary-datadrix">
             <i className="bi bi-arrow-left me-1"></i> Dashboard
           </Link>
@@ -443,8 +639,10 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
                 <i className="bi bi-collection-play-fill"></i>
               </div>
               <div className="overflow-hidden min-w-0">
-                <div className="text-muted small fw-medium text-nowrap">Curated Problems</div>
-                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>{problems.length} Challenges</div>
+                <div className="text-muted small fw-medium text-nowrap">Curated Questions</div>
+                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>
+                  {problemsList.length} Challenges
+                </div>
               </div>
             </div>
           </div>
@@ -460,7 +658,9 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
               </div>
               <div className="overflow-hidden min-w-0">
                 <div className="text-muted small fw-medium text-nowrap">Solutions Included</div>
-                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>100% Verified</div>
+                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>
+                  100% Verified
+                </div>
               </div>
             </div>
           </div>
@@ -476,7 +676,9 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
               </div>
               <div className="overflow-hidden min-w-0">
                 <div className="text-muted small fw-medium text-nowrap">Video Explanations</div>
-                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>Walkthrough</div>
+                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>
+                  Walkthrough
+                </div>
               </div>
             </div>
           </div>
@@ -488,11 +690,13 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
                 className="rounded-3 p-2 bg-info-subtle text-info fs-4 d-flex align-items-center justify-content-center flex-shrink-0"
                 style={{ width: "44px", height: "44px" }}
               >
-                <i className="bi bi-tags-fill"></i>
+                <i className="bi bi-grid-3x3-gap-fill"></i>
               </div>
               <div className="overflow-hidden min-w-0">
-                <div className="text-muted small fw-medium text-nowrap">Active Categories</div>
-                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>{categories.length} Topics</div>
+                <div className="text-muted small fw-medium text-nowrap">Subject Tiles</div>
+                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>
+                  {allCategories.length} Topics
+                </div>
               </div>
             </div>
           </div>
@@ -505,7 +709,7 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
           {/* Category Navigation Pills */}
           <div className="d-flex align-items-center gap-2 overflow-x-auto pb-1 category-scroll-container">
             <span className="text-muted small fw-semibold me-2 d-none d-lg-inline flex-shrink-0">
-              <i className="bi bi-filter me-1"></i>Category:
+              <i className="bi bi-filter me-1"></i>Focus Tile:
             </span>
             <button
               type="button"
@@ -514,20 +718,27 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
                 selectedCategory === "All" ? "active category-pill-active" : "category-pill-inactive"
               }`}
             >
-              All Categories
+              All Tiles
             </button>
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`category-pill flex-shrink-0 ${
-                  selectedCategory === cat ? "active category-pill-active" : "category-pill-inactive"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+            {allCategories.map((cat) => {
+              const meta = CATEGORY_META[cat];
+              const count = problemsList.filter(
+                (p) => p.category.toLowerCase() === cat.toLowerCase()
+              ).length;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`category-pill flex-shrink-0 ${
+                    selectedCategory === cat ? "active category-pill-active" : "category-pill-inactive"
+                  }`}
+                >
+                  <i className={`bi ${meta?.icon || "bi-tag-fill"} me-1`}></i>
+                  {cat} ({count})
+                </button>
+              );
+            })}
           </div>
 
           {/* Live Search & Difficulty Filter Controls */}
@@ -542,7 +753,7 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
                   type="text"
                   id="knowledgeSearchInput"
                   className="form-control bg-light border-start-0"
-                  placeholder="Search challenges by Python, DSA, Mysql, PowerBi, Excel, or keywords..."
+                  placeholder="Search questions across tiles (e.g. hash map, window functions, XLOOKUP, LRU)..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -599,282 +810,355 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
         </div>
       </div>
 
-      {/* Problems List */}
-      <div id="problemsWrapper">
-        {filteredProblems.length > 0 ? (
-          <>
-            <div className="d-flex flex-column gap-4 mb-4" id="problemsContainer">
-              {paginatedProblems.map((p) => {
-              const isExpanded = Boolean(expandedSolutions[p.id]);
-              const isCopied = copiedId === p.id;
-              const isSolutionCopied = copiedSolutionId === p.id;
+      {/* ========================================================================= */}
+      {/* TILES CONTAINER: ONE DEDICATED TILE PER CATEGORY WITH MULTIPLE QUESTIONS */}
+      {/* ========================================================================= */}
+      <div id="problemsWrapper" className="d-flex flex-column gap-4 mb-5">
+        {activeTileCategories.length > 0 ? (
+          activeTileCategories.map((category) => {
+            const meta = CATEGORY_META[category] || {
+              label: category,
+              icon: "bi-journal-code",
+              badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
+              color: "#2563eb",
+              desc: `Curated challenge questions and solutions for ${category}.`,
+            };
 
-              return (
-                <div
-                  key={p.id}
-                  className="card border shadow-sm rounded-4 overflow-hidden problem-card-wrapper transition-hover"
-                  id={`problem-${p.id}`}
-                  data-title={p.title.toLowerCase()}
-                  data-category={p.category.toLowerCase()}
-                  data-difficulty={p.difficulty.toLowerCase()}
-                  data-statement={p.problem_statement.toLowerCase()}
-                >
-                  {/* Card Header Strip */}
-                  <div className="card-header bg-white border-bottom p-3.5 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
-                    <div className="d-flex align-items-center flex-wrap gap-2">
-                      <span className="badge bg-light text-secondary border font-monospace px-2.5 py-1">
-                        {`#KH-${String(p.id).padStart(3, "0")}`}
-                      </span>
-                      <span className="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold px-2.5 py-1">
-                        <i className="bi bi-tag-fill me-1"></i>
-                        {p.category}
-                      </span>
-                      {p.difficulty.toLowerCase() === "easy" ? (
-                        <span className="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1">
-                          <i className="bi bi-check2 me-1"></i>Easy
-                        </span>
-                      ) : p.difficulty.toLowerCase() === "medium" ? (
-                        <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2.5 py-1">
-                          <i className="bi bi-star-half me-1"></i>Medium
-                        </span>
-                      ) : (
-                        <span className="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1">
-                          <i className="bi bi-fire me-1"></i>Hard
-                        </span>
-                      )}
+            const catProblems = filteredProblems.filter(
+              (p) => p.category.toLowerCase() === category.toLowerCase()
+            );
+
+            const totalInCat = catProblems.length;
+            const currentQIndex = Math.min(
+              Math.max(0, tileIndices[category] || 0),
+              Math.max(0, totalInCat - 1)
+            );
+            const currentProblem = catProblems[currentQIndex] as KnowledgeProblemRecord | undefined;
+
+            const isExpanded = currentProblem ? Boolean(expandedSolutions[currentProblem.id]) : false;
+            const isCopied = currentProblem ? copiedId === currentProblem.id : false;
+            const isSolutionCopied = currentProblem ? copiedSolutionId === currentProblem.id : false;
+
+            return (
+              <div
+                key={category}
+                className="tile-card-wrapper overflow-hidden"
+                id={`tile-${category.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
+              >
+                {/* 1. TILE HEADER */}
+                <div className="tile-header-strip p-3.5 px-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+                  <div className="d-flex align-items-center gap-3">
+                    <div
+                      className="rounded-3 d-flex align-items-center justify-content-center text-white flex-shrink-0 shadow-sm"
+                      style={{
+                        width: "44px",
+                        height: "44px",
+                        backgroundColor: meta.color,
+                        fontSize: "1.35rem",
+                      }}
+                    >
+                      <i className={`bi ${meta.icon}`}></i>
                     </div>
-
-                    <div className="d-flex align-items-center gap-2">
-                      <span className="text-muted small">
-                        <i className="bi bi-camera-video me-1 text-danger"></i>Video Walkthrough
-                      </span>
+                    <div>
+                      <div className="d-flex align-items-center gap-2 flex-wrap">
+                        <h2 className="h5 fw-bold text-dark mb-0">{meta.label}</h2>
+                        <span className={`badge ${meta.badgeClass} px-2.5 py-1`}>
+                          {totalInCat} {totalInCat === 1 ? "Question" : "Questions"}
+                        </span>
+                      </div>
+                      <p className="text-muted small mb-0 mt-0.5 d-none d-sm-block">{meta.desc}</p>
                     </div>
                   </div>
 
-                  {/* Problem Statement Body */}
-                  <div className="card-body p-4">
-                    <h2 className="h5 fw-bold text-dark mb-3">{p.title}</h2>
+                  {/* Tile Top Controls: Current Question Info + Add Question Button */}
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
+                    {currentProblem && (
+                      <>
+                        <span className="badge bg-light text-secondary border font-monospace px-2.5 py-1">
+                          {`#KH-${String(currentProblem.id).padStart(3, "0")}`}
+                        </span>
+                        {currentProblem.difficulty.toLowerCase() === "easy" ? (
+                          <span className="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1">
+                            <i className="bi bi-check2 me-1"></i>Easy
+                          </span>
+                        ) : currentProblem.difficulty.toLowerCase() === "medium" ? (
+                          <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2.5 py-1">
+                            <i className="bi bi-star-half me-1"></i>Medium
+                          </span>
+                        ) : (
+                          <span className="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1">
+                            <i className="bi bi-fire me-1"></i>Hard
+                          </span>
+                        )}
+                      </>
+                    )}
 
-                    {/* Problem Statement */}
-                    <div
-                      className="problem-statement-text text-secondary mb-3"
-                      style={{ whiteSpace: "pre-line", lineHeight: 1.65, fontSize: "0.95rem" }}
+                    <button
+                      type="button"
+                      className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1.5 fw-semibold"
+                      onClick={() => openAddModal(category)}
+                      title={`Add another question to ${meta.label}`}
                     >
-                      {p.problem_statement}
-                    </div>
+                      <i className="bi bi-plus-lg"></i>
+                      <span>Add Question</span>
+                    </button>
+                  </div>
+                </div>
 
-                    {/* Python Code Box (VS Code Pylance Dark Editor) */}
-                    <div className="mb-4">
-                      <div className="card border-0 rounded-3 overflow-hidden shadow-sm pylance-editor-card">
-                        {/* Code Box Header Strip */}
-                        <div className="d-flex justify-content-end align-items-center px-3 py-2 border-bottom pylance-header">
-                          <button
-                            type="button"
-                            className={`btn btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5 btn-copy-code btn-pylance-copy ${
-                              isCopied ? "btn-success text-white" : ""
-                            }`}
-                            data-code-id={`py-box-${p.id}`}
-                            style={{ fontSize: "0.78rem" }}
-                            onClick={() =>
-                              copyCode(
-                                p.id,
-                                p.python_code || p.sample_input_output || "# Python code will be added here"
-                              )
-                            }
-                          >
-                            <i className={isCopied ? "bi bi-check2 text-white" : "bi bi-clipboard"}></i>
-                            <span className="copy-text">{isCopied ? "Copied!" : "Copy Code"}</span>
-                          </button>
-                        </div>
-                        {/* Code Box Body (Pylance Editor Canvas) */}
-                        <div className="p-3 pylance-canvas position-relative">
-                          <pre
-                            className="m-0 font-monospace pylance-pre"
-                            id={`py-box-${p.id}`}
-                            style={{ tabSize: 4, whiteSpace: "pre", overflowX: "auto" }}
-                          >
-                            <code
-                              className="language-python"
-                              dangerouslySetInnerHTML={{
-                                __html: highlightPython(
-                                  p.python_code || p.sample_input_output || "# Python code will be added here"
-                                ),
-                              }}
-                            />
-                          </pre>
-                        </div>
+                {/* 2. TILE QUESTION CONTENT */}
+                <div className="card-body p-4">
+                  {currentProblem ? (
+                    <div>
+                      {/* Question Subheader Strip */}
+                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <span className="text-muted small fw-semibold">
+                          <i className="bi bi-patch-question-fill text-primary me-1"></i>
+                          Question {currentQIndex + 1} of {totalInCat}
+                        </span>
+                        {currentProblem.video_url && (
+                          <span className="text-muted small d-inline-flex align-items-center gap-1">
+                            <i className="bi bi-camera-video me-1 text-danger"></i>Video Walkthrough
+                          </span>
+                        )}
                       </div>
-                    </div>
 
-                    {/* Action Buttons Bar */}
-                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
-                      <div className="d-flex flex-wrap align-items-center gap-2">
-                        {/* 1. SOLUTION BUTTON */}
-                        <button
-                          type="button"
-                          className={`btn btn-outline-primary d-inline-flex align-items-center gap-2 btn-toggle-solution ${
-                            isExpanded ? "active" : ""
-                          }`}
-                          onClick={() => toggleSolution(p.id)}
-                          title="Toggle written Python solution and breakdown"
-                        >
-                          <i className="bi bi-code-slash"></i>
-                          <span className="btn-text">{isExpanded ? "Hide Solution" : "View Solution"}</span>
-                        </button>
+                      <h3 className="h5 fw-bold text-dark mb-3">{currentProblem.title}</h3>
 
-                        {/* 2. WATCH VIDEO BUTTON */}
-                        <button
-                          type="button"
-                          className="btn btn-primary-datadrix d-inline-flex align-items-center gap-2 btn-open-video"
-                          onClick={() => openVideo(p)}
-                          title="Watch mentor step-by-step video walkthrough"
-                        >
-                          <svg
-                            className="btn-video-outline-icon"
-                            width="15"
-                            height="15"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <polygon points="6 3 20 12 6 21 6 3"></polygon>
-                          </svg>
-                          <span>Watch Video</span>
-                        </button>
+                      {/* Problem Statement */}
+                      <div
+                        className="problem-statement-text text-secondary mb-3"
+                        style={{ whiteSpace: "pre-line", lineHeight: 1.65, fontSize: "0.95rem" }}
+                      >
+                        {currentProblem.problem_statement}
                       </div>
-                    </div>
 
-                    {/* Collapsible Solution Code Drawer */}
-                    {isExpanded && (
-                      <div className="mt-3" id={`solutionCollapse-${p.id}`}>
-                        <div
-                          className="card border rounded-3 overflow-hidden solution-card shadow-sm"
-                          style={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0" }}
-                        >
-                          {/* Solution Header Strip */}
-                          <div
-                            className="d-flex justify-content-end align-items-center px-3 py-2 border-bottom"
-                            style={{ backgroundColor: "#f8fafc", borderColor: "#e2e8f0" }}
-                          >
+                      {/* Code Box Canvas (VS Code Pylance Dark Editor) */}
+                      <div className="mb-4">
+                        <div className="card border-0 rounded-3 overflow-hidden shadow-sm pylance-editor-card">
+                          <div className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom pylance-header">
+                            <span className="small text-white-50 font-monospace">
+                              <i className="bi bi-terminal-fill me-1 text-primary"></i>
+                              {category} Code Playground
+                            </span>
                             <button
                               type="button"
-                              className={`btn btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5 btn-copy-code ${
-                                isSolutionCopied
-                                  ? "btn-success text-white"
-                                  : "btn-outline-secondary"
+                              className={`btn btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5 btn-copy-code btn-pylance-copy ${
+                                isCopied ? "btn-success text-white" : ""
                               }`}
                               style={{ fontSize: "0.78rem" }}
-                              onClick={() => copySolutionCode(p.id, p.solution_code)}
+                              onClick={() =>
+                                copyCode(
+                                  currentProblem.id,
+                                  currentProblem.python_code ||
+                                    currentProblem.sample_input_output ||
+                                    "# Code snippet for " + currentProblem.title
+                                )
+                              }
                             >
-                              <i
-                                className={
-                                  isSolutionCopied
-                                    ? "bi bi-check2 text-white"
-                                    : "bi bi-clipboard"
-                                }
-                              ></i>
-                              <span className="copy-text">
-                                {isSolutionCopied ? "Copied!" : "Copy Code"}
-                              </span>
+                              <i className={isCopied ? "bi bi-check2 text-white" : "bi bi-clipboard"}></i>
+                              <span className="copy-text">{isCopied ? "Copied!" : "Copy Code"}</span>
                             </button>
                           </div>
-
-                          {/* Code Box (White Background Window) */}
-                          <div className="p-3 bg-white solution-canvas position-relative">
+                          <div className="p-3 pylance-canvas position-relative">
                             <pre
-                              className="m-0 font-monospace"
-                              id={`code-block-${p.id}`}
-                              style={{
-                                tabSize: 4,
-                                whiteSpace: "pre",
-                                overflowX: "auto",
-                                backgroundColor: "#ffffff",
-                                fontSize: "0.885rem",
-                                lineHeight: 1.65,
-                                color: "#0f172a",
-                              }}
+                              className="m-0 font-monospace pylance-pre"
+                              style={{ tabSize: 4, whiteSpace: "pre", overflowX: "auto" }}
                             >
                               <code
                                 className="language-python"
-                                style={{ color: "#0f172a", backgroundColor: "transparent" }}
                                 dangerouslySetInnerHTML={{
-                                  __html: highlightPython(p.solution_code),
+                                  __html: highlightPython(
+                                    currentProblem.python_code ||
+                                      currentProblem.sample_input_output ||
+                                      "# Code will be loaded here"
+                                  ),
                                 }}
                               />
                             </pre>
                           </div>
                         </div>
                       </div>
-                    )}
-                  </div>
+
+                      {/* Action Buttons Bar: View Solution & Watch Video */}
+                      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+                        <div className="d-flex flex-wrap align-items-center gap-2">
+                          <button
+                            type="button"
+                            className={`btn btn-outline-primary d-inline-flex align-items-center gap-2 btn-toggle-solution ${
+                              isExpanded ? "active" : ""
+                            }`}
+                            onClick={() => toggleSolution(currentProblem.id)}
+                            title="Toggle verified solution code and approach"
+                          >
+                            <i className="bi bi-code-slash"></i>
+                            <span className="btn-text">
+                              {isExpanded ? "Hide Solution" : "View Solution"}
+                            </span>
+                          </button>
+
+                          {currentProblem.video_url && (
+                            <button
+                              type="button"
+                              className="btn btn-primary-datadrix d-inline-flex align-items-center gap-2 btn-open-video"
+                              onClick={() => openVideo(currentProblem)}
+                              title="Watch mentor step-by-step video walkthrough"
+                            >
+                              <svg
+                                className="btn-video-outline-icon"
+                                width="15"
+                                height="15"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <polygon points="6 3 20 12 6 21 6 3"></polygon>
+                              </svg>
+                              <span>Watch Video</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Collapsible Solution Drawer */}
+                      {isExpanded && (
+                        <div className="mt-3" id={`solutionCollapse-${currentProblem.id}`}>
+                          <div
+                            className="card border rounded-3 overflow-hidden solution-card shadow-sm"
+                            style={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0" }}
+                          >
+                            <div
+                              className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom"
+                              style={{ backgroundColor: "#f8fafc", borderColor: "#e2e8f0" }}
+                            >
+                              <span className="small fw-semibold text-dark">
+                                <i className="bi bi-check2-circle text-success me-1"></i> Verified Solution
+                              </span>
+                              <button
+                                type="button"
+                                className={`btn btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5 btn-copy-code ${
+                                  isSolutionCopied ? "btn-success text-white" : "btn-outline-secondary"
+                                }`}
+                                style={{ fontSize: "0.78rem" }}
+                                onClick={() => copySolutionCode(currentProblem.id, currentProblem.solution_code)}
+                              >
+                                <i className={isSolutionCopied ? "bi bi-check2 text-white" : "bi bi-clipboard"}></i>
+                                <span className="copy-text">
+                                  {isSolutionCopied ? "Copied!" : "Copy Code"}
+                                </span>
+                              </button>
+                            </div>
+
+                            <div className="p-3 bg-white solution-canvas position-relative">
+                              <pre
+                                className="m-0 font-monospace"
+                                style={{
+                                  tabSize: 4,
+                                  whiteSpace: "pre",
+                                  overflowX: "auto",
+                                  backgroundColor: "#ffffff",
+                                  fontSize: "0.885rem",
+                                  lineHeight: 1.65,
+                                  color: "#0f172a",
+                                }}
+                              >
+                                <code
+                                  className="language-python"
+                                  style={{ color: "#0f172a", backgroundColor: "transparent" }}
+                                  dangerouslySetInnerHTML={{
+                                    __html: highlightPython(currentProblem.solution_code),
+                                  }}
+                                />
+                              </pre>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-5">
+                      <div className="mb-2 text-muted fs-1">
+                        <i className="bi bi-journal-plus"></i>
+                      </div>
+                      <h4 className="h6 fw-bold text-dark mb-1">No Questions Under This Tile Yet</h4>
+                      <p className="text-muted small mb-3">
+                        Be the first to add a practice challenge question to this topic tile.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-primary-datadrix btn-sm px-3"
+                        onClick={() => openAddModal(category)}
+                      >
+                        <i className="bi bi-plus-circle me-1"></i> Add First Question
+                      </button>
+                    </div>
+                  )}
                 </div>
-              );
-            })}
-          </div>
 
-          {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 py-3 px-4 bg-white border rounded-4 shadow-sm mb-5">
-              <div className="text-muted small">
-                Showing <span className="fw-semibold text-dark">{(currentPage - 1) * PAGE_SIZE + 1}</span> to{" "}
-                <span className="fw-semibold text-dark">
-                  {Math.min(currentPage * PAGE_SIZE, filteredProblems.length)}
-                </span>{" "}
-                of <span className="fw-semibold text-dark">{filteredProblems.length}</span> challenges
+                {/* 3. TILE FOOTER: PREVIOUS / NEXT QUESTION BUTTONS & JUMP CONTROLS */}
+                {totalInCat > 0 && (
+                  <div className="tile-footer-bar p-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
+                    {/* Previous Button */}
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary btn-tile-nav shadow-xs"
+                      disabled={currentQIndex === 0}
+                      onClick={() => handlePrevQuestion(category)}
+                      title="Navigate to previous question under this tile"
+                    >
+                      <i className="bi bi-chevron-left"></i>
+                      <span>Previous Question</span>
+                    </button>
+
+                    {/* Quick Question Select Indicator */}
+                    <div className="d-flex align-items-center gap-2 flex-wrap justify-content-center">
+                      <span className="text-muted small fw-semibold">
+                        Question <strong className="text-dark">{currentQIndex + 1}</strong> of{" "}
+                        <strong className="text-dark">{totalInCat}</strong>
+                      </span>
+                      {totalInCat > 1 && (
+                        <div className="d-flex align-items-center gap-1 ms-1">
+                          {catProblems.map((_, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              className={`tile-q-btn border ${
+                                idx === currentQIndex
+                                  ? "btn-primary-datadrix text-white shadow-xs border-primary"
+                                  : "btn-light text-secondary border"
+                              }`}
+                              onClick={() => handleJumpQuestion(category, idx)}
+                              title={`Jump directly to Question ${idx + 1}`}
+                            >
+                              {idx + 1}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Next Button & Add Question CTA */}
+                    <div className="d-flex align-items-center gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-primary-datadrix btn-tile-nav shadow-xs"
+                        disabled={currentQIndex >= totalInCat - 1}
+                        onClick={() => handleNextQuestion(category, totalInCat)}
+                        title="Navigate to next question under this tile"
+                      >
+                        <span>Next Question</span>
+                        <i className="bi bi-chevron-right"></i>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="d-flex align-items-center gap-1.5">
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-secondary px-2.5 py-1 d-flex align-items-center gap-1"
-                  disabled={currentPage === 1}
-                  onClick={() => {
-                    setCurrentPage((prev) => Math.max(1, prev - 1));
-                    document.getElementById("problemsWrapper")?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                >
-                  <i className="bi bi-chevron-left"></i>
-                  <span className="d-none d-sm-inline">Previous</span>
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    type="button"
-                    className={`btn btn-sm px-3 py-1 fw-semibold ${
-                      currentPage === pageNum
-                        ? "btn-primary-datadrix text-white shadow-xs"
-                        : "btn-outline-light text-dark border"
-                    }`}
-                    onClick={() => {
-                      setCurrentPage(pageNum);
-                      document.getElementById("problemsWrapper")?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                  >
-                    {pageNum}
-                  </button>
-                ))}
-
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-secondary px-2.5 py-1 d-flex align-items-center gap-1"
-                  disabled={currentPage === totalPages}
-                  onClick={() => {
-                    setCurrentPage((prev) => Math.min(totalPages, prev + 1));
-                    document.getElementById("problemsWrapper")?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                >
-                  <span className="d-none d-sm-inline">Next</span>
-                  <i className="bi bi-chevron-right"></i>
-                </button>
-              </div>
-            </div>
-          )}
-        </>
-      ) : (
+            );
+          })
+        ) : (
           <div className="card border shadow-sm rounded-4 p-5 text-center bg-white mb-5">
             <div className="mb-3 text-muted display-4">
               <i className="bi bi-journal-x"></i>
@@ -895,6 +1179,249 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
           </div>
         )}
       </div>
+
+      {/* ========================================================================= */}
+      {/* ADD QUESTION MODAL (DYNAMICALLY ADDS MULTIPLE QUESTIONS UNDER ANY TILE)  */}
+      {/* ========================================================================= */}
+      {isAddModalOpen && (
+        <div
+          className="modal fade show d-block modal-backdrop-blur"
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !formLoading) setIsAddModalOpen(false);
+          }}
+        >
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <div className="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+              {/* Modal Header */}
+              <div className="modal-header border-bottom py-3 px-4 bg-light d-flex justify-content-between align-items-center">
+                <div className="d-flex align-items-center gap-2">
+                  <div className="rounded-circle bg-primary text-white p-2 d-flex align-items-center justify-content-center" style={{ width: "36px", height: "36px" }}>
+                    <i className="bi bi-plus-lg fw-bold"></i>
+                  </div>
+                  <div>
+                    <h5 className="modal-title fw-bold text-dark mb-0">
+                      Add Question to &quot;{modalCategory}&quot; Tile
+                    </h5>
+                    <small className="text-muted">
+                      Published questions will appear directly in this tile with Next / Previous navigation.
+                    </small>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-close"
+                  disabled={formLoading}
+                  onClick={() => setIsAddModalOpen(false)}
+                ></button>
+              </div>
+
+              {/* Modal Body Form */}
+              <form onSubmit={handleAddQuestionSubmit}>
+                <div className="modal-body p-4" style={{ maxHeight: "70vh", overflowY: "auto" }}>
+                  {formError && (
+                    <div className="alert alert-danger py-2.5 px-3 small rounded-3 mb-3 d-flex align-items-center">
+                      <i className="bi bi-exclamation-triangle-fill me-2 fs-6 flex-shrink-0"></i>
+                      <div>{formError}</div>
+                    </div>
+                  )}
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-8">
+                      <label className="form-label small fw-semibold text-dark">
+                        Question Title <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="e.g. Longest Substring Without Repeating Characters"
+                        value={formTitle}
+                        onChange={(e) => setFormTitle(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="col-md-4">
+                      <label className="form-label small fw-semibold text-dark">
+                        Tile Category <span className="text-danger">*</span>
+                      </label>
+                      <select
+                        className="form-select"
+                        value={modalCategory}
+                        onChange={(e) => setModalCategory(e.target.value)}
+                        required
+                      >
+                        {allCategories.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-semibold text-dark">
+                        Difficulty Level <span className="text-danger">*</span>
+                      </label>
+                      <select
+                        className="form-select"
+                        value={formDifficulty}
+                        onChange={(e) => setFormDifficulty(e.target.value)}
+                        required
+                      >
+                        <option value="Easy">Easy</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                      </select>
+                    </div>
+                    <div className="col-md-6">
+                      <label className="form-label small fw-semibold text-dark">
+                        Enrolled Track / Course
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={formCourse}
+                        onChange={(e) => setFormCourse(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-dark">
+                      Problem Statement &amp; Requirements <span className="text-danger">*</span>
+                    </label>
+                    <textarea
+                      className="form-control font-monospace"
+                      rows={4}
+                      placeholder="Describe the challenge statement, constraints, and business context..."
+                      value={formProblemStatement}
+                      onChange={(e) => setFormProblemStatement(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-dark">
+                      Starter / Playground Code (Optional)
+                    </label>
+                    <textarea
+                      className="form-control font-monospace"
+                      rows={3}
+                      placeholder="# def solution_template(): pass"
+                      value={formPythonCode}
+                      onChange={(e) => setFormPythonCode(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-8">
+                      <label className="form-label small fw-semibold text-dark">
+                        Verified Solution Code <span className="text-danger">*</span>
+                      </label>
+                    </div>
+                    <div className="col-md-4">
+                      <select
+                        className="form-select form-select-sm"
+                        value={formSolutionLanguage}
+                        onChange={(e) => setFormSolutionLanguage(e.target.value)}
+                      >
+                        <option value="python">Python 3</option>
+                        <option value="sql">SQL</option>
+                        <option value="dax">DAX</option>
+                        <option value="excel">Excel Formula</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="mb-3">
+                    <textarea
+                      className="form-control font-monospace"
+                      rows={5}
+                      placeholder="Paste the optimal, production-ready solution code here..."
+                      value={formSolutionCode}
+                      onChange={(e) => setFormSolutionCode(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-dark">
+                      Mentor Step-by-Step Walkthrough &amp; Explanation <span className="text-danger">*</span>
+                    </label>
+                    <textarea
+                      className="form-control"
+                      rows={3}
+                      placeholder="Detailed explanation of the approach, algorithmic intuition, and time/space complexity..."
+                      value={formExplanationText}
+                      onChange={(e) => setFormExplanationText(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="row g-3 mb-2">
+                    <div className="col-md-8">
+                      <label className="form-label small fw-semibold text-dark">
+                        YouTube Video Walkthrough URL (Optional)
+                      </label>
+                      <input
+                        type="url"
+                        className="form-control"
+                        placeholder="https://www.youtube.com/watch?v=..."
+                        value={formVideoUrl}
+                        onChange={(e) => setFormVideoUrl(e.target.value)}
+                      />
+                    </div>
+                    <div className="col-md-4">
+                      <label className="form-label small fw-semibold text-dark">
+                        Video Title (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="e.g. Masterclass Video"
+                        value={formVideoTitle}
+                        onChange={(e) => setFormVideoTitle(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="modal-footer border-top bg-light py-2.5 px-4 d-flex justify-content-between">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm px-3"
+                    disabled={formLoading}
+                    onClick={() => setIsAddModalOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-primary-datadrix btn-sm px-4 fw-semibold"
+                    disabled={formLoading}
+                  >
+                    {formLoading ? (
+                      <span>
+                        <span className="spinner-border spinner-border-sm me-2" role="status"></span>
+                        Saving to {modalCategory}...
+                      </span>
+                    ) : (
+                      <span>
+                        <i className="bi bi-cloud-arrow-up-fill me-1.5"></i>
+                        Publish Question to {modalCategory}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* CENTERED CINEMA VIDEO PLAYER MODAL (OPENS EXACTLY IN CENTER OF SCREEN) */}
@@ -949,137 +1476,87 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
                       className="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5"
                       style={{ fontSize: "0.65rem" }}
                     >
-                      <i className="bi bi-shield-check me-1"></i>Datadrix Stream
-                    </span>
-                    <span className="text-secondary small d-none d-sm-inline" style={{ fontSize: "0.75rem" }}>
-                      &bull; Masterclass Walkthrough
+                      Official Video Solution
                     </span>
                   </div>
                   <h2
-                    className="modal-title h6 fw-bold text-white mb-0 text-truncate"
+                    className="modal-title h6 fw-bold text-white text-truncate mb-0"
                     id="videoPlayerModalLabel"
                     style={{ fontSize: "0.95rem" }}
                   >
-                    {activeVideo ? activeVideo.video_title || activeVideo.title : "Video Explanation"}
+                    {activeVideo?.video_title || activeVideo?.title || "Video Walkthrough"}
                   </h2>
                 </div>
               </div>
-
-              {/* Close Button (Top-Right) */}
               <button
                 type="button"
-                className="btn btn-sm btn-outline-light rounded-circle d-flex align-items-center justify-content-center"
+                className="btn-close btn-close-white"
+                aria-label="Close modal"
                 onClick={closeVideo}
-                aria-label="Close"
-                style={{ width: "34px", height: "34px" }}
-                title="Close Video Player"
-              >
-                <i className="bi bi-x-lg"></i>
-              </button>
+              />
             </div>
 
-            {/* Modal Body: Centered 16:9 Custom Unbranded Video Player */}
-            <div className="modal-body p-0 bg-black position-relative d-flex flex-column align-items-center justify-content-center">
-              {/* Datadrix Custom Video Player Container */}
+            {/* Video Viewport Frame */}
+            <div className="modal-body p-0 bg-black">
               <div
                 ref={playerContainerRef}
-                className={`datadrix-custom-player w-100 ${isFullscreen ? "is-fullscreen" : ""}`}
-                id="datadrixPlayerContainer"
+                className="video-player-container position-relative bg-black"
+                style={{ width: "100%", aspectRatio: "16 / 9" }}
               >
-                {/* 1. Player Top Bar */}
-                <div className="datadrix-player-topbar d-flex justify-content-between align-items-center px-3 py-2">
-                  <div className="d-flex align-items-center gap-2">
-                    <span className="d-flex align-items-center justify-content-center text-primary" style={{ fontSize: "1rem" }}>
-                      <i className="bi bi-shield-play-fill"></i>
-                    </span>
-                    <span className="text-white small fw-bold font-monospace">Datadrix Stream Engine</span>
-                    <span className="badge bg-primary text-white rounded-pill px-2 py-0.5" style={{ fontSize: "0.625rem" }}>
-                      1080p HD
-                    </span>
-                  </div>
-                  <div className="d-flex align-items-center gap-2">
-                    <span className="text-white-50 small font-monospace" style={{ fontSize: "0.7rem" }}>
-                      <i className="bi bi-lock-fill text-success me-1"></i>Protected Stream Feed
-                    </span>
-                  </div>
-                </div>
+                {activeVideo && (
+                  <iframe
+                    ref={iframeRef}
+                    id="youtubePlayerIframe"
+                    src={getEmbedUrl(activeVideo)}
+                    title="YouTube video player"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      border: "none",
+                      display: "block",
+                      pointerEvents: "auto",
+                    }}
+                  />
+                )}
 
-                {/* 2. Video Viewport with YouTube Cropper */}
-                <div className="datadrix-iframe-viewport position-relative w-100">
-                  <div className="datadrix-iframe-cropper">
-                    <iframe
-                      ref={iframeRef}
-                      id="modalVideoIframe"
-                      src={activeVideo ? getEmbedUrl(activeVideo) : "about:blank"}
-                      title="Datadrix Stream Walkthrough"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      className="datadrix-hidden-yt-iframe"
+                {/* Custom Overlay Controls */}
+                <div
+                  className="custom-video-controls position-absolute bottom-0 start-0 end-0 p-3"
+                  style={{
+                    background: "linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.6) 70%, transparent 100%)",
+                    zIndex: 20,
+                  }}
+                >
+                  {/* Timeline Scrubber */}
+                  <div
+                    className="datadrix-progress-bar mb-2 position-relative"
+                    onClick={handleSeek}
+                    style={{ height: "6px", backgroundColor: "rgba(255, 255, 255, 0.2)", cursor: "pointer", borderRadius: "3px" }}
+                  >
+                    <div
+                      className="datadrix-progress-fill"
+                      style={{
+                        height: "100%",
+                        width: `${progressPct}%`,
+                        backgroundColor: "#2563eb",
+                        borderRadius: "3px",
+                      }}
                     />
                   </div>
 
-                  {/* 3. Transparent Click Shield */}
-                  <div
-                    className="datadrix-click-shield d-flex align-items-center justify-content-center"
-                    id="datadrixClickShield"
-                    title="Click to Play / Pause"
-                    onClick={togglePlayPause}
-                    onDoubleClick={toggleFullscreen}
-                    onContextMenu={(e) => e.preventDefault()}
-                  >
-                    <div
-                      className={`datadrix-center-play-indicator ${!isPlaying ? "show-state" : ""}`}
-                      id="datadrixCenterPlayIndicator"
-                    >
-                      <i className="bi bi-play-fill"></i>
-                    </div>
-                  </div>
-
-                  {/* 4. Floating Confidential Security Watermark */}
-                  <div className="datadrix-screen-watermark">
-                    <span>Datadrix LMS &bull; Session Verified &bull; #DX-{accountId || "2026"}</span>
-                  </div>
-                </div>
-
-                {/* 5. Sleek Custom Datadrix HTML5 Player Controls Bar */}
-                <div className="datadrix-custom-controls px-3.5 py-2.5" id="datadrixControlsBar">
-                  {/* Scrubbable Timeline Progress Bar */}
-                  <div
-                    className="datadrix-timeline-wrapper mb-2"
-                    id="datadrixTimelineWrapper"
-                    title="Seek video timeline"
-                    onClick={handleSeek}
-                  >
-                    <div className="datadrix-timeline-track">
-                      <div className="datadrix-timeline-buffered" id="datadrixBufferedBar" />
-                      <div
-                        className="datadrix-timeline-progress"
-                        id="datadrixProgressBar"
-                        style={{ width: `${progressPct}%` }}
-                      />
-                      <div
-                        className="datadrix-timeline-handle"
-                        id="datadrixProgressHandle"
-                        style={{ left: `${progressPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Controls Row */}
                   <div className="d-flex justify-content-between align-items-center">
-                    {/* Left Controls: Play/Pause, -10s, +10s, Volume, Time */}
+                    {/* Left Controls: Play, Rewind, Forward, Volume, Time */}
                     <div className="d-flex align-items-center gap-2">
                       <button
                         type="button"
-                        className="datadrix-ctrl-btn datadrix-play-btn"
-                        id="customPlayPauseBtn"
+                        className="datadrix-ctrl-btn"
+                        id="customPlayBtn"
                         title="Play / Pause"
                         onClick={togglePlayPause}
                       >
-                        <i
-                          className={isPlaying ? "bi bi-pause-fill fs-5" : "bi bi-play-fill fs-5"}
-                          id="customPlayPauseIcon"
-                        />
+                        <i className={isPlaying ? "bi bi-pause-fill fs-4" : "bi bi-play-fill fs-4"} />
                       </button>
 
                       <button
@@ -1146,7 +1623,6 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
 
                     {/* Right Controls: Speed, Fullscreen */}
                     <div className="d-flex align-items-center gap-2">
-                      {/* Playback Speed Dropdown */}
                       <div className="dropdown position-relative">
                         <button
                           className="btn btn-sm btn-dark border-secondary rounded-pill px-2.5 py-1 text-white small font-monospace dropdown-toggle"
@@ -1179,7 +1655,6 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
                         )}
                       </div>
 
-                      {/* Fullscreen Toggle */}
                       <button
                         type="button"
                         className="datadrix-ctrl-btn"
@@ -1197,7 +1672,7 @@ export default function KnowledgeHubView({ problems, course, accountId }: Knowle
                 </div>
               </div>
 
-              {/* Mentor Conceptual Explanation Drawer below Video */}
+              {/* Mentor Explanation Drawer */}
               <div className="w-100 p-4 bg-dark border-top border-secondary" style={{ maxHeight: "24vh", overflowY: "auto" }}>
                 <h3 className="h6 fw-bold text-white mb-2 d-flex align-items-center gap-2" style={{ fontSize: "0.875rem" }}>
                   <i className="bi bi-mortarboard-fill text-primary"></i> Mentor Step-by-Step Logic &amp; Approach

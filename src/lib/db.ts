@@ -944,9 +944,9 @@ export async function moveClassNote(id: number, direction: "up" | "down", course
   return true;
 }
 
-export function createKnowledgeProblem(data: Partial<KnowledgeProblemRecord>) {
+export async function createKnowledgeProblem(data: Partial<KnowledgeProblemRecord>) {
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
-  return db.prepare(`
+  const info = db.prepare(`
     INSERT INTO knowledge_problems (
       title, category, course, difficulty, problem_statement, constraints,
       sample_input_output, solution_code, solution_language, complexity_analysis,
@@ -955,8 +955,8 @@ export function createKnowledgeProblem(data: Partial<KnowledgeProblemRecord>) {
   `).run(
     data.title,
     data.category,
-    data.course,
-    data.difficulty,
+    data.course || "All Courses",
+    data.difficulty || "Medium",
     data.problem_statement,
     data.constraints || null,
     data.sample_input_output || null,
@@ -971,9 +971,40 @@ export function createKnowledgeProblem(data: Partial<KnowledgeProblemRecord>) {
     data.created_by_id || null,
     data.python_code || null
   );
+
+  const newId = Number(info.lastInsertRowid);
+  await mongoInsert("knowledge_problems", {
+    id: newId,
+    title: data.title,
+    category: data.category,
+    course: data.course || "All Courses",
+    difficulty: data.difficulty || "Medium",
+    problem_statement: data.problem_statement,
+    constraints: data.constraints || null,
+    sample_input_output: data.sample_input_output || null,
+    solution_code: data.solution_code || "",
+    solution_language: data.solution_language || "python",
+    complexity_analysis: data.complexity_analysis || null,
+    explanation_text: data.explanation_text || "",
+    video_url: data.video_url || null,
+    video_title: data.video_title || null,
+    video_duration: data.video_duration || null,
+    created_at: now,
+    created_by_id: data.created_by_id || null,
+    python_code: data.python_code || null,
+  });
+
+  tableLastSyncAt["knowledge_problems"] = 0;
+  return newId;
 }
 
-export function updateKnowledgeProblem(id: number, data: Partial<KnowledgeProblemRecord>) {
+export async function updateKnowledgeProblem(id: number, data: Partial<KnowledgeProblemRecord>) {
+  await mongoUpdate("knowledge_problems", { id }, {
+    ...data,
+  });
+
+  tableLastSyncAt["knowledge_problems"] = 0;
+
   return db.prepare(`
     UPDATE knowledge_problems SET
       title = ?, category = ?, course = ?, difficulty = ?, problem_statement = ?,
@@ -1001,7 +1032,9 @@ export function updateKnowledgeProblem(id: number, data: Partial<KnowledgeProble
   );
 }
 
-export function deleteKnowledgeProblem(id: number) {
+export async function deleteKnowledgeProblem(id: number) {
+  await mongoDelete("knowledge_problems", { id });
+  tableLastSyncAt["knowledge_problems"] = 0;
   return db.prepare("DELETE FROM knowledge_problems WHERE id = ?").run(id);
 }
 
