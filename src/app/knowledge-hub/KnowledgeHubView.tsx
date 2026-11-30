@@ -1020,6 +1020,60 @@ export default function KnowledgeHubView({
                               <span>Watch Video</span>
                             </button>
                           )}
+
+                          {/* Navigation Buttons: Directly to the right of Watch Video */}
+                          <div className="d-inline-flex align-items-center gap-2 ms-sm-2">
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary d-inline-flex align-items-center gap-1.5 px-3 py-1.5 fw-semibold"
+                              style={{ borderRadius: "50rem", fontSize: "0.85rem" }}
+                              disabled={currentQIndex === 0}
+                              onClick={() => handlePrevQuestion(category)}
+                              title="Previous question"
+                            >
+                              <i className="bi bi-chevron-left"></i>
+                              <span>Previous</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn btn-primary-datadrix d-inline-flex align-items-center gap-1.5 px-3.5 py-1.5 fw-semibold"
+                              style={{ borderRadius: "50rem", fontSize: "0.85rem" }}
+                              disabled={totalInCat <= 1 || currentQIndex >= totalInCat - 1}
+                              onClick={() => handleNextQuestion(category, totalInCat)}
+                              title="Next question"
+                            >
+                              <span>Next</span>
+                              <i className="bi bi-chevron-right"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Question counter & direct jump pills */}
+                        <div className="d-flex align-items-center gap-2">
+                          <span className="badge bg-light text-secondary border px-2.5 py-1.5 font-monospace" style={{ fontSize: "0.8rem" }}>
+                            Question {currentQIndex + 1} of {totalInCat}
+                          </span>
+                          {totalInCat > 1 && (
+                            <div className="d-flex align-items-center gap-1">
+                              {catProblems.map((_, idx) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  className={`btn btn-sm p-0 rounded-circle d-inline-flex align-items-center justify-content-center ${
+                                    idx === currentQIndex
+                                      ? "btn-primary-datadrix text-white fw-bold shadow-xs"
+                                      : "btn-outline-secondary border text-muted"
+                                  }`}
+                                  style={{ width: "26px", height: "26px", fontSize: "0.75rem" }}
+                                  onClick={() => handleJumpQuestion(category, idx)}
+                                  title={`Jump to Question ${idx + 1}`}
+                                >
+                                  {idx + 1}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
 
