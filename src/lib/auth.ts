@@ -4,6 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
 import {
   AUTH_SYNC_TABLES,
+  db,
   getAccountById,
   getStudentByAccountId,
   getUserDevices,
@@ -14,6 +15,7 @@ import {
   LMSAccountRecord,
   StudentRecord,
 } from "./db";
+import { getMongoDb } from "./mongodb";
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || "datadrix-secret-key-production-lms-super-secure"
@@ -224,6 +226,20 @@ export const getSession = cache(async (): Promise<{
       account = getAccountById(accountId);
     }
     if (!account || !account.is_active_account) return null;
+
+    // Synchronize must_change_password flag if cleared in JWT session or updated in MongoDB
+    if (payload.mustChangePassword === false) {
+      account.must_change_password = 0;
+    } else if (account.must_change_password) {
+      try {
+        const mdb = await getMongoDb();
+        const fresh = await mdb.collection("lms_accounts").findOne({ id: accountId });
+        if (fresh && !fresh.must_change_password) {
+          account.must_change_password = 0;
+          db.prepare("UPDATE lms_accounts SET must_change_password = 0 WHERE id = ?").run(accountId);
+        }
+      } catch {}
+    }
 
     const student = getStudentByAccountId(accountId);
     const needsOnboarding = Boolean(payload.needsOnboarding);

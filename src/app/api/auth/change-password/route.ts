@@ -74,10 +74,14 @@ export async function POST(req: Request) {
     await updateAccountPassword(session.account.id, newHash);
 
     // Refresh session so mustChangePassword flag is cleared
-    const updatedAccount = getAccountById(session.account.id);
-    if (updatedAccount) {
-      await createSession(updatedAccount);
-    }
+    const updatedAccount = getAccountById(session.account.id) || {
+      ...session.account,
+      must_change_password: 0,
+      password_hash: newHash,
+    };
+    updatedAccount.must_change_password = 0;
+    updatedAccount.password_hash = newHash;
+    await createSession(updatedAccount);
 
     return NextResponse.json({
       success: true,

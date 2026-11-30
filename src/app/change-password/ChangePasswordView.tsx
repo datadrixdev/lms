@@ -84,12 +84,8 @@ export default function ChangePasswordView({ forceFirstLogin = false }: ChangePa
         setConfirmPassword("");
         setTimeout(() => {
           const nextUrl = withBasePath(data.redirectUrl || "/dashboard");
-          if (isFirstLogin) {
-            window.location.assign(nextUrl);
-          } else {
-            router.push(data.redirectUrl || "/dashboard");
-            router.refresh();
-          }
+          const targetWindow = window.top && window.top !== window ? window.top : window;
+          targetWindow.location.href = nextUrl;
         }, 1000);
       }
     } catch {

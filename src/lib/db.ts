@@ -72,11 +72,16 @@ export async function syncDatabaseFromMongo(force = false, tables?: string[]): P
   const activePromises: Promise<boolean>[] = [];
   const toFetch: string[] = [];
   for (const t of staleTables) {
-    const existing = tableSyncInFlight.get(t);
-    if (existing) {
-      activePromises.push(existing);
-    } else {
+    if (force) {
+      tableSyncInFlight.delete(t);
       toFetch.push(t);
+    } else {
+      const existing = tableSyncInFlight.get(t);
+      if (existing) {
+        activePromises.push(existing);
+      } else {
+        toFetch.push(t);
+      }
     }
   }
 
@@ -718,6 +723,7 @@ export async function updateAccountPassword(accountId: number, passwordHash: str
   db.prepare(
     "UPDATE lms_accounts SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?"
   ).run(passwordHash, now, accountId);
+  tableLastSyncAt["lms_accounts"] = 0;
 }
 
 export interface PasswordResetTokenRecord {
@@ -789,6 +795,7 @@ export async function resetAccountPassword(accountId: number, passwordHash: stri
     SET password_hash = ?, must_change_password = 0, failed_login_attempts = 0, locked_until = NULL, updated_at = ?
     WHERE id = ?
   `).run(passwordHash, now, accountId);
+  tableLastSyncAt["lms_accounts"] = 0;
 }
 
 export function getAccountByStudentId(studentId: number): LMSAccountRecord | undefined {

@@ -20,6 +20,7 @@ function ResetPasswordForm() {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   // Policy validation indicators
@@ -95,7 +96,12 @@ function ResetPasswordForm() {
       if (!res.ok) {
         setError(data.error || "Failed to reset password.");
       } else {
-        router.push("/login?success=" + encodeURIComponent("Password reset successfully! Please sign in with your new credentials."));
+        setSuccess(data.message || "Password reset successfully! Redirecting to your learning portal...");
+        setTimeout(() => {
+          const nextUrl = withBasePath(data.redirectUrl || "/dashboard");
+          const targetWindow = window.top && window.top !== window ? window.top : window;
+          targetWindow.location.href = nextUrl;
+        }, 1200);
       }
     } catch {
       setError("Network communication error. Please try again.");
@@ -158,6 +164,13 @@ function ResetPasswordForm() {
         <div className="alert alert-danger py-2.5 px-3 small rounded-3 mb-3 d-flex align-items-center">
           <i className="bi bi-exclamation-triangle-fill me-2 fs-6 flex-shrink-0"></i>
           <div>{error}</div>
+        </div>
+      )}
+
+      {success && (
+        <div className="alert alert-success py-2.5 px-3 small rounded-3 mb-3 d-flex align-items-center">
+          <i className="bi bi-check-circle-fill me-2 fs-6 flex-shrink-0"></i>
+          <div>{success}</div>
         </div>
       )}
 

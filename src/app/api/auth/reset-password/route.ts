@@ -10,7 +10,7 @@ import {
   getAccountById,
   getAccountByEmail,
 } from "@/lib/db";
-import { hashWerkzeugPassword } from "@/lib/auth";
+import { hashWerkzeugPassword, createSession } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -119,9 +119,18 @@ export async function POST(req: Request) {
     await resetAccountPassword(account.id, newHash);
     await markPasswordResetTokenUsed(tokenHash);
 
+    // Auto-login user directly into their portal
+    const loggedInAccount = {
+      ...account,
+      must_change_password: 0,
+      password_hash: newHash,
+    };
+    await createSession(loggedInAccount);
+
     return NextResponse.json({
       success: true,
-      message: "Password reset successfully. You can now log in with your new credentials.",
+      message: "Password reset successfully! Redirecting to your learning portal...",
+      redirectUrl: account.role === "admin" ? "/admin/dashboard" : "/dashboard",
     });
   } catch (err: any) {
     console.error("Reset password error:", err);
