@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AssignmentRecord, AssignmentSubmissionRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
+import { ASSIGNMENT_CATEGORIES, resolveAssignmentCategory } from "@/app/assignments/categories";
 
 interface DriveStatusInfo {
   configured: boolean;
@@ -143,6 +144,22 @@ export default function AssignmentsListClient({
     } finally {
       setSavingTemplate(false);
     }
+  }
+
+  async function handleCategoryChange(assignmentId: number, nextCategory: string) {
+    setAssignments((prev) =>
+      prev.map((a) => (a.id === assignmentId ? { ...a, category: nextCategory } : a))
+    );
+    await fetch(withBasePath("/api/admin/assignments"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "update_category",
+        id: assignmentId,
+        category: nextCategory,
+      }),
+    });
+    router.refresh();
   }
 
   async function openSubmissionsModal(a: AssignmentRecord) {
@@ -372,6 +389,7 @@ export default function AssignmentsListClient({
                   </th>
                   <th>Title &amp; Problem Statement</th>
                   <th>Course</th>
+                  <th>Category Tile</th>
                   <th>Master Colab</th>
                   <th>Student Copies</th>
                   <th className="text-end">Actions</th>
@@ -380,6 +398,7 @@ export default function AssignmentsListClient({
               <tbody id="assignmentsTbody">
                 {filteredAssignments.map((a, idx) => {
                   const counts = submissionCounts[a.id] || { total: 0, submitted: 0 };
+                  const currentCategory = resolveAssignmentCategory(a);
                   return (
                     <tr
                       key={a.id}
@@ -425,6 +444,21 @@ export default function AssignmentsListClient({
                       </td>
                       <td>
                         <span className="badge bg-light text-dark border">{a.course}</span>
+                      </td>
+                      <td>
+                        <select
+                          className="form-select form-select-sm"
+                          style={{ minWidth: "185px" }}
+                          value={currentCategory}
+                          onChange={(e) => handleCategoryChange(a.id, e.target.value)}
+                          aria-label={`Category for ${a.title}`}
+                        >
+                          {ASSIGNMENT_CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td>
                         <button

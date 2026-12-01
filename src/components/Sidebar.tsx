@@ -195,6 +195,9 @@ export default function Sidebar({
                   if (item.href === "/knowledge-hub" && typeof window !== "undefined") {
                     window.dispatchEvent(new CustomEvent("knowledge-hub:reset"));
                   }
+                  if (item.href === "/assignments" && typeof window !== "undefined") {
+                    window.dispatchEvent(new CustomEvent("assignments:reset"));
+                  }
                 }}
                 className={`nav-link-datadrix ${active ? "active" : ""} ${lockedStyle}`}
               >

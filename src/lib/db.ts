@@ -231,6 +231,16 @@ try {
   // table might not exist yet
 }
 
+// Ensure assignments has category
+try {
+  const assignmentColumns = db.prepare("PRAGMA table_info(assignments)").all() as { name: string }[];
+  if (!assignmentColumns.some(c => c.name === "category")) {
+    db.exec("ALTER TABLE assignments ADD COLUMN category TEXT");
+  }
+} catch (e) {
+  // table might not exist yet
+}
+
 // Ensure password_reset_tokens table exists with account_id and nullable student_id
 db.exec(`
   CREATE TABLE IF NOT EXISTS password_reset_tokens (
@@ -371,6 +381,7 @@ export interface AssignmentRecord {
   id: number;
   title: string;
   course: string;
+  category?: string | null;
   description: string;
   due_date: string;
   total_points: number;
@@ -707,6 +718,17 @@ export async function updateAssignmentResourceLink(id: number, resourceLink: str
     .run(nextVal, id);
   if (process.env.MONGODB_URI || process.env.VERCEL) {
     await mongoUpdate("assignments", { id }, { resource_link: nextVal });
+  }
+  return res;
+}
+
+export async function updateAssignmentCategory(id: number, category: string) {
+  const nextCat = category.trim() || "Data Cleaning";
+  const res = db
+    .prepare("UPDATE assignments SET category = ? WHERE id = ?")
+    .run(nextCat, id);
+  if (process.env.MONGODB_URI || process.env.VERCEL) {
+    await mongoUpdate("assignments", { id }, { category: nextCat });
   }
   return res;
 }
@@ -1080,6 +1102,7 @@ export function getAccountByStudentId(studentId: number): LMSAccountRecord | und
 export function createAssignment(data: {
   title: string;
   course: string;
+  category?: string | null;
   description: string;
   due_date: string;
   total_points: number;
@@ -1089,13 +1112,15 @@ export function createAssignment(data: {
   const maxOrder = db.prepare("SELECT MAX(order_index) as max_ord FROM assignments WHERE course = ?").get(data.course) as { max_ord: number | null };
   const nextOrder = (maxOrder?.max_ord ?? 0) + 1;
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  const category = data.category?.trim() || "Data Cleaning";
 
   const res = db.prepare(`
-    INSERT INTO assignments (title, course, description, due_date, total_points, resource_link, created_at, created_by_id, order_index)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO assignments (title, course, category, description, due_date, total_points, resource_link, created_at, created_by_id, order_index)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.title,
     data.course,
+    category,
     data.description,
     data.due_date,
     data.total_points,
@@ -1109,6 +1134,7 @@ export function createAssignment(data: {
     id: Number(res.lastInsertRowid),
     title: data.title,
     course: data.course,
+    category,
     description: data.description,
     due_date: data.due_date,
     total_points: data.total_points,

@@ -8,6 +8,7 @@ import {
   getSubmissionsForAssignment,
   gradeAssignmentSubmission,
   moveAssignment,
+  updateAssignmentCategory,
   updateAssignmentResourceLink,
 } from "@/lib/db";
 import { getGoogleDriveStatusAsync, getGoogleServiceAccountEmail } from "@/lib/googleDrive";
@@ -61,6 +62,7 @@ export async function POST(req: Request) {
     createAssignment({
       title: data.title,
       course: data.course,
+      category: typeof data.category === "string" && data.category.trim() ? data.category.trim() : "Data Cleaning",
       description: data.description,
       due_date:
         typeof data.due_date === "string" && data.due_date.trim()
@@ -145,6 +147,15 @@ export async function PUT(req: Request) {
         return NextResponse.json({ error: "Missing assignment id" }, { status: 400 });
       }
       await updateAssignmentResourceLink(id, typeof body.resource_link === "string" ? body.resource_link : null);
+      return NextResponse.json({ success: true });
+    }
+
+    if (body.action === "update_category") {
+      const id = Number(body.id);
+      if (!id || typeof body.category !== "string") {
+        return NextResponse.json({ error: "Missing assignment id or category" }, { status: 400 });
+      }
+      await updateAssignmentCategory(id, body.category);
       return NextResponse.json({ success: true });
     }
 

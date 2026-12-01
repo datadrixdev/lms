@@ -4,11 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { withBasePath } from "@/lib/basePath";
+import { ASSIGNMENT_CATEGORIES } from "@/app/assignments/categories";
 
 export default function AssignmentFormClient() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [course, setCourse] = useState("Data Science & Machine Learning");
+  const [category, setCategory] = useState<string>(ASSIGNMENT_CATEGORIES[0]);
   const [description, setDescription] = useState("");
   const [resourceLink, setResourceLink] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,6 +23,7 @@ export default function AssignmentFormClient() {
 
     const resolvedTitle = (title || String(formData.get("title") || "")).trim();
     const resolvedCourse = (course || String(formData.get("course") || "")).trim();
+    const resolvedCategory = (category || String(formData.get("category") || "")).trim() || ASSIGNMENT_CATEGORIES[0];
     const resolvedDescription = (description || String(formData.get("description") || "")).trim();
     const resolvedResourceLink = (resourceLink || String(formData.get("resource_link") || "")).trim();
 
@@ -57,6 +60,7 @@ export default function AssignmentFormClient() {
         body: JSON.stringify({
           title: resolvedTitle,
           course: resolvedCourse,
+          category: resolvedCategory,
           total_points: 100,
           due_date: "",
           description: resolvedDescription,
@@ -118,25 +122,45 @@ export default function AssignmentFormClient() {
                 />
               </div>
 
-              <div className="mb-3">
-                <label className="form-label fw-semibold text-dark">
-                  Course Track <span className="text-danger">*</span>
-                </label>
-                <select
-                  name="course"
-                  className={`form-select ${invalidFields.course ? "is-invalid" : ""}`}
-                  value={course}
-                  onChange={(e) => {
-                    setCourse(e.target.value);
-                    if (invalidFields.course) setInvalidFields((prev) => ({ ...prev, course: false }));
-                  }}
-                  required
-                >
-                  <option value="Data Science & Machine Learning">Data Science & Machine Learning</option>
-                  <option value="Full Stack Web Development">Full Stack Web Development</option>
-                  <option value="Artificial Intelligence & GenAI">Artificial Intelligence & GenAI</option>
-                  <option value="Cloud Computing & DevOps">Cloud Computing & DevOps</option>
-                </select>
+              <div className="row g-3 mb-3">
+                <div className="col-md-6">
+                  <label className="form-label fw-semibold text-dark">
+                    Course Track <span className="text-danger">*</span>
+                  </label>
+                  <select
+                    name="course"
+                    className={`form-select ${invalidFields.course ? "is-invalid" : ""}`}
+                    value={course}
+                    onChange={(e) => {
+                      setCourse(e.target.value);
+                      if (invalidFields.course) setInvalidFields((prev) => ({ ...prev, course: false }));
+                    }}
+                    required
+                  >
+                    <option value="Data Science & Machine Learning">Data Science & Machine Learning</option>
+                    <option value="Full Stack Web Development">Full Stack Web Development</option>
+                    <option value="Artificial Intelligence & GenAI">Artificial Intelligence & GenAI</option>
+                    <option value="Cloud Computing & DevOps">Cloud Computing & DevOps</option>
+                  </select>
+                </div>
+                <div className="col-md-6">
+                  <label className="form-label fw-semibold text-dark">
+                    Assignment Category Tile <span className="text-danger">*</span>
+                  </label>
+                  <select
+                    name="category"
+                    className="form-select"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    required
+                  >
+                    {ASSIGNMENT_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="mb-3">
