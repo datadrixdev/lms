@@ -44,22 +44,6 @@ export default function AssignmentsClient({
   const totalPages = Math.ceil(assignments.length / PAGE_SIZE) || 1;
   const paginatedAssignments = assignments.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  function formatDueDate(dateStr?: string) {
-    if (!dateStr) return "TBD";
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString("en-GB", {
-        weekday: "long",
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      });
-    } catch {
-      return dateStr;
-    }
-  }
-
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     document.getElementById("assignmentsWrapper")?.scrollIntoView({ behavior: "smooth" });
@@ -196,7 +180,7 @@ export default function AssignmentsClient({
                           {sub?.status === "graded" ? (
                             <span className="badge bg-success text-white">
                               <i className="bi bi-patch-check-fill me-1"></i>
-                              Graded{sub.score !== null ? `: ${sub.score}/${a.total_points}` : ""}
+                              Reviewed
                             </span>
                           ) : isCompleted ? (
                             <span className="badge bg-success-subtle text-success border border-success-subtle">
@@ -209,10 +193,6 @@ export default function AssignmentsClient({
                           ) : null}
                         </div>
                         <h2 className="h5 fw-bold text-dark mb-1">{a.title}</h2>
-                        <div className="text-muted small">
-                          <i className="bi bi-calendar3 me-1"></i> Due:{" "}
-                          <strong className="text-dark">{formatDueDate(a.due_date)}</strong>
-                        </div>
                       </div>
                     </div>
 

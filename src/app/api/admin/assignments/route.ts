@@ -62,7 +62,10 @@ export async function POST(req: Request) {
       title: data.title,
       course: data.course,
       description: data.description,
-      due_date: data.due_date,
+      due_date:
+        typeof data.due_date === "string" && data.due_date.trim()
+          ? data.due_date.trim()
+          : new Date().toISOString().slice(0, 10),
       total_points: Number(data.total_points) || 100,
       resource_link: data.resource_link || null,
       created_by_id: session.account.id,

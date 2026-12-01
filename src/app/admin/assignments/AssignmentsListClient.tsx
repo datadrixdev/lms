@@ -596,7 +596,7 @@ export default function AssignmentsListClient({
                                 }`}
                               >
                                 {s.status === "graded"
-                                  ? `Graded (${s.score ?? "-"}/${reviewAssignment.total_points})`
+                                  ? "Reviewed"
                                   : s.status === "submitted"
                                     ? "Completed & Submitted"
                                     : "In Progress"}
@@ -620,23 +620,7 @@ export default function AssignmentsListClient({
                           )}
 
                           <div className="row g-2 align-items-end mt-1">
-                            <div className="col-12 col-sm-3 col-md-2">
-                              <label className="form-label small fw-semibold mb-1">
-                                Score (/{reviewAssignment.total_points})
-                              </label>
-                              <input
-                                type="number"
-                                className="form-control form-control-sm"
-                                value={gi.score}
-                                onChange={(e) =>
-                                  setGradeInputs((prev) => ({
-                                    ...prev,
-                                    [s.id]: { ...gi, score: e.target.value },
-                                  }))
-                                }
-                              />
-                            </div>
-                            <div className="col-12 col-sm-6 col-md-8">
+                            <div className="col-12 col-sm-9 col-md-10">
                               <label className="form-label small fw-semibold mb-1">Feedback</label>
                               <input
                                 type="text"
@@ -658,7 +642,7 @@ export default function AssignmentsListClient({
                                 onClick={() => handleSaveGrade(s.id)}
                                 className="btn btn-sm btn-success w-100 fw-semibold"
                               >
-                                {savingGradeId === s.id ? "Saving..." : "Save Grade"}
+                                {savingGradeId === s.id ? "Saving..." : "Save Review"}
                               </button>
                             </div>
                           </div>
