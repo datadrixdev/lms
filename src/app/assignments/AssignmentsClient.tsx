@@ -339,7 +339,7 @@ export default function AssignmentsClient({
             <div className="tile-header-strip py-3.5 px-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 border-bottom-0">
               <div>
                 <h2
-                  className="fw-bold mb-1 kh-section-heading"
+                  className="fw-bold mb-0 kh-section-heading"
                   style={{
                     color: "#0f172a",
                     fontSize: "1.35rem",
@@ -349,13 +349,7 @@ export default function AssignmentsClient({
                 >
                   {selectedCategory}
                 </h2>
-                <p className="text-muted small mb-0">
-                  {ASSIGNMENT_CATEGORY_META[selectedCategory].desc}
-                </p>
               </div>
-              <span className="badge bg-light text-dark border px-3 py-1.5 fw-semibold">
-                {activeAssignments.length} {activeAssignments.length === 1 ? "Assignment" : "Assignments"}
-              </span>
             </div>
           </div>
 
