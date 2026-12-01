@@ -196,8 +196,24 @@ export async function ensureMongoSynced(options?: {
     return true;
   }
 
-  // Await the sync so fresh changes in MongoDB (e.g. photos, titles) are guaranteed to be in SQLite before page queries!
-  return syncDatabaseFromMongo(false, stale);
+  // On cold container start (never synced yet) or if any stale table has zero local rows, block and await Atlas sync.
+  // Once warm and populated, use stale-while-revalidate (background refresh) so page navigations have zero Atlas latency!
+  const needsBlockingSync = stale.some((t) => {
+    if (!tableLastSyncAt[t]) return true;
+    try {
+      const row = db.prepare(`SELECT 1 AS ok FROM ${t} LIMIT 1`).get();
+      return !row;
+    } catch {
+      return true;
+    }
+  });
+
+  if (needsBlockingSync) {
+    return syncDatabaseFromMongo(false, stale);
+  }
+
+  void syncDatabaseFromMongo(false, stale);
+  return true;
 }
 
 // Ensure case_studies has order_index
@@ -362,6 +378,7 @@ export interface KnowledgeProblemRecord {
   created_at: string;
   created_by_id: number | null;
   python_code: string | null;
+  sub_section?: string | null;
 }
 
 // Queries
@@ -957,8 +974,8 @@ export async function createKnowledgeProblem(data: Partial<KnowledgeProblemRecor
     INSERT INTO knowledge_problems (
       title, category, course, difficulty, problem_statement, constraints,
       sample_input_output, solution_code, solution_language, complexity_analysis,
-      explanation_text, video_url, video_title, video_duration, created_at, created_by_id, python_code
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      explanation_text, video_url, video_title, video_duration, created_at, created_by_id, python_code, sub_section
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.title,
     data.category,
@@ -976,7 +993,8 @@ export async function createKnowledgeProblem(data: Partial<KnowledgeProblemRecor
     data.video_duration || null,
     now,
     data.created_by_id || null,
-    data.python_code || null
+    data.python_code || null,
+    data.sub_section || null
   );
 
   const newId = Number(info.lastInsertRowid);
@@ -999,6 +1017,7 @@ export async function createKnowledgeProblem(data: Partial<KnowledgeProblemRecor
     created_at: now,
     created_by_id: data.created_by_id || null,
     python_code: data.python_code || null,
+    sub_section: data.sub_section || null,
   });
 
   tableLastSyncAt["knowledge_problems"] = 0;
@@ -1017,7 +1036,7 @@ export async function updateKnowledgeProblem(id: number, data: Partial<Knowledge
       title = ?, category = ?, course = ?, difficulty = ?, problem_statement = ?,
       constraints = ?, sample_input_output = ?, solution_code = ?, solution_language = ?,
       complexity_analysis = ?, explanation_text = ?, video_url = ?, video_title = ?,
-      video_duration = ?, python_code = ?
+      video_duration = ?, python_code = ?, sub_section = ?
     WHERE id = ?
   `).run(
     data.title,
@@ -1035,6 +1054,7 @@ export async function updateKnowledgeProblem(id: number, data: Partial<Knowledge
     data.video_title || null,
     data.video_duration || null,
     data.python_code || null,
+    data.sub_section || null,
     id
   );
 }

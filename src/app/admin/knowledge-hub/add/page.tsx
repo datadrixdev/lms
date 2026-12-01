@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import ProblemFormClient from "@/app/admin/competitions/ProblemFormClient";
@@ -11,5 +12,9 @@ export default async function AdminAddKnowledgeHubPage() {
     redirect("/dashboard");
   }
 
-  return <ProblemFormClient isEdit={false} />;
+  return (
+    <Suspense fallback={<div className="p-4 text-center text-muted">Loading form...</div>}>
+      <ProblemFormClient isEdit={false} />
+    </Suspense>
+  );
 }

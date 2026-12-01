@@ -234,32 +234,32 @@ export default async function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* Option Card 4: Competitions & Problem Arena */}
+            {/* Option Card 4: Knowledge Hub Arena */}
             <div className="col-md-6 col-xl-3">
               <div className="p-3 bg-light rounded-3 border h-100 d-flex flex-column justify-content-between">
                 <div className="d-flex align-items-center gap-2.5 mb-3">
                   <div
                     className="rounded-3 p-2 d-flex align-items-center justify-content-center"
                     style={{
-                      backgroundColor: "#fffbeb",
-                      color: "#d97706",
+                      backgroundColor: "#eff6ff",
+                      color: "#2563eb",
                       width: "40px",
                       height: "40px",
                       fontSize: "1.15rem",
                     }}
                   >
-                    <i className="bi bi-trophy-fill"></i>
+                    <i className="bi bi-lightbulb-fill"></i>
                   </div>
                   <div>
-                    <h3 className="fs-6 fw-bold text-dark mb-0">Competitions</h3>
+                    <h3 className="fs-6 fw-bold text-dark mb-0">Knowledge Hub</h3>
                     <small className="text-muted">{problemsCount} Challenges</small>
                   </div>
                 </div>
                 <div className="d-flex gap-2 mt-auto">
-                  <Link href="/competitions" className="btn btn-sm btn-primary flex-fill fw-semibold">
+                  <Link href="/admin/knowledge-hub/add" className="btn btn-sm btn-primary flex-fill fw-semibold">
                     <i className="bi bi-plus-circle me-1"></i> Add
                   </Link>
-                  <Link href="/competitions" className="btn btn-sm btn-outline-secondary flex-fill fw-semibold">
+                  <Link href="/admin/knowledge-hub" className="btn btn-sm btn-outline-secondary flex-fill fw-semibold">
                     View All
                   </Link>
                 </div>
@@ -440,14 +440,14 @@ export default async function AdminDashboardPage() {
         <div className="card border shadow-sm rounded-4 mb-4">
           <div className="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
             <h2 className="h6 fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-              <i className="bi bi-trophy text-warning"></i>
-              Recent Competition &amp; Arena Challenges
+              <i className="bi bi-lightbulb-fill text-primary"></i>
+              Recent Knowledge Hub Challenges
             </h2>
             <div className="d-flex gap-2">
-              <Link href="/competitions" className="btn btn-sm btn-primary-datadrix">
+              <Link href="/admin/knowledge-hub/add" className="btn btn-sm btn-primary-datadrix">
                 <i className="bi bi-plus-circle me-1"></i> Add Problem
               </Link>
-              <Link href="/competitions" className="btn btn-sm btn-outline-secondary">
+              <Link href="/admin/knowledge-hub" className="btn btn-sm btn-outline-secondary">
                 View All
               </Link>
             </div>
@@ -489,7 +489,7 @@ export default async function AdminDashboardPage() {
                         <i className="bi bi-play-circle-fill me-1"></i>Video
                       </span>
                     )}
-                    <Link href="/competitions" className="btn btn-sm btn-outline-primary">
+                    <Link href={`/admin/knowledge-hub/${p.id}/edit`} className="btn btn-sm btn-outline-primary">
                       <i className="bi bi-pencil-square me-1"></i> Edit
                     </Link>
                   </div>

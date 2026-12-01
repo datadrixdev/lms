@@ -2,8 +2,15 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { KnowledgeProblemRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
+import {
+  categoryToSlug,
+  slugToCategory,
+  sectionToSlug,
+  slugToSection,
+} from "./slugs";
 import "./knowledge-hub.css";
 
 interface KnowledgeHubViewProps {
@@ -11,71 +18,707 @@ interface KnowledgeHubViewProps {
   course: string;
   accountId?: number;
   isAdmin?: boolean;
+  initialSelectedTile?: string | null;
+  initialSubSection?: string | null;
 }
 
-const CATEGORY_META: Record<
-  string,
-  { label: string; icon: string; badgeClass: string; color: string; desc: string }
-> = {
-  Python: {
-    label: "Python & Data Science",
+interface CategoryMetaItem {
+  label: string;
+  icon: string;
+  logoSrc?: string;
+  badgeClass: string;
+  color: string;
+  glowColor?: string;
+  desc: string;
+  tags?: string[];
+}
+
+const CATEGORY_META: Record<string, CategoryMetaItem> = {
+  "Core Python": {
+    label: "Core Python",
     icon: "bi-filetype-py",
+    logoSrc: "/images/python.svg",
     badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
     color: "#2563eb",
-    desc: "Core Python algorithms, Pandas vectorized operations, and feature transformations.",
+    glowColor: "rgba(37, 99, 235, 0.16)",
+    desc: "Core Python algorithms, data structures, object-oriented architecture, and concurrency.",
+    tags: ["Decorators", "Generators", "OOP & Async"],
   },
-  DSA: {
-    label: "Data Structures & Algorithms (DSA)",
+  "Java Programming": {
+    label: "Java Programming",
+    icon: "bi-cup-hot-fill",
+    logoSrc: "/images/java.svg",
+    badgeClass: "bg-danger-subtle text-danger border-danger-subtle",
+    color: "#ea580c",
+    glowColor: "rgba(234, 88, 12, 0.16)",
+    desc: "Core Java OOP, Collections framework, multithreading, concurrency, and JVM internals.",
+    tags: ["Multithreading", "Collections", "JVM Internals"],
+  },
+  "DSA with Java": {
+    label: "DSA with Java",
     icon: "bi-diagram-3-fill",
     badgeClass: "bg-purple-subtle text-purple border-purple-subtle",
     color: "#7c3aed",
-    desc: "Memory management, two-pointers, hash tables, linked lists, and tree structures.",
+    glowColor: "rgba(124, 58, 237, 0.16)",
+    desc: "Data structures, algorithms, heaps, dynamic programming, and graphs implemented in Java.",
+    tags: ["Binary Heaps", "Dynamic Prog", "Graphs & BFS"],
   },
-  Mysql: {
-    label: "MySQL Database & SQL",
+  MySQL: {
+    label: "MySQL",
     icon: "bi-database-fill-gear",
+    logoSrc: "/images/mysql.svg",
     badgeClass: "bg-info-subtle text-info border-info-subtle",
     color: "#0284c7",
-    desc: "Complex window functions, running aggregations, top-K analytics, and indexing.",
+    glowColor: "rgba(2, 132, 199, 0.16)",
+    desc: "Complex window functions, indexing, running aggregations, CTEs, and query optimization.",
+    tags: ["Window Funcs", "Recursive CTEs", "Indexing"],
   },
-  PowerBi: {
-    label: "Power BI & Business Intelligence",
-    icon: "bi-bar-chart-fill",
+  "Apache Pyspark": {
+    label: "Apache Pyspark",
+    icon: "bi-lightning-charge-fill",
+    logoSrc: "/images/apachespark.svg",
     badgeClass: "bg-warning-subtle text-warning-emphasis border-warning-subtle",
     color: "#d97706",
-    desc: "DAX formulas, time-intelligence calculations, and enterprise reporting models.",
+    glowColor: "rgba(217, 119, 6, 0.16)",
+    desc: "Distributed computing, PySpark DataFrames, partitions, broadcast joins, and RDD operations.",
+    tags: ["DataFrames", "Broadcast Joins", "Skew Salting"],
   },
-  Excel: {
-    label: "Excel Advanced Analytics",
-    icon: "bi-file-earmark-spreadsheet-fill",
+  Pandas: {
+    label: "Pandas",
+    icon: "bi-table",
+    logoSrc: "/images/pandas.svg",
     badgeClass: "bg-success-subtle text-success border-success-subtle",
     color: "#059669",
-    desc: "Dynamic arrays, XLOOKUP nested matrices, and financial modeling equations.",
+    glowColor: "rgba(5, 150, 105, 0.16)",
+    desc: "Vectorized operations, time-series data analysis, grouping, pivoting, and missing data imputation.",
+    tags: ["Vectorization", "Rolling Windows", "Cohort Pivots"],
   },
-  "Machine Learning": {
-    label: "Machine Learning & AI",
-    icon: "bi-cpu-fill",
-    badgeClass: "bg-danger-subtle text-danger border-danger-subtle",
-    color: "#dc2626",
-    desc: "Cross-validation leak prevention, pipeline transformers, and gradient optimization.",
+  // Backward-compatible aliases
+  "Python List": {
+    label: "Core Python",
+    icon: "bi-filetype-py",
+    logoSrc: "/images/python.svg",
+    badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
+    color: "#2563eb",
+    glowColor: "rgba(37, 99, 235, 0.16)",
+    desc: "Core Python algorithms, data structures, object-oriented architecture, and concurrency.",
+    tags: ["Decorators", "Generators", "OOP & Async"],
+  },
+  Python: {
+    label: "Core Python",
+    icon: "bi-filetype-py",
+    logoSrc: "/images/python.svg",
+    badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
+    color: "#2563eb",
+    glowColor: "rgba(37, 99, 235, 0.16)",
+    desc: "Core Python algorithms, data structures, object-oriented architecture, and concurrency.",
+    tags: ["Decorators", "Generators", "OOP & Async"],
+  },
+  DSA: {
+    label: "DSA with Java",
+    icon: "bi-diagram-3-fill",
+    badgeClass: "bg-purple-subtle text-purple border-purple-subtle",
+    color: "#7c3aed",
+    glowColor: "rgba(124, 58, 237, 0.16)",
+    desc: "Data structures, algorithms, heaps, dynamic programming, and graphs implemented in Java.",
+    tags: ["Binary Heaps", "Dynamic Prog", "Graphs & BFS"],
+  },
+  Mysql: {
+    label: "MySQL",
+    icon: "bi-database-fill-gear",
+    logoSrc: "/images/mysql.svg",
+    badgeClass: "bg-info-subtle text-info border-info-subtle",
+    color: "#0284c7",
+    glowColor: "rgba(2, 132, 199, 0.16)",
+    desc: "Complex window functions, indexing, running aggregations, CTEs, and query optimization.",
+    tags: ["Window Funcs", "Recursive CTEs", "Indexing"],
   },
 };
 
-const DEFAULT_CATEGORIES = ["Python", "DSA", "Mysql", "PowerBi", "Excel"];
+const DEFAULT_CATEGORIES = [
+  "Core Python",
+  "Java Programming",
+  "DSA with Java",
+  "MySQL",
+  "Apache Pyspark",
+  "Pandas",
+];
+
+export interface CorePythonSubSection {
+  id: string;
+  title: string;
+  icon: string;
+  color: string;
+  glowColor: string;
+  desc: string;
+  problemIds: number[];
+}
+
+export const CORE_PYTHON_SECTIONS: CorePythonSubSection[] = [
+  {
+    id: "python-list",
+    title: "Python List",
+    icon: "bi-list-ol",
+    color: "#2563eb",
+    glowColor: "rgba(37, 99, 235, 0.14)",
+    desc: "Slicing, indexing, two-pointer techniques, nested lists, and in-place transformations.",
+    problemIds: [1, 4],
+  },
+  {
+    id: "python-dictionary",
+    title: "Python Dictionary",
+    icon: "bi-braces",
+    color: "#ea580c",
+    glowColor: "rgba(234, 88, 12, 0.14)",
+    desc: "Key-value mappings, hash lookups, frequency counters, and nested dictionary traversal.",
+    problemIds: [25, 26, 27],
+  },
+  {
+    id: "python-string",
+    title: "Python String",
+    icon: "bi-fonts",
+    color: "#059669",
+    glowColor: "rgba(5, 150, 105, 0.14)",
+    desc: "String manipulation, formatting, sliding window substrings, and regex pattern tokenization.",
+    problemIds: [28, 29],
+  },
+  {
+    id: "tuple-sets",
+    title: "Tuple & Sets",
+    icon: "bi-intersect",
+    color: "#7c3aed",
+    glowColor: "rgba(124, 58, 237, 0.14)",
+    desc: "Immutability, hashable keys, set algebra (unions, intersections), and rapid deduplication.",
+    problemIds: [30, 31],
+  },
+  {
+    id: "list-comprehension",
+    title: "List Comprehension",
+    icon: "bi-lightning-charge",
+    color: "#0891b2",
+    glowColor: "rgba(8, 145, 178, 0.14)",
+    desc: "Single-line list generators, conditional filtering, and nested 2D matrix comprehensions.",
+    problemIds: [36, 37],
+  },
+  {
+    id: "dict-comprehension",
+    title: "Dict Comprehension",
+    icon: "bi-gear-wide-connected",
+    color: "#d97706",
+    glowColor: "rgba(217, 119, 6, 0.14)",
+    desc: "Dynamic key-value construction, dictionary inversion, and conditioned dict expressions.",
+    problemIds: [38, 39],
+  },
+  {
+    id: "python-functions",
+    title: "Python Functions",
+    icon: "bi-code-square",
+    color: "#4f46e5",
+    glowColor: "rgba(79, 70, 229, 0.14)",
+    desc: "Def statements, positional/keyword arguments (*args, **kwargs), decorators, and scopes.",
+    problemIds: [16, 32, 33, 34, 35],
+  },
+  {
+    id: "while-loop",
+    title: "While Loop",
+    icon: "bi-arrow-repeat",
+    color: "#dc2626",
+    glowColor: "rgba(220, 38, 38, 0.14)",
+    desc: "Condition-controlled iterations, convergence algorithms, break/continue, and sentinel loops.",
+    problemIds: [40, 41],
+  },
+  {
+    id: "lambda-function",
+    title: "Lambda Function",
+    icon: "bi-cursor-fill",
+    color: "#be185d",
+    glowColor: "rgba(190, 24, 93, 0.14)",
+    desc: "Anonymous inline functions, multi-key record sorting, map, filter, and fold pipelines.",
+    problemIds: [42, 43],
+  },
+  {
+    id: "pattern-programming",
+    title: "Pattern Programming",
+    icon: "bi-grid-3x3",
+    color: "#0d9488",
+    glowColor: "rgba(13, 148, 136, 0.14)",
+    desc: "Star triangles, hollow diamonds, Floyd's triangle, and alternating binary coordinate grids.",
+    problemIds: [44, 45],
+  },
+];
+
+export const APACHE_PYSPARK_SECTIONS: CorePythonSubSection[] = [
+  {
+    id: "dataframe-manipulation",
+    title: "Data Manipulation",
+    icon: "bi-table",
+    color: "#d97706",
+    glowColor: "rgba(217, 119, 6, 0.14)",
+    desc: "Schema definition with StructType, repartition vs coalesce, cache & persist, and two-phase salting.",
+    problemIds: [24, 46],
+  },
+  {
+    id: "data-selection-filtering",
+    title: "Selection & Filtering",
+    icon: "bi-funnel-fill",
+    color: "#2563eb",
+    glowColor: "rgba(37, 99, 235, 0.14)",
+    desc: "Compound predicate filtering (col, isin, like, between), selectExpr, dynamic projections, and null checks.",
+    problemIds: [47],
+  },
+  {
+    id: "data-cleaning",
+    title: "Data Cleaning",
+    icon: "bi-brush-fill",
+    color: "#059669",
+    glowColor: "rgba(5, 150, 105, 0.14)",
+    desc: "Null handling with dropna and fillna, duplicate removal with dropDuplicates, and data type casting.",
+    problemIds: [48],
+  },
+  {
+    id: "column-transformations",
+    title: "Column Transformations",
+    icon: "bi-arrow-left-right",
+    color: "#7c3aed",
+    glowColor: "rgba(124, 58, 237, 0.14)",
+    desc: "withColumn pipelines, array transformation with higher-order functions, and vectorized Pandas UDFs.",
+    problemIds: [49],
+  },
+  {
+    id: "grouping-aggregation",
+    title: "Group By",
+    icon: "bi-collection-fill",
+    color: "#dc2626",
+    glowColor: "rgba(220, 38, 38, 0.14)",
+    desc: "Multi-metric aggregations with agg(), dynamic pivots, rollup, and multi-dimensional cube rollups.",
+    problemIds: [50],
+  },
+  {
+    id: "joins-union-operations",
+    title: "Joins Operations",
+    icon: "bi-diagram-2-fill",
+    color: "#0891b2",
+    glowColor: "rgba(8, 145, 178, 0.14)",
+    desc: "Broadcast hash joins, shuffle sort merge joins, full outer joins, and unionByName with schema evolution.",
+    problemIds: [22, 51],
+  },
+  {
+    id: "window-functions-ranking",
+    title: "Windows Functions",
+    icon: "bi-sort-numeric-down",
+    color: "#4f46e5",
+    glowColor: "rgba(79, 70, 229, 0.14)",
+    desc: "row_number, dense_rank, lead & lag with rowsBetween/rangeBetween bounds over partitioned big data.",
+    problemIds: [23, 52],
+  },
+  {
+    id: "string-conditional-functions",
+    title: "String Functions",
+    icon: "bi-code-slash",
+    color: "#be185d",
+    glowColor: "rgba(190, 24, 93, 0.14)",
+    desc: "Regex extraction with regexp_extract, concat_ws, split, and multi-branch when/otherwise evaluations.",
+    problemIds: [53],
+  },
+  {
+    id: "complex-data-types",
+    title: "Complex Data Types",
+    icon: "bi-boxes",
+    color: "#ea580c",
+    glowColor: "rgba(234, 88, 12, 0.14)",
+    desc: "Nested structs, array explosion with explode/explode_outer, map lookups, and from_json schema parsing.",
+    problemIds: [54],
+  },
+  {
+    id: "file-handling-data-export",
+    title: "File Handling Export",
+    icon: "bi-file-earmark-arrow-down-fill",
+    color: "#0d9488",
+    glowColor: "rgba(13, 148, 136, 0.14)",
+    desc: "Partitioned Parquet and Delta Lake I/O, compression codecs (Snappy, GZIP), and dynamic partition overwriting.",
+    problemIds: [55],
+  },
+];
+
+export const PANDAS_SECTIONS: CorePythonSubSection[] = [
+  {
+    id: "conditional-data-analysis",
+    title: "Conditional Analysis",
+    icon: "bi-sliders",
+    color: "#059669",
+    glowColor: "rgba(5, 150, 105, 0.14)",
+    desc: "Boolean indexing, np.where & np.select branching, query expressions, and multi-condition filtering.",
+    problemIds: [],
+  },
+  {
+    id: "data-cleaning-eda",
+    title: "Data Cleaning & EDA",
+    icon: "bi-brush-fill",
+    color: "#2563eb",
+    glowColor: "rgba(37, 99, 235, 0.14)",
+    desc: "Missing value imputation, duplicate detection, outlier removal, and exploratory summary profiling.",
+    problemIds: [2],
+  },
+  {
+    id: "grouping-aggregation",
+    title: "Groupby",
+    icon: "bi-collection-fill",
+    color: "#dc2626",
+    glowColor: "rgba(220, 38, 38, 0.14)",
+    desc: "GroupBy split-apply-combine, named aggregations, pivot tables, crosstabs, and multi-index summaries.",
+    problemIds: [18],
+  },
+  {
+    id: "datetime-operation",
+    title: "Datetime Operation",
+    icon: "bi-calendar-event-fill",
+    color: "#0891b2",
+    glowColor: "rgba(8, 145, 178, 0.14)",
+    desc: "Timestamp parsing, dt accessor extraction, resampling, rolling time windows, and timezone shifts.",
+    problemIds: [],
+  },
+  {
+    id: "data-transformation",
+    title: "Data Transformation",
+    icon: "bi-arrow-left-right",
+    color: "#7c3aed",
+    glowColor: "rgba(124, 58, 237, 0.14)",
+    desc: "Melt, stack/unstack reshaping, merge/join pipelines, vectorized z-scores, and feature scaling.",
+    problemIds: [17],
+  },
+  {
+    id: "apply-map-lambda",
+    title: "Apply, Map & Lambda",
+    icon: "bi-lightning-charge-fill",
+    color: "#d97706",
+    glowColor: "rgba(217, 119, 6, 0.14)",
+    desc: "Row-wise & column-wise apply(), Series.map(), assign() method chaining, and custom lambda logic.",
+    problemIds: [],
+  },
+];
+
+export const MYSQL_SECTIONS: CorePythonSubSection[] = [
+  {
+    id: "filtering-sorting",
+    title: "Filtering & Sorting",
+    icon: "bi-funnel-fill",
+    color: "#0284c7",
+    glowColor: "rgba(2, 132, 199, 0.14)",
+    desc: "WHERE predicates, LIKE/REGEXP pattern matching, BETWEEN, IN/NOT IN, NULL handling, and ORDER BY LIMIT offsets.",
+    problemIds: [],
+  },
+  {
+    id: "functions-grouping",
+    title: "Functions & Grouping",
+    icon: "bi-calculator-fill",
+    color: "#2563eb",
+    glowColor: "rgba(37, 99, 235, 0.14)",
+    desc: "Scalar string/date functions, CASE WHEN conditional logic, GROUP BY, HAVING filters, and ROLLUP aggregations.",
+    problemIds: [],
+  },
+  {
+    id: "subqueries",
+    title: "Subqueries",
+    icon: "bi-diagram-3-fill",
+    color: "#7c3aed",
+    glowColor: "rgba(124, 58, 237, 0.14)",
+    desc: "Scalar and correlated subqueries, EXISTS/NOT EXISTS, derived tables, and recursive organizational CTEs.",
+    problemIds: [11],
+  },
+  {
+    id: "window-functions",
+    title: "Window Functions",
+    icon: "bi-window-stack",
+    color: "#0891b2",
+    glowColor: "rgba(8, 145, 178, 0.14)",
+    desc: "ROW_NUMBER, RANK, DENSE_RANK, LAG/LEAD, gaps-and-islands analytics, and ROWS/RANGE frame clauses.",
+    problemIds: [5, 10],
+  },
+  {
+    id: "stored-procedures",
+    title: "Stored Procedures",
+    icon: "bi-terminal-fill",
+    color: "#059669",
+    glowColor: "rgba(5, 150, 105, 0.14)",
+    desc: "Parameterized IN/OUT/INOUT procedures, control flow loops, cursors, transactions, and error handlers.",
+    problemIds: [],
+  },
+  {
+    id: "triggers-functions",
+    title: "Triggers & Functions",
+    icon: "bi-lightning-fill",
+    color: "#d97706",
+    glowColor: "rgba(217, 119, 6, 0.14)",
+    desc: "BEFORE/AFTER DML triggers with OLD/NEW row guards, audit logging, and deterministic stored functions.",
+    problemIds: [],
+  },
+];
+
+export const DSA_WITH_JAVA_SECTIONS: CorePythonSubSection[] = [
+  {
+    id: "array-manipulation",
+    title: "Array Manipulation",
+    icon: "bi-grid-1x2-fill",
+    color: "#2563eb",
+    glowColor: "rgba(37, 99, 235, 0.14)",
+    desc: "Two pointers, prefix sums, Kadane's algorithm, in-place rotations, and subarray partitioning.",
+    problemIds: [],
+  },
+  {
+    id: "sorting-algorithms",
+    title: "Sorting Algorithms",
+    icon: "bi-sort-down",
+    color: "#7c3aed",
+    glowColor: "rgba(124, 58, 237, 0.14)",
+    desc: "Merge sort, quicksort partitions, counting/radix sort, and custom Comparator ordering.",
+    problemIds: [],
+  },
+  {
+    id: "recursion-backtracking",
+    title: "Recursion & Backtracking",
+    icon: "bi-arrow-return-left",
+    color: "#dc2626",
+    glowColor: "rgba(220, 38, 38, 0.14)",
+    desc: "Decision trees, permutations, combinations, N-Queens, Sudoku solver, and pruning strategies.",
+    problemIds: [],
+  },
+  {
+    id: "stacks-queues",
+    title: "Stacks & Queues",
+    icon: "bi-layers-fill",
+    color: "#0891b2",
+    glowColor: "rgba(8, 145, 178, 0.14)",
+    desc: "Monotonic stacks, ArrayDeque patterns, min-stack design, and circular queue buffers.",
+    problemIds: [],
+  },
+  {
+    id: "hashing-hashmap",
+    title: "Hashing & HashMap",
+    icon: "bi-key-fill",
+    color: "#059669",
+    glowColor: "rgba(5, 150, 105, 0.14)",
+    desc: "O(1) frequency maps, HashSet deduplication, prefix-sum lookups, and collision handling.",
+    problemIds: [],
+  },
+  {
+    id: "graph-algorithms",
+    title: "Graph Algorithms",
+    icon: "bi-diagram-3-fill",
+    color: "#4f46e5",
+    glowColor: "rgba(79, 70, 229, 0.14)",
+    desc: "BFS/DFS traversals, Kahn's topological sort, Dijkstra shortest paths, and Union-Find.",
+    problemIds: [9],
+  },
+  {
+    id: "greedy-algorithms",
+    title: "Greedy Algorithms",
+    icon: "bi-lightning-charge-fill",
+    color: "#d97706",
+    glowColor: "rgba(217, 119, 6, 0.14)",
+    desc: "Activity selection, interval scheduling, Huffman coding, and PriorityQueue greedy choices.",
+    problemIds: [],
+  },
+  {
+    id: "bit-manipulation",
+    title: "Bit Manipulation",
+    icon: "bi-cpu-fill",
+    color: "#be185d",
+    glowColor: "rgba(190, 24, 93, 0.14)",
+    desc: "XOR parity tricks, bitmasks, Brian Kernighan's set-bit counting, and power-of-two checks.",
+    problemIds: [],
+  },
+  {
+    id: "sliding-window",
+    title: "Sliding Window",
+    icon: "bi-window-sidebar",
+    color: "#0284c7",
+    glowColor: "rgba(2, 132, 199, 0.14)",
+    desc: "Fixed and variable-size windows, longest substring without repeats, and deque maximums.",
+    problemIds: [],
+  },
+  {
+    id: "matrix-problem",
+    title: "Matrix Problem",
+    icon: "bi-grid-3x3",
+    color: "#0d9488",
+    glowColor: "rgba(13, 148, 136, 0.14)",
+    desc: "Spiral traversal, 2D binary search, island flood-fill, and in-place matrix rotation.",
+    problemIds: [],
+  },
+  {
+    id: "trees-search-problems",
+    title: "Trees Search Problems",
+    icon: "bi-bezier2",
+    color: "#ea580c",
+    glowColor: "rgba(234, 88, 12, 0.14)",
+    desc: "Binary search trees, lowest common ancestor, level-order BFS, and balanced tree validation.",
+    problemIds: [],
+  },
+  {
+    id: "linked-lists",
+    title: "Linked Lists",
+    icon: "bi-link-45deg",
+    color: "#6d28d9",
+    glowColor: "rgba(109, 40, 217, 0.14)",
+    desc: "Fast/slow pointer cycle detection, K-way heap merge, LRU doubly linked lists, and reversal.",
+    problemIds: [3, 8],
+  },
+];
+
+export const JAVA_PROGRAMMING_SECTIONS: CorePythonSubSection[] = [
+  {
+    id: "iteration-based-problems",
+    title: "Iteration-Based Problems",
+    icon: "bi-arrow-repeat",
+    color: "#ea580c",
+    glowColor: "rgba(234, 88, 12, 0.14)",
+    desc: "Loop control patterns, number manipulation, prime sieves, matrix traversal, and multi-pass counters.",
+    problemIds: [],
+  },
+  {
+    id: "methods-recursion",
+    title: "Methods & Recursion",
+    icon: "bi-code-square",
+    color: "#2563eb",
+    glowColor: "rgba(37, 99, 235, 0.14)",
+    desc: "Method overloading, call-stack frames, object graph deep cloning, and divide-and-conquer recursion.",
+    problemIds: [21],
+  },
+  {
+    id: "string-manipulation",
+    title: "String Manipulation",
+    icon: "bi-fonts",
+    color: "#059669",
+    glowColor: "rgba(5, 150, 105, 0.14)",
+    desc: "StringBuilder optimization, immutability, tokenization, regex parsing, and character frequency arrays.",
+    problemIds: [],
+  },
+  {
+    id: "collections-framework",
+    title: "Collections Framework",
+    icon: "bi-collection-fill",
+    color: "#7c3aed",
+    glowColor: "rgba(124, 58, 237, 0.14)",
+    desc: "List, Set, Map, PriorityQueue, Concurrent collections, thread-safe object pools, and custom Comparators.",
+    problemIds: [19, 20],
+  },
+];
+
+export function getSubSectionsForCategory(category: string | null): CorePythonSubSection[] | null {
+  if (!category) return null;
+  const normalized = category.toLowerCase().trim();
+  if (normalized === "core python" || normalized === "python") {
+    return CORE_PYTHON_SECTIONS;
+  }
+  if (
+    normalized === "apache pyspark" ||
+    normalized === "pyspark" ||
+    normalized === "apache-pyspark"
+  ) {
+    return APACHE_PYSPARK_SECTIONS;
+  }
+  if (normalized === "pandas") {
+    return PANDAS_SECTIONS;
+  }
+  if (normalized === "mysql" || normalized === "sql") {
+    return MYSQL_SECTIONS;
+  }
+  if (
+    normalized === "dsa with java" ||
+    normalized === "dsa" ||
+    normalized === "dsa-with-java"
+  ) {
+    return DSA_WITH_JAVA_SECTIONS;
+  }
+  if (
+    normalized === "java programming" ||
+    normalized === "java" ||
+    normalized === "java-programming"
+  ) {
+    return JAVA_PROGRAMMING_SECTIONS;
+  }
+  return null;
+}
+
+function hashSeed(input: string): number {
+  let h = 0;
+  for (let i = 0; i < input.length; i++) {
+    h = (h * 31 + input.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h) + 1000;
+}
+
+function buildDummySectionProblems(
+  category: string,
+  sectionTitle: string,
+  sectionId: string,
+  tier: "Basic" | "Advance"
+): KnowledgeProblemRecord[] {
+  const catLower = category.toLowerCase();
+  const isSql = catLower === "mysql" || catLower === "sql";
+  const isJava = catLower === "java programming" || catLower === "dsa with java";
+  const lang = isSql ? "sql" : isJava ? "java" : "python";
+
+  const makeCode = (num: number, isSolution: boolean): string => {
+    if (isSql) {
+      return isSolution
+        ? `-- Dummy ${tier} Solution #${num} for ${sectionTitle}\nSELECT id, name, metric_value\nFROM analytics_records\nWHERE topic = '${sectionId}'\nORDER BY metric_value DESC\nLIMIT 10;`
+        : `-- Dummy ${tier} Problem #${num}: ${sectionTitle}\n-- TODO: Write your MySQL query below\nSELECT *\nFROM analytics_records\nWHERE 1 = 1;`;
+    }
+    if (isJava) {
+      return isSolution
+        ? `// Dummy ${tier} Solution #${num} for ${sectionTitle}\npublic class Solution {\n    public static int solve(int[] nums) {\n        int ans = 0;\n        for (int n : nums) ans += n;\n        return ans;\n    }\n}`
+        : `// Dummy ${tier} Problem #${num}: ${sectionTitle}\npublic class Solution {\n    public static int solve(int[] nums) {\n        // TODO: Implement ${tier.toLowerCase()} logic\n        return 0;\n    }\n}`;
+    }
+    return isSolution
+      ? `# Dummy ${tier} Solution #${num} for ${sectionTitle}\ndef solve_${tier.toLowerCase()}_${num}(data):\n    """Verified dummy solution for ${sectionTitle}."""\n    return [item for item in data if item is not None]`
+      : `# Dummy ${tier} Problem #${num}: ${sectionTitle}\ndef solve_${tier.toLowerCase()}_${num}(data):\n    # TODO: Implement ${tier.toLowerCase()} logic here\n    pass`;
+  };
+
+  return [1, 2].map((num) => {
+    const uniqueId = -hashSeed(`${category}:${sectionId}:${tier}:${num}`);
+    return {
+      id: uniqueId,
+      title: `${sectionTitle} — Dummy ${tier} Practice Problem ${num}`,
+      category,
+      sub_section: sectionId,
+      course: "All Courses",
+      difficulty: tier === "Basic" ? "Easy" : "Hard",
+      problem_statement: `Sample ${tier.toLowerCase()} practice problem #${num} for ${sectionTitle} (${category}).\nUse this dummy problem to test Previous / Next navigation, Copy Code, View Solution, and Watch Video inside the ${tier} Problem section.`,
+      constraints: "Dummy test bounds: 1 <= N <= 10^5",
+      sample_input_output: null,
+      solution_code: makeCode(num, true),
+      solution_language: lang,
+      complexity_analysis: "Time: O(N) | Space: O(1)",
+      explanation_text: `Walkthrough notes for Dummy ${tier} Problem #${num} under ${sectionTitle}.`,
+      video_url: "https://www.youtube.com/embed/KLlXCFG5TnA",
+      video_title: `${sectionTitle} — ${tier} Walkthrough ${num}`,
+      video_duration: "08:00",
+      created_at: "2026-12-01T00:00:00.000Z",
+      created_by_id: null,
+      python_code: makeCode(num, false),
+    };
+  });
+}
 
 function escapeHtml(str: string): string {
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+const HIGHLIGHT_CACHE = new Map<string, string>();
+const MAX_HIGHLIGHT_CACHE = 300;
+
 function highlightPython(code: string): string {
   if (!code) return "";
+  const cached = HIGHLIGHT_CACHE.get(code);
+  if (cached !== undefined) return cached;
   const lines = code.split("\n");
   const highlightedLines = lines.map((line) => {
     let result = "";
     let i = 0;
     while (i < line.length) {
       // 1. Comment
-      if (line[i] === "#") {
+      if (line[i] === "#" || (line[i] === "/" && line[i + 1] === "/") || (line[i] === "-" && line[i + 1] === "-")) {
         result += '<span class="token comment">' + escapeHtml(line.slice(i)) + "</span>";
         break;
       }
@@ -115,20 +758,27 @@ function highlightPython(code: string): string {
         const word = line.slice(i, wordEnd);
 
         const controlKws = new Set([
-          "return", "if", "elif", "else", "for", "while", "try", "except",
+          "return", "if", "elif", "else", "for", "while", "try", "except", "catch",
           "finally", "raise", "with", "as", "yield", "pass", "break", "continue",
           "in", "is", "not", "and", "or",
+          "public", "private", "protected", "static", "final", "void", "new", "this", "super",
+          "extends", "implements", "interface", "throws", "throw", "package", "synchronized",
+          "SELECT", "FROM", "WHERE", "JOIN", "LEFT", "RIGHT", "INNER", "ON", "GROUP", "BY",
+          "ORDER", "HAVING", "LIMIT", "OVER", "PARTITION", "WITH", "RECURSIVE", "UNION", "ALL", "DISTINCT",
         ]);
         const defKws = new Set([
           "def", "class", "import", "from", "async", "await", "global",
           "nonlocal", "lambda", "del", "assert",
         ]);
-        const booleans = new Set(["True", "False", "None"]);
+        const booleans = new Set(["True", "False", "None", "true", "false", "null", "NULL"]);
         const builtins = new Set([
           "int", "str", "float", "bool", "list", "dict", "set", "tuple",
           "len", "range", "print", "enumerate", "zip", "min", "max", "sum",
-          "sorted", "open", "isinstance", "type", "super", "abs", "round",
+          "sorted", "open", "isinstance", "type", "abs", "round",
           "map", "filter", "any", "all",
+          "String", "Integer", "Long", "Double", "Boolean", "List", "Map", "Set", "Queue",
+          "ArrayList", "HashMap", "PriorityQueue", "AtomicLong", "AtomicReferenceArray",
+          "DataFrame", "Series", "SparkSession", "Window", "Node", "ListNode",
         ]);
 
         if (controlKws.has(word)) {
@@ -197,7 +847,13 @@ function highlightPython(code: string): string {
     return result;
   });
 
-  return highlightedLines.join("\n");
+  const html = highlightedLines.join("\n");
+  if (HIGHLIGHT_CACHE.size >= MAX_HIGHLIGHT_CACHE) {
+    const firstKey = HIGHLIGHT_CACHE.keys().next().value;
+    if (firstKey !== undefined) HIGHLIGHT_CACHE.delete(firstKey);
+  }
+  HIGHLIGHT_CACHE.set(code, html);
+  return html;
 }
 
 function formatTime(seconds: number): string {
@@ -211,11 +867,127 @@ export default function KnowledgeHubView({
   problems: initialProblems,
   course,
   isAdmin = false,
+  initialSelectedTile = null,
+  initialSubSection = null,
 }: KnowledgeHubViewProps) {
+  const pathname = usePathname();
   const [problemsList, setProblemsList] = useState<KnowledgeProblemRecord[]>(initialProblems);
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string>("All");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedTile, setSelectedTile] = useState<string | null>(initialSelectedTile);
+  const [activeSubSection, setActiveSubSection] = useState<string | null>(initialSubSection);
+
+  // Sync state when Next.js route changes, props change, or browser back/forward buttons are pressed
+  useEffect(() => {
+    const syncFromPath = (pathToCheck: string) => {
+      // 1. Check nested route: /knowledge-hub/:category/:section
+      const sectionMatch = pathToCheck.match(/\/knowledge-hub\/([^/?#]+)\/([^/?#]+)/);
+      if (sectionMatch && sectionMatch[1] && sectionMatch[2]) {
+        setSelectedTile(slugToCategory(sectionMatch[1]));
+        setActiveSubSection(slugToSection(sectionMatch[2]));
+        return;
+      }
+
+      // 2. Check single category route: /knowledge-hub/:slug
+      const match = pathToCheck.match(/\/knowledge-hub\/([^/?#]+)/);
+      if (match && match[1]) {
+        setSelectedTile(slugToCategory(match[1]));
+        setActiveSubSection(null);
+      } else {
+        if (typeof window !== "undefined") {
+          const params = new URLSearchParams(window.location.search);
+          const queryTopic = params.get("topic") || params.get("slug") || params.get("category");
+          if (queryTopic) {
+            setSelectedTile(slugToCategory(queryTopic));
+            setActiveSubSection(null);
+            return;
+          }
+        }
+        setSelectedTile(null);
+        setActiveSubSection(null);
+      }
+    };
+
+    syncFromPath(pathname || (typeof window !== "undefined" ? window.location.pathname : "/knowledge-hub"));
+  }, [pathname, initialSelectedTile, initialSubSection]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (typeof window === "undefined") return;
+      const currentPath = window.location.pathname;
+      const sectionMatch = currentPath.match(/\/knowledge-hub\/([^/?#]+)\/([^/?#]+)/);
+      if (sectionMatch && sectionMatch[1] && sectionMatch[2]) {
+        setSelectedTile(slugToCategory(sectionMatch[1]));
+        setActiveSubSection(slugToSection(sectionMatch[2]));
+        return;
+      }
+      const match = currentPath.match(/\/knowledge-hub\/([^/?#]+)/);
+      if (match && match[1]) {
+        setSelectedTile(slugToCategory(match[1]));
+        setActiveSubSection(null);
+        return;
+      }
+      setSelectedTile(null);
+      setActiveSubSection(null);
+    };
+
+    const handleResetToMain = () => {
+      setSelectedTile(null);
+      setActiveSubSection(null);
+      if (typeof window !== "undefined") {
+        const mainUrl = withBasePath("/knowledge-hub");
+        if (window.location.pathname !== mainUrl) {
+          window.history.pushState({}, "", mainUrl);
+        }
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("knowledge-hub:reset", handleResetToMain);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("knowledge-hub:reset", handleResetToMain);
+    };
+  }, []);
+
+  const handleSelectTile = (category: string | null) => {
+    setSelectedTile(category);
+    setActiveSubSection(null);
+    if (typeof window !== "undefined") {
+      if (category) {
+        const slug = categoryToSlug(category);
+        const newUrl = withBasePath(`/knowledge-hub/${slug}`);
+        if (window.location.pathname !== newUrl) {
+          window.history.pushState({ category }, "", newUrl);
+        }
+      } else {
+        const newUrl = withBasePath("/knowledge-hub");
+        if (window.location.pathname !== newUrl) {
+          window.history.pushState({}, "", newUrl);
+        }
+      }
+    }
+  };
+
+  const handleSelectSubSection = (secId: string | null) => {
+    setActiveSubSection(secId);
+    if (selectedTile) {
+      setTileIndices((prev) => ({ ...prev, [selectedTile]: 0 }));
+    }
+    if (typeof window !== "undefined" && selectedTile) {
+      const catSlug = categoryToSlug(selectedTile);
+      if (secId) {
+        const secSlug = sectionToSlug(secId);
+        const newUrl = withBasePath(`/knowledge-hub/${catSlug}/${secSlug}`);
+        if (window.location.pathname !== newUrl) {
+          window.history.pushState({ category: selectedTile, section: secId }, "", newUrl);
+        }
+      } else {
+        const newUrl = withBasePath(`/knowledge-hub/${catSlug}`);
+        if (window.location.pathname !== newUrl) {
+          window.history.pushState({ category: selectedTile }, "", newUrl);
+        }
+      }
+    }
+  };
 
   // Per-tile active question index
   const [tileIndices, setTileIndices] = useState<Record<string, number>>({});
@@ -225,7 +997,7 @@ export default function KnowledgeHubView({
 
   // Add Question Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [modalCategory, setModalCategory] = useState("Python");
+  const [modalCategory, setModalCategory] = useState("Core Python");
   const [formTitle, setFormTitle] = useState("");
   const [formDifficulty, setFormDifficulty] = useState("Medium");
   const [formCourse, setFormCourse] = useState("All Courses");
@@ -239,22 +1011,8 @@ export default function KnowledgeHubView({
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Video Modal State
-  const [activeVideo, setActiveVideo] = useState<KnowledgeProblemRecord | null>(null);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
-  const [volume, setVolume] = useState<number>(100);
-  const [currentSec, setCurrentSec] = useState<number>(0);
-  const [totalDurationSec, setTotalDurationSec] = useState<number>(600);
-  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [speedDropdownOpen, setSpeedDropdownOpen] = useState<boolean>(false);
-
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const playerContainerRef = useRef<HTMLDivElement | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const [videoNotification, setVideoNotification] = useState<{ title: string } | null>(null);
+  const videoNotificationTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Discover all unique categories dynamically
   const dynamicCategories = Array.from(new Set(problemsList.map((p) => p.category)));
@@ -285,133 +1043,15 @@ export default function KnowledgeHubView({
     }
   };
 
-  // Video Player postMessage command helper
-  const sendCommand = (func: string, args: any[] = []) => {
-    if (iframeRef.current && iframeRef.current.contentWindow) {
-      try {
-        iframeRef.current.contentWindow.postMessage(
-          JSON.stringify({
-            event: "command",
-            func: func,
-            args: args,
-          }),
-          "*"
-        );
-      } catch {}
-    }
-  };
-
   const openVideo = (problem: KnowledgeProblemRecord) => {
-    setActiveVideo(problem);
-    setIsPlaying(true);
-    setCurrentSec(0);
-    if (problem.video_duration) {
-      const parts = problem.video_duration.split(":");
-      if (parts.length === 2) {
-        setTotalDurationSec(parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10));
-      }
-    } else {
-      setTotalDurationSec(600);
+    if (videoNotificationTimerRef.current) {
+      clearTimeout(videoNotificationTimerRef.current);
     }
-    document.body.classList.add("modal-open");
+    setVideoNotification({ title: problem.title });
+    videoNotificationTimerRef.current = setTimeout(() => {
+      setVideoNotification(null);
+    }, 4000);
   };
-
-  const closeVideo = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    sendCommand("pauseVideo");
-    setActiveVideo(null);
-    setIsPlaying(false);
-    setCurrentSec(0);
-    document.body.classList.remove("modal-open");
-  };
-
-  const togglePlayPause = () => {
-    if (isPlaying) {
-      sendCommand("pauseVideo");
-      setIsPlaying(false);
-    } else {
-      sendCommand("playVideo");
-      setIsPlaying(true);
-    }
-  };
-
-  const handleRewind = () => {
-    const next = Math.max(0, currentSec - 10);
-    setCurrentSec(next);
-    sendCommand("seekTo", [next, true]);
-  };
-
-  const handleForward = () => {
-    const next = Math.min(totalDurationSec, currentSec + 10);
-    setCurrentSec(next);
-    sendCommand("seekTo", [next, true]);
-  };
-
-  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (totalDurationSec <= 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const pct = Math.max(0, Math.min(1, clickX / rect.width));
-    const next = pct * totalDurationSec;
-    setCurrentSec(next);
-    sendCommand("seekTo", [next, true]);
-  };
-
-  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = parseInt(e.target.value, 10);
-    setVolume(val);
-    sendCommand("setVolume", [val]);
-    if (val === 0) {
-      setIsMuted(true);
-      sendCommand("mute");
-    } else {
-      setIsMuted(false);
-      sendCommand("unMute");
-    }
-  };
-
-  const toggleMute = () => {
-    if (isMuted) {
-      setIsMuted(false);
-      sendCommand("unMute");
-      sendCommand("setVolume", [volume]);
-    } else {
-      setIsMuted(true);
-      sendCommand("mute");
-    }
-  };
-
-  const changeSpeed = (speed: number) => {
-    setPlaybackSpeed(speed);
-    sendCommand("setPlaybackRate", [speed]);
-    setSpeedDropdownOpen(false);
-  };
-
-  const toggleFullscreen = () => {
-    if (!playerContainerRef.current) return;
-    if (!document.fullscreenElement) {
-      playerContainerRef.current.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen().catch(() => {});
-    }
-  };
-
-  useEffect(() => {
-    if (activeVideo && isPlaying) {
-      timerRef.current = setInterval(() => {
-        setCurrentSec((prev) => {
-          if (prev >= totalDurationSec) {
-            setIsPlaying(false);
-            return totalDurationSec;
-          }
-          return prev + 1;
-        });
-      }, 1000);
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [activeVideo, isPlaying, totalDurationSec]);
 
   // Next / Previous Navigation Helpers per Tile
   const handlePrevQuestion = (category: string) => {
@@ -435,8 +1075,9 @@ export default function KnowledgeHubView({
     }));
   };
 
-  // Open Add Question Modal
+  // Open Add Question Modal (Admin Only)
   const openAddModal = (cat: string) => {
+    if (!isAdmin) return;
     setModalCategory(cat);
     setFormTitle("");
     setFormDifficulty("Medium");
@@ -448,10 +1089,10 @@ export default function KnowledgeHubView({
       cat.toLowerCase() === "mysql"
         ? "sql"
         : cat.toLowerCase() === "powerbi"
-        ? "dax"
-        : cat.toLowerCase() === "excel"
-        ? "excel"
-        : "python"
+          ? "dax"
+          : cat.toLowerCase() === "excel"
+            ? "excel"
+            : "python"
     );
     setFormExplanationText("");
     setFormVideoUrl("");
@@ -540,49 +1181,6 @@ export default function KnowledgeHubView({
     }
   };
 
-  const getEmbedUrl = (problem: KnowledgeProblemRecord | null) => {
-    if (!problem || !problem.video_url) return "";
-    let videoId = "";
-    const match = problem.video_url.match(/(?:embed\/|watch\?v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
-    if (match) videoId = match[1];
-
-    if (videoId) {
-      const origin = typeof window !== "undefined" ? encodeURIComponent(window.location.origin) : "";
-      return `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0&disablekb=1&enablejsapi=1&fs=0&iv_load_policy=3&modestbranding=1&rel=0&showinfo=0&playsinline=1&origin=${origin}`;
-    }
-    const sep = problem.video_url.includes("?") ? "&" : "?";
-    return problem.video_url + sep + "autoplay=1&controls=0&modestbranding=1&rel=0&enablejsapi=1";
-  };
-
-  // Filter problems across all tiles based on Search & Difficulty
-  const filteredProblems = problemsList.filter((p) => {
-    const matchDiff =
-      selectedDifficulty === "All" || p.difficulty.toLowerCase() === selectedDifficulty.toLowerCase();
-    const q = searchQuery.trim().toLowerCase();
-    const matchSearch =
-      !q ||
-      p.title.toLowerCase().includes(q) ||
-      p.category.toLowerCase().includes(q) ||
-      p.problem_statement.toLowerCase().includes(q);
-    return matchDiff && matchSearch;
-  });
-
-  // Determine active category tiles to display
-  const activeTileCategories = allCategories.filter((cat) => {
-    if (selectedCategory !== "All" && selectedCategory.toLowerCase() !== cat.toLowerCase()) {
-      return false;
-    }
-    // If a search query is active, only show tiles that contain matching questions
-    if (searchQuery.trim()) {
-      const hasMatch = filteredProblems.some((p) => p.category.toLowerCase() === cat.toLowerCase());
-      return hasMatch;
-    }
-    return true;
-  });
-
-  const progressPct =
-    totalDurationSec > 0 ? Math.min(100, Math.max(0, (currentSec / totalDurationSec) * 100)) : 0;
-
   return (
     <div>
       {/* Toast Notification */}
@@ -598,646 +1196,733 @@ export default function KnowledgeHubView({
         </div>
       )}
 
+      {/* Basic Coming Soon Notification */}
+      {videoNotification && (
+        <div
+          className="position-fixed top-0 end-0 p-2 p-sm-3"
+          style={{ zIndex: 9999, marginTop: "64px", maxWidth: "100vw" }}
+        >
+          <div
+            className="alert alert-info shadow-lg border-0 rounded-4 d-flex align-items-center justify-content-between gap-2 gap-sm-3 py-2.5 py-sm-3 px-3 px-sm-4 mb-0"
+            role="alert"
+            style={{ width: "min(420px, calc(100vw - 16px))" }}
+          >
+            <div className="d-flex align-items-center gap-3">
+              <div
+                className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
+                style={{ width: "36px", height: "36px" }}
+              >
+                <i className="bi bi-camera-video-fill fs-6"></i>
+              </div>
+              <div>
+                <div className="d-flex align-items-center gap-2">
+                  <strong className="text-dark small" style={{ fontSize: "0.875rem" }}>
+                    Video Walkthrough Coming Soon!
+                  </strong>
+                  <span className="badge bg-warning text-dark px-1.5 py-0.5" style={{ fontSize: "0.65rem" }}>
+                    Soon
+                  </span>
+                </div>
+                <div className="text-secondary small mt-0.5" style={{ fontSize: "0.8rem" }}>
+                  Video explanation for &ldquo;{videoNotification.title}&rdquo; is coming soon.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn-close ms-2"
+              style={{ fontSize: "0.75rem" }}
+              aria-label="Close"
+              onClick={() => setVideoNotification(null)}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Page Header */}
-      <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
-        <div>
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-3 mb-md-4">
+        <div className="min-w-0">
           <div className="d-flex align-items-center gap-2 mb-1">
             <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 fw-semibold">
               <i className="bi bi-lightbulb-fill me-1"></i> Academic Portal
             </span>
-            <span className="badge bg-light text-secondary border px-2.5 py-1">{course}</span>
           </div>
-          <h1 className="h3 fw-bold text-dark mb-1">Knowledge Hub &amp; Interview Deep Dives</h1>
-          <p className="text-muted mb-0">
-            Topic tiles with verified challenge questions, Next/Previous controls, interactive solutions, and mentor walkthroughs.
-          </p>
+          <h1 className="h3 fw-bold text-dark mb-0 kh-page-title">Knowledge Hub &amp; Interview Deep Dives</h1>
         </div>
-        <div className="d-flex align-items-center gap-2">
-          <button
-            type="button"
-            className="btn btn-primary-datadrix d-inline-flex align-items-center gap-2"
-            onClick={() => openAddModal("Python")}
-          >
-            <i className="bi bi-plus-circle-fill"></i>
-            <span>Add Question</span>
-          </button>
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          {isAdmin && (
+            <button
+              type="button"
+              className="btn btn-primary-datadrix d-inline-flex align-items-center gap-2"
+              onClick={() => openAddModal("Core Python")}
+            >
+              <i className="bi bi-plus-circle-fill"></i>
+              <span>Add Question</span>
+            </button>
+          )}
           <Link href="/dashboard" className="btn btn-secondary-datadrix">
             <i className="bi bi-arrow-left me-1"></i> Dashboard
           </Link>
         </div>
       </div>
 
-      {/* Knowledge Hub Quick Stats Bar */}
-      <div className="row g-3 mb-4" id="knowledgeHeroStats">
-        <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-3 bg-white h-100">
-            <div className="d-flex align-items-center gap-3">
-              <div
-                className="rounded-3 p-2 bg-primary-subtle text-primary fs-4 d-flex align-items-center justify-content-center flex-shrink-0"
-                style={{ width: "44px", height: "44px" }}
-              >
-                <i className="bi bi-collection-play-fill"></i>
-              </div>
-              <div className="overflow-hidden min-w-0">
-                <div className="text-muted small fw-medium text-nowrap">Curated Questions</div>
-                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>
-                  {problemsList.length} Challenges
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-3 bg-white h-100">
-            <div className="d-flex align-items-center gap-3">
-              <div
-                className="rounded-3 p-2 bg-success-subtle text-success fs-4 d-flex align-items-center justify-content-center flex-shrink-0"
-                style={{ width: "44px", height: "44px" }}
-              >
-                <i className="bi bi-check2-circle"></i>
-              </div>
-              <div className="overflow-hidden min-w-0">
-                <div className="text-muted small fw-medium text-nowrap">Solutions Included</div>
-                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>
-                  100% Verified
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-3 bg-white h-100">
-            <div className="d-flex align-items-center gap-3">
-              <div
-                className="rounded-3 p-2 bg-danger-subtle text-danger fs-4 d-flex align-items-center justify-content-center flex-shrink-0"
-                style={{ width: "44px", height: "44px" }}
-              >
-                <i className="bi bi-play-circle-fill"></i>
-              </div>
-              <div className="overflow-hidden min-w-0">
-                <div className="text-muted small fw-medium text-nowrap">Video Explanations</div>
-                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>
-                  Walkthrough
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-3 bg-white h-100">
-            <div className="d-flex align-items-center gap-3">
-              <div
-                className="rounded-3 p-2 bg-info-subtle text-info fs-4 d-flex align-items-center justify-content-center flex-shrink-0"
-                style={{ width: "44px", height: "44px" }}
-              >
-                <i className="bi bi-grid-3x3-gap-fill"></i>
-              </div>
-              <div className="overflow-hidden min-w-0">
-                <div className="text-muted small fw-medium text-nowrap">Subject Tiles</div>
-                <div className="fw-bold text-dark text-nowrap hero-stat-value" style={{ fontSize: "18px" }}>
-                  {allCategories.length} Topics
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Category Filter Pills Bar */}
-      <div className="card border shadow-sm rounded-4 p-3 mb-4 bg-white" id="knowledgeFilterBar">
-        <div className="d-flex flex-column gap-3">
-          {/* Category Navigation Pills */}
-          <div className="d-flex align-items-center gap-2 overflow-x-auto pb-1 category-scroll-container">
-            <span className="text-muted small fw-semibold me-2 d-none d-lg-inline flex-shrink-0">
-              <i className="bi bi-filter me-1"></i>Focus Tile:
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("All")}
-              className={`category-pill flex-shrink-0 ${
-                selectedCategory === "All" ? "active category-pill-active" : "category-pill-inactive"
-              }`}
-            >
-              All Tiles
-            </button>
-            {allCategories.map((cat) => {
-              const meta = CATEGORY_META[cat];
-              const count = problemsList.filter(
+      {/* ========================================================================= */}
+      {/* 1. ONLY 6 TILES DISPLAYED ON INITIAL LOAD                                 */}
+      {/* ========================================================================= */}
+      {selectedTile === null ? (
+        <div id="knowledgeTopicTiles" className="mb-5">
+          <div className="row g-4">
+            {DEFAULT_CATEGORIES.map((cat) => {
+              const meta = CATEGORY_META[cat] || {
+                label: cat,
+                icon: "bi-journal-code",
+                badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
+                color: "#2563eb",
+                glowColor: "rgba(37, 99, 235, 0.16)",
+                desc: `Curated challenge questions for ${cat}.`,
+                tags: ["Practice", "Challenges", "Code"],
+              };
+              const catProblems = problemsList.filter(
                 (p) => p.category.toLowerCase() === cat.toLowerCase()
-              ).length;
+              );
+              const total = catProblems.length;
+
               return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`category-pill flex-shrink-0 ${
-                    selectedCategory === cat ? "active category-pill-active" : "category-pill-inactive"
-                  }`}
-                >
-                  <i className={`bi ${meta?.icon || "bi-tag-fill"} me-1`}></i>
-                  {cat} ({count})
-                </button>
+                <div key={cat} className="col-12 col-md-6 col-lg-4">
+                  <div
+                    onClick={() => handleSelectTile(cat)}
+                    role="button"
+                    tabIndex={0}
+                    className="kh-topic-card h-100 p-4"
+                    style={{
+                      ["--tile-color" as any]: meta.color,
+                      ["--tile-glow" as any]: meta.glowColor || "rgba(37, 99, 235, 0.14)",
+                    }}
+                  >
+                    {/* Ambient Glow in corner */}
+                    <div className="kh-topic-ambient-glow" />
+
+                    {/* Top Row: Icon + Title (Always in one line, no question count) */}
+                    <div className="d-flex align-items-center gap-3 mb-3 position-relative">
+                      {Boolean(meta.logoSrc || meta.icon) && (
+                        <div className="kh-topic-icon-box">
+                          {meta.logoSrc ? (
+                            <img
+                              src={withBasePath(meta.logoSrc)}
+                              alt={meta.label}
+                              style={{ width: "30px", height: "30px", objectFit: "contain" }}
+                            />
+                          ) : (
+                            <i className={`bi ${meta.icon}`} style={{ fontSize: "1.45rem", color: meta.color }}></i>
+                          )}
+                        </div>
+                      )}
+                      <div className="flex-grow-1 overflow-hidden">
+                        <h2
+                          className="h5 fw-bold text-dark mb-0 kh-topic-title text-nowrap"
+                          style={{
+                            whiteSpace: "nowrap",
+                            fontSize: "1.15rem",
+                            letterSpacing: "-0.01em",
+                          }}
+                        >
+                          {meta.label}
+                        </h2>
+                      </div>
+                    </div>
+
+                    {/* Description */}
+                    <p className="text-muted small mb-4 position-relative kh-topic-desc" style={{ minHeight: "44px", lineHeight: 1.55 }}>
+                      {meta.desc}
+                    </p>
+
+                    {/* Footer Row: Only Start Practice button in one line */}
+                    <div className="pt-3 border-top mt-auto position-relative">
+                      <button
+                        type="button"
+                        className="kh-topic-action-btn w-100 justify-content-center py-2.5"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectTile(cat);
+                        }}
+                      >
+                        <span>Start Practice</span>
+                        <i className="bi bi-arrow-right"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               );
             })}
           </div>
-
-          {/* Live Search & Difficulty Filter Controls */}
-          <div className="row g-2 align-items-center pt-2 border-top">
-            <div className="col-md-7">
-              <div className="input-group">
-                <span className="input-group-text bg-light border-end-0 text-muted">
-                  <i className="bi bi-search"></i>
-                </span>
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  id="knowledgeSearchInput"
-                  className="form-control bg-light border-start-0"
-                  placeholder="Search questions across tiles (e.g. hash map, window functions, XLOOKUP, LRU)..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="col-md-5 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
-              {/* Difficulty Filter Segmented Control */}
-              <div className="difficulty-segmented-control" role="group" aria-label="Difficulty Filter">
-                <button
-                  type="button"
-                  onClick={() => setSelectedDifficulty("All")}
-                  className={`difficulty-pill diff-all ${selectedDifficulty === "All" ? "active" : ""}`}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDifficulty("Easy")}
-                  className={`difficulty-pill diff-easy ${selectedDifficulty === "Easy" ? "active" : ""}`}
-                >
-                  <span className="diff-dot dot-easy"></span>Easy
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDifficulty("Medium")}
-                  className={`difficulty-pill diff-medium ${selectedDifficulty === "Medium" ? "active" : ""}`}
-                >
-                  <span className="diff-dot dot-medium"></span>Medium
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDifficulty("Hard")}
-                  className={`difficulty-pill diff-hard ${selectedDifficulty === "Hard" ? "active" : ""}`}
-                >
-                  <span className="diff-dot dot-hard"></span>Hard
-                </button>
-              </div>
-
-              {searchQuery && (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-secondary"
-                  id="clearSearchBtn"
-                  onClick={() => {
-                    setSearchQuery("");
-                    searchInputRef.current?.focus();
-                  }}
-                >
-                  <i className="bi bi-x-circle me-1"></i> Clear
-                </button>
-              )}
-            </div>
-          </div>
         </div>
-      </div>
+      ) : (
+        /* ========================================================================= */
+        /* 2. INSIDE THE SELECTED TILE: SECTIONS OR QUESTIONS                        */
+        /* ========================================================================= */
+        <div id="selectedTileContainer" className="mb-5">
+          {(() => {
+            const currentSubSections = getSubSectionsForCategory(selectedTile);
 
-      {/* ========================================================================= */}
-      {/* TILES CONTAINER: ONE DEDICATED TILE PER CATEGORY WITH MULTIPLE QUESTIONS */}
-      {/* ========================================================================= */}
-      <div id="problemsWrapper" className="d-flex flex-column gap-4 mb-5">
-        {activeTileCategories.length > 0 ? (
-          activeTileCategories.map((category) => {
-            const meta = CATEGORY_META[category] || {
-              label: category,
-              icon: "bi-journal-code",
-              badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
-              color: "#2563eb",
-              desc: `Curated challenge questions and solutions for ${category}.`,
-            };
-
-            const catProblems = filteredProblems.filter(
-              (p) => p.category.toLowerCase() === category.toLowerCase()
-            );
-
-            const totalInCat = catProblems.length;
-            const currentQIndex = Math.min(
-              Math.max(0, tileIndices[category] || 0),
-              Math.max(0, totalInCat - 1)
-            );
-            const currentProblem = catProblems[currentQIndex] as KnowledgeProblemRecord | undefined;
-
-            const isExpanded = currentProblem ? Boolean(expandedSolutions[currentProblem.id]) : false;
-            const isCopied = currentProblem ? copiedId === currentProblem.id : false;
-            const isSolutionCopied = currentProblem ? copiedSolutionId === currentProblem.id : false;
-
-            return (
-              <div
-                key={category}
-                className="tile-card-wrapper overflow-hidden"
-                id={`tile-${category.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
-              >
-                {/* 1. TILE HEADER */}
-                <div className="tile-header-strip p-3.5 px-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
-                  <div className="d-flex align-items-center gap-3">
-                    <div
-                      className="rounded-3 d-flex align-items-center justify-content-center text-white flex-shrink-0 shadow-sm"
-                      style={{
-                        width: "44px",
-                        height: "44px",
-                        backgroundColor: meta.color,
-                        fontSize: "1.35rem",
-                      }}
-                    >
-                      <i className={`bi ${meta.icon}`}></i>
-                    </div>
-                    <div>
-                      <div className="d-flex align-items-center gap-2 flex-wrap">
-                        <h2 className="h5 fw-bold text-dark mb-0">{meta.label}</h2>
-                        <span className={`badge ${meta.badgeClass} px-2.5 py-1`}>
-                          {totalInCat} {totalInCat === 1 ? "Question" : "Questions"}
-                        </span>
-                      </div>
-                      <p className="text-muted small mb-0 mt-0.5 d-none d-sm-block">{meta.desc}</p>
-                    </div>
-                  </div>
-
-                  {/* Tile Top Controls: Current Question Info + Add Question Button */}
-                  <div className="d-flex align-items-center gap-2 flex-wrap">
-                    {currentProblem && (
-                      <>
-                        <span className="badge bg-light text-secondary border font-monospace px-2.5 py-1">
-                          {`#KH-${String(currentProblem.id).padStart(3, "0")}`}
-                        </span>
-                        {currentProblem.difficulty.toLowerCase() === "easy" ? (
-                          <span className="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1">
-                            <i className="bi bi-check2 me-1"></i>Easy
-                          </span>
-                        ) : currentProblem.difficulty.toLowerCase() === "medium" ? (
-                          <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2.5 py-1">
-                            <i className="bi bi-star-half me-1"></i>Medium
-                          </span>
-                        ) : (
-                          <span className="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1">
-                            <i className="bi bi-fire me-1"></i>Hard
-                          </span>
-                        )}
-                      </>
-                    )}
-
+            if (currentSubSections && activeSubSection === null) {
+              return (
+                <div id="domainSectionsView">
+                  {/* Top Bar with Back Button */}
+                  <div className="mb-4 pb-2 border-bottom">
                     <button
                       type="button"
-                      className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1.5 fw-semibold"
-                      onClick={() => openAddModal(category)}
-                      title={`Add another question to ${meta.label}`}
+                      className="btn btn-outline-secondary btn-sm rounded-pill px-3.5 py-1.5 d-inline-flex align-items-center gap-2 fw-semibold shadow-xs"
+                      onClick={() => handleSelectTile(null)}
                     >
-                      <i className="bi bi-plus-lg"></i>
-                      <span>Add Question</span>
+                      <i className="bi bi-arrow-left"></i>
+                      <span>Back to All 6 Tiles</span>
                     </button>
                   </div>
-                </div>
 
-                {/* 2. TILE QUESTION CONTENT */}
-                <div className="card-body p-4">
-                  {currentProblem ? (
-                    <div>
-                      {/* Question Subheader Strip */}
-                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                        <span className="text-muted small fw-semibold">
-                          <i className="bi bi-patch-question-fill text-primary me-1"></i>
-                          Question {currentQIndex + 1} of {totalInCat}
-                        </span>
-                        {currentProblem.video_url && (
-                          <span className="text-muted small d-inline-flex align-items-center gap-1">
-                            <i className="bi bi-camera-video me-1 text-danger"></i>Video Walkthrough
-                          </span>
-                        )}
-                      </div>
+                  {/* 10 Section Tiles Grid */}
+                  <div className="row g-4">
+                    {currentSubSections.map((sec) => (
+                      <div key={sec.id} className="col-12 col-md-6 col-lg-4">
+                        <div
+                          onClick={() => {
+                            handleSelectSubSection(sec.id);
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          className="kh-topic-card h-100 p-4"
+                          style={{
+                            ["--tile-color" as any]: sec.color,
+                            ["--tile-glow" as any]: sec.glowColor,
+                          }}
+                        >
+                          <div className="kh-topic-ambient-glow" />
 
-                      <h3 className="h5 fw-bold text-dark mb-3">{currentProblem.title}</h3>
-
-                      {/* Problem Statement */}
-                      <div
-                        className="problem-statement-text text-secondary mb-3"
-                        style={{ whiteSpace: "pre-line", lineHeight: 1.65, fontSize: "0.95rem" }}
-                      >
-                        {currentProblem.problem_statement}
-                      </div>
-
-                      {/* Code Box Canvas (VS Code Pylance Dark Editor) */}
-                      <div className="mb-4">
-                        <div className="card border-0 rounded-3 overflow-hidden shadow-sm pylance-editor-card">
-                          <div className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom pylance-header">
-                            <span className="small text-white-50 font-monospace">
-                              <i className="bi bi-terminal-fill me-1 text-primary"></i>
-                              {category} Code Playground
-                            </span>
-                            <button
-                              type="button"
-                              className={`btn btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5 btn-copy-code btn-pylance-copy ${
-                                isCopied ? "btn-success text-white" : ""
-                              }`}
-                              style={{ fontSize: "0.78rem" }}
-                              onClick={() =>
-                                copyCode(
-                                  currentProblem.id,
-                                  currentProblem.python_code ||
-                                    currentProblem.sample_input_output ||
-                                    "# Code snippet for " + currentProblem.title
-                                )
-                              }
-                            >
-                              <i className={isCopied ? "bi bi-check2 text-white" : "bi bi-clipboard"}></i>
-                              <span className="copy-text">{isCopied ? "Copied!" : "Copy Code"}</span>
-                            </button>
-                          </div>
-                          <div className="p-3 pylance-canvas position-relative">
-                            <pre
-                              className="m-0 font-monospace pylance-pre"
-                              style={{ tabSize: 4, whiteSpace: "pre", overflowX: "auto" }}
-                            >
-                              <code
-                                className="language-python"
-                                dangerouslySetInnerHTML={{
-                                  __html: highlightPython(
-                                    currentProblem.python_code ||
-                                      currentProblem.sample_input_output ||
-                                      "# Code will be loaded here"
-                                  ),
-                                }}
-                              />
-                            </pre>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Action Buttons Bar: View Solution & Watch Video */}
-                      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
-                        <div className="d-flex flex-wrap align-items-center gap-2">
-                          <button
-                            type="button"
-                            className={`btn btn-outline-primary d-inline-flex align-items-center gap-2 btn-toggle-solution ${
-                              isExpanded ? "active" : ""
-                            }`}
-                            onClick={() => toggleSolution(currentProblem.id)}
-                            title="Toggle verified solution code and approach"
-                          >
-                            <i className="bi bi-code-slash"></i>
-                            <span className="btn-text">
-                              {isExpanded ? "Hide Solution" : "View Solution"}
-                            </span>
-                          </button>
-
-                          {currentProblem.video_url && (
-                            <button
-                              type="button"
-                              className="btn btn-primary-datadrix d-inline-flex align-items-center gap-2 btn-open-video"
-                              onClick={() => openVideo(currentProblem)}
-                              title="Watch mentor step-by-step video walkthrough"
-                            >
-                              <svg
-                                className="btn-video-outline-icon"
-                                width="15"
-                                height="15"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <polygon points="6 3 20 12 6 21 6 3"></polygon>
-                              </svg>
-                              <span>Watch Video</span>
-                            </button>
-                          )}
-
-                          {/* Navigation Buttons: Directly to the right of Watch Video */}
-                          <div className="d-inline-flex align-items-center gap-2 ms-sm-2">
-                            <button
-                              type="button"
-                              className="btn btn-outline-secondary d-inline-flex align-items-center gap-1.5 px-3 py-1.5 fw-semibold"
-                              style={{ borderRadius: "50rem", fontSize: "0.85rem" }}
-                              disabled={currentQIndex === 0}
-                              onClick={() => handlePrevQuestion(category)}
-                              title="Previous question"
-                            >
-                              <i className="bi bi-chevron-left"></i>
-                              <span>Previous</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              className="btn btn-primary-datadrix d-inline-flex align-items-center gap-1.5 px-3.5 py-1.5 fw-semibold"
-                              style={{ borderRadius: "50rem", fontSize: "0.85rem" }}
-                              disabled={totalInCat <= 1 || currentQIndex >= totalInCat - 1}
-                              onClick={() => handleNextQuestion(category, totalInCat)}
-                              title="Next question"
-                            >
-                              <span>Next</span>
-                              <i className="bi bi-chevron-right"></i>
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Question counter & direct jump pills */}
-                        <div className="d-flex align-items-center gap-2">
-                          <span className="badge bg-light text-secondary border px-2.5 py-1.5 font-monospace" style={{ fontSize: "0.8rem" }}>
-                            Question {currentQIndex + 1} of {totalInCat}
-                          </span>
-                          {totalInCat > 1 && (
-                            <div className="d-flex align-items-center gap-1">
-                              {catProblems.map((_, idx) => (
-                                <button
-                                  key={idx}
-                                  type="button"
-                                  className={`btn btn-sm p-0 rounded-circle d-inline-flex align-items-center justify-content-center ${
-                                    idx === currentQIndex
-                                      ? "btn-primary-datadrix text-white fw-bold shadow-xs"
-                                      : "btn-outline-secondary border text-muted"
-                                  }`}
-                                  style={{ width: "26px", height: "26px", fontSize: "0.75rem" }}
-                                  onClick={() => handleJumpQuestion(category, idx)}
-                                  title={`Jump to Question ${idx + 1}`}
-                                >
-                                  {idx + 1}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Collapsible Solution Drawer */}
-                      {isExpanded && (
-                        <div className="mt-3" id={`solutionCollapse-${currentProblem.id}`}>
-                          <div
-                            className="card border rounded-3 overflow-hidden solution-card shadow-sm"
-                            style={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0" }}
-                          >
+                          {/* Top Row: Icon + Title */}
+                          <div className="d-flex align-items-center gap-3 mb-3 position-relative">
                             <div
-                              className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom"
-                              style={{ backgroundColor: "#f8fafc", borderColor: "#e2e8f0" }}
+                              className="kh-topic-icon-box"
+                              style={{
+                                backgroundColor: `${sec.color}10`,
+                                borderColor: `${sec.color}25`,
+                              }}
                             >
-                              <span className="small fw-semibold text-dark">
-                                <i className="bi bi-check2-circle text-success me-1"></i> Verified Solution
-                              </span>
-                              <button
-                                type="button"
-                                className={`btn btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5 btn-copy-code ${
-                                  isSolutionCopied ? "btn-success text-white" : "btn-outline-secondary"
-                                }`}
-                                style={{ fontSize: "0.78rem" }}
-                                onClick={() => copySolutionCode(currentProblem.id, currentProblem.solution_code)}
-                              >
-                                <i className={isSolutionCopied ? "bi bi-check2 text-white" : "bi bi-clipboard"}></i>
-                                <span className="copy-text">
-                                  {isSolutionCopied ? "Copied!" : "Copy Code"}
-                                </span>
-                              </button>
+                              <i className={`bi ${sec.icon}`} style={{ fontSize: "1.35rem", color: sec.color }}></i>
                             </div>
-
-                            <div className="p-3 bg-white solution-canvas position-relative">
-                              <pre
-                                className="m-0 font-monospace"
+                            <div className="flex-grow-1 overflow-hidden">
+                              <h2
+                                className="h6 fw-bold text-dark mb-0 kh-topic-title text-nowrap"
                                 style={{
-                                  tabSize: 4,
-                                  whiteSpace: "pre",
-                                  overflowX: "auto",
-                                  backgroundColor: "#ffffff",
-                                  fontSize: "0.885rem",
-                                  lineHeight: 1.65,
-                                  color: "#0f172a",
+                                  whiteSpace: "nowrap",
+                                  fontSize: selectedTile === "Apache Pyspark" ? "0.94rem" : "0.96rem",
+                                  letterSpacing: "-0.01em",
                                 }}
                               >
-                                <code
-                                  className="language-python"
-                                  style={{ color: "#0f172a", backgroundColor: "transparent" }}
-                                  dangerouslySetInnerHTML={{
-                                    __html: highlightPython(currentProblem.solution_code),
-                                  }}
-                                />
-                              </pre>
+                                {sec.title}
+                              </h2>
                             </div>
                           </div>
+
+                          {/* Description */}
+                          <p className="text-muted small mb-4 position-relative kh-topic-desc" style={{ minHeight: "44px", lineHeight: 1.55 }}>
+                            {sec.desc}
+                          </p>
+
+                          {/* Footer Row: Start Practice button */}
+                          <div className="pt-3 border-top mt-auto position-relative">
+                            <button
+                              type="button"
+                              className="kh-topic-action-btn w-100 justify-content-center py-2.5"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSelectSubSection(sec.id);
+                              }}
+                            >
+                              <span>Start Practice</span>
+                              <i className="bi bi-arrow-right"></i>
+                            </button>
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-center py-5">
-                      <div className="mb-2 text-muted fs-1">
-                        <i className="bi bi-journal-plus"></i>
                       </div>
-                      <h4 className="h6 fw-bold text-dark mb-1">No Questions Under This Tile Yet</h4>
-                      <p className="text-muted small mb-3">
-                        Be the first to add a practice challenge question to this topic tile.
-                      </p>
+                    ))}
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              /* B. When a section is chosen OR other topic selected -> Render Question Viewer */
+              <div>
+                {/* Top Bar with Back Button & Quick Switcher */}
+                <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+                  <div className="d-flex align-items-center gap-2">
+                    {currentSubSections && activeSubSection !== null ? (
                       <button
                         type="button"
-                        className="btn btn-primary-datadrix btn-sm px-3"
-                        onClick={() => openAddModal(category)}
+                        className="btn btn-outline-secondary btn-sm rounded-pill px-3.5 py-1.5 d-inline-flex align-items-center gap-2 fw-semibold shadow-xs"
+                        onClick={() => handleSelectSubSection(null)}
                       >
-                        <i className="bi bi-plus-circle me-1"></i> Add First Question
+                        <i className="bi bi-arrow-left"></i>
+                        <span>Back to {selectedTile} Topics</span>
                       </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm rounded-pill px-3.5 py-1.5 d-inline-flex align-items-center gap-2 fw-semibold shadow-xs"
+                        onClick={() => handleSelectTile(null)}
+                      >
+                        <i className="bi bi-arrow-left"></i>
+                        <span>Back to All 6 Tiles</span>
+                      </button>
+                    )}
+                    {currentSubSections && activeSubSection !== null && (
+                      <button
+                        type="button"
+                        className="btn btn-light btn-sm rounded-pill px-2.5 py-1 text-muted border small"
+                        onClick={() => handleSelectTile(null)}
+                      >
+                        All 6 Tiles
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Quick Domain Switcher (hide when under a sub-section category) */}
+                  {!currentSubSections && (
+                    <div className="d-flex align-items-center gap-1.5 overflow-x-auto pb-1">
+                      <span className="small text-muted fw-semibold me-1 d-none d-md-inline">Tiles:</span>
+                      {DEFAULT_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          className={`btn btn-sm rounded-pill px-2.5 py-1 fw-semibold ${selectedTile === cat
+                            ? "btn-primary-datadrix text-white shadow-xs"
+                            : "btn-light text-secondary border"
+                            }`}
+                          style={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}
+                          onClick={() => handleSelectTile(cat)}
+                        >
+                          {cat}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
 
-                {/* 3. TILE FOOTER: PREVIOUS / NEXT QUESTION BUTTONS & JUMP CONTROLS */}
-                {totalInCat > 0 && (
-                  <div className="tile-footer-bar p-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
-                    {/* Previous Button */}
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary btn-tile-nav shadow-xs"
-                      disabled={currentQIndex === 0}
-                      onClick={() => handlePrevQuestion(category)}
-                      title="Navigate to previous question under this tile"
+                {/* Render selected tile's question card */}
+                {(() => {
+                  const category = selectedTile;
+                  const meta = CATEGORY_META[category] || {
+                    label: category,
+                    icon: "bi-journal-code",
+                    badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
+                    color: "#2563eb",
+                    desc: `Curated challenge questions and solutions for ${category}.`,
+                  };
+
+                  const activeSectionObj =
+                    currentSubSections && activeSubSection
+                      ? currentSubSections.find((s) => s.id === activeSubSection)
+                      : null;
+
+                  const allCatProblems = problemsList.filter(
+                    (p) => p.category.toLowerCase() === category.toLowerCase()
+                  );
+
+                  const catProblems = activeSectionObj
+                    ? allCatProblems.filter(
+                      (p) =>
+                        p.sub_section === activeSectionObj.id ||
+                        activeSectionObj.problemIds.includes(p.id)
+                    )
+                    : allCatProblems;
+
+                  const hasEasy = catProblems.some((p) => p.difficulty === "Easy");
+                  const hasHard = catProblems.some((p) => p.difficulty === "Hard");
+                  let basicProblems: KnowledgeProblemRecord[] = [];
+                  let advanceProblems: KnowledgeProblemRecord[] = [];
+
+                  if (hasHard) {
+                    basicProblems = catProblems.filter((p) => p.difficulty !== "Hard");
+                    advanceProblems = catProblems.filter((p) => p.difficulty === "Hard");
+                  } else if (hasEasy) {
+                    basicProblems = catProblems.filter((p) => p.difficulty === "Easy");
+                    advanceProblems = catProblems.filter((p) => p.difficulty !== "Easy");
+                  } else {
+                    const splitIdx = Math.ceil(catProblems.length / 2);
+                    basicProblems = catProblems.slice(0, splitIdx);
+                    advanceProblems = catProblems.slice(splitIdx);
+                  }
+
+                  const displayTitle = activeSectionObj ? activeSectionObj.title : meta.label;
+                  const displayColor = activeSectionObj ? activeSectionObj.color : (meta.color || "#2563eb");
+                  const sectionKeyId = activeSectionObj ? activeSectionObj.id : categoryToSlug(category);
+
+                  const basicWithDummy = [
+                    ...basicProblems,
+                    ...buildDummySectionProblems(category, displayTitle, sectionKeyId, "Basic"),
+                  ];
+                  const advanceWithDummy = [
+                    ...advanceProblems,
+                    ...buildDummySectionProblems(category, displayTitle, sectionKeyId, "Advance"),
+                  ];
+
+                  const problemSections = [
+                    {
+                      key: `${category}:${activeSubSection || "all"}:basic`,
+                      title: "Basic Problem",
+                      badgeNum: "01",
+                      badgeClass: "bg-success-subtle text-success border border-success-subtle",
+                      problems: basicWithDummy,
+                    },
+                    {
+                      key: `${category}:${activeSubSection || "all"}:advance`,
+                      title: "Advance Problem",
+                      badgeNum: "02",
+                      badgeClass: "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+                      problems: advanceWithDummy,
+                    },
+                  ];
+
+                  return (
+                    <div
+                      key={category + (activeSubSection ? `-${activeSubSection}` : "")}
+                      id={`tile-${category.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
                     >
-                      <i className="bi bi-chevron-left"></i>
-                      <span>Previous Question</span>
-                    </button>
-
-                    {/* Quick Question Select Indicator */}
-                    <div className="d-flex align-items-center gap-2 flex-wrap justify-content-center">
-                      <span className="text-muted small fw-semibold">
-                        Question <strong className="text-dark">{currentQIndex + 1}</strong> of{" "}
-                        <strong className="text-dark">{totalInCat}</strong>
-                      </span>
-                      {totalInCat > 1 && (
-                        <div className="d-flex align-items-center gap-1 ms-1">
-                          {catProblems.map((_, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              className={`tile-q-btn border ${
-                                idx === currentQIndex
-                                  ? "btn-primary-datadrix text-white shadow-xs border-primary"
-                                  : "btn-light text-secondary border"
-                              }`}
-                              onClick={() => handleJumpQuestion(category, idx)}
-                              title={`Jump directly to Question ${idx + 1}`}
-                            >
-                              {idx + 1}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Next Button & Add Question CTA */}
-                    <div className="d-flex align-items-center gap-2">
-                      <button
-                        type="button"
-                        className="btn btn-primary-datadrix btn-tile-nav shadow-xs"
-                        disabled={currentQIndex >= totalInCat - 1}
-                        onClick={() => handleNextQuestion(category, totalInCat)}
-                        title="Navigate to next question under this tile"
+                      {/* 1. TOPIC HEADER STRIP */}
+                      <div
+                        className="tile-card-wrapper overflow-hidden mb-4"
+                        style={{
+                          borderLeft: `4px solid ${displayColor}`,
+                        }}
                       >
-                        <span>Next Question</span>
-                        <i className="bi bi-chevron-right"></i>
-                      </button>
+                        <div className="tile-header-strip py-3.5 px-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 border-bottom-0">
+                          <div className="d-flex align-items-center gap-3 flex-wrap">
+                            {activeSectionObj ? (
+                              <div
+                                className="d-flex align-items-center justify-content-center bg-white rounded-3 border p-1 shadow-xs"
+                                style={{ width: "42px", height: "42px" }}
+                              >
+                                <i className={`bi ${activeSectionObj.icon}`} style={{ fontSize: "1.3rem", color: activeSectionObj.color }}></i>
+                              </div>
+                            ) : (
+                              Boolean(meta.logoSrc || meta.icon) && (
+                                <div
+                                  className="d-flex align-items-center justify-content-center bg-white rounded-3 border p-1 shadow-xs"
+                                  style={{ width: "42px", height: "42px" }}
+                                >
+                                  {meta.logoSrc ? (
+                                    <img
+                                      src={withBasePath(meta.logoSrc)}
+                                      alt={meta.label}
+                                      style={{ width: "26px", height: "26px", objectFit: "contain" }}
+                                    />
+                                  ) : (
+                                    <i className={`bi ${meta.icon}`} style={{ fontSize: "1.3rem", color: meta.color }}></i>
+                                  )}
+                                </div>
+                              )
+                            )}
+                            <div>
+                              <h2
+                                className="fw-bold mb-0 kh-section-heading"
+                                style={{
+                                  color: "#0f172a",
+                                  fontSize: "1.35rem",
+                                  fontWeight: 700,
+                                  letterSpacing: "-0.015em",
+                                }}
+                              >
+                                {displayTitle}
+                              </h2>
+                            </div>
+                          </div>
+
+                          {/* Tile Top Controls */}
+                          <div className="d-flex align-items-center gap-2 flex-wrap">
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1.5 fw-semibold"
+                                onClick={() => openAddModal(category)}
+                                title={`Add another question to ${meta.label}`}
+                              >
+                                <i className="bi bi-plus-lg"></i>
+                                <span>Add Question</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 2. TWO STACKED SECTIONS: BASIC PROBLEM & ADVANCE PROBLEM */}
+                      <div className="d-flex flex-column gap-4">
+                        {problemSections.map((sec) => {
+                          const totalInSec = sec.problems.length;
+                          const secIndex = Math.min(
+                            Math.max(0, tileIndices[sec.key] || 0),
+                            Math.max(0, totalInSec - 1)
+                          );
+                          const problem = sec.problems[secIndex] as KnowledgeProblemRecord | undefined;
+                          const isExpanded = problem ? Boolean(expandedSolutions[problem.id]) : false;
+                          const isCopied = problem ? copiedId === problem.id : false;
+                          const isSolutionCopied = problem ? copiedSolutionId === problem.id : false;
+
+                          return (
+                            <div
+                              key={sec.key}
+                              className="tile-card-wrapper overflow-hidden"
+                              style={{
+                                borderLeft: `4px solid ${displayColor}`,
+                              }}
+                            >
+                              <div className="tile-header-strip py-2.5 px-4 d-flex justify-content-between align-items-center gap-2">
+                                <div className="d-flex align-items-center gap-2">
+                                  <span
+                                    className={`badge rounded-pill px-2.5 py-1 fw-bold ${sec.badgeClass}`}
+                                    style={{ fontSize: "0.78rem" }}
+                                  >
+                                    {sec.badgeNum}
+                                  </span>
+                                  <h3
+                                    className="h6 fw-bold mb-0 text-dark"
+                                    style={{ fontSize: "1.02rem" }}
+                                  >
+                                    {sec.title}
+                                  </h3>
+                                </div>
+                                <div className="d-flex align-items-center gap-2">
+                                  {problem?.video_url && (
+                                    <span className="text-muted small d-none d-sm-inline-flex align-items-center gap-1">
+                                      <i className="bi bi-camera-video me-1 text-danger"></i>Video Walkthrough
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {problem ? (
+                                <div className="card-body p-4">
+                                  <h4 className="h5 fw-bold text-dark mb-3">{problem.title}</h4>
+
+                                  {/* Problem Statement */}
+                                  <div
+                                    className="problem-statement-text text-secondary mb-3"
+                                    style={{ whiteSpace: "pre-line", lineHeight: 1.65, fontSize: "0.95rem" }}
+                                  >
+                                    {problem.problem_statement}
+                                  </div>
+
+                                  {/* Code Box Canvas (VS Code Pylance Dark Editor) */}
+                                  <div className="mb-4">
+                                    <div className="card border-0 rounded-3 overflow-hidden shadow-sm pylance-editor-card">
+                                      <div className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom pylance-header">
+                                        <span className="small text-white-50 font-monospace">
+                                          <i className="bi bi-terminal-fill me-1 text-primary"></i>
+                                          {category} Code Playground
+                                        </span>
+                                        <button
+                                          type="button"
+                                          className={`btn btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5 btn-copy-code btn-pylance-copy ${isCopied ? "btn-success text-white" : ""
+                                            }`}
+                                          style={{ fontSize: "0.78rem" }}
+                                          onClick={() =>
+                                            copyCode(
+                                              problem.id,
+                                              problem.python_code ||
+                                              problem.sample_input_output ||
+                                              "# Code snippet for " + problem.title
+                                            )
+                                          }
+                                        >
+                                          <i className={isCopied ? "bi bi-check2 text-white" : "bi bi-clipboard"}></i>
+                                          <span className="copy-text">{isCopied ? "Copied!" : "Copy Code"}</span>
+                                        </button>
+                                      </div>
+                                      <div className="p-3 pylance-canvas position-relative">
+                                        <pre
+                                          className="m-0 font-monospace pylance-pre"
+                                          style={{ tabSize: 4, whiteSpace: "pre", overflowX: "auto" }}
+                                        >
+                                          <code
+                                            className="language-python"
+                                            dangerouslySetInnerHTML={{
+                                              __html: highlightPython(
+                                                problem.python_code ||
+                                                problem.sample_input_output ||
+                                                "# Code will be loaded here"
+                                              ),
+                                            }}
+                                          />
+                                        </pre>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Action Buttons Bar: Left (View Solution & Watch Video), Middle (Question Counter), Right (Previous & Next) */}
+                                  <div className="kh-action-bar pt-3 border-top">
+                                    {/* Left: View Solution & Watch Video */}
+                                    <div className="kh-action-primary">
+                                      <button
+                                        type="button"
+                                        className={`btn btn-outline-primary d-inline-flex align-items-center gap-2 btn-toggle-solution ${isExpanded ? "active" : ""
+                                          }`}
+                                        onClick={() => toggleSolution(problem.id)}
+                                        title="Toggle verified solution code and approach"
+                                      >
+                                        <i className="bi bi-code-slash"></i>
+                                        <span className="btn-text">
+                                          {isExpanded ? "Hide Solution" : "View Solution"}
+                                        </span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        className="btn btn-primary-datadrix d-inline-flex align-items-center gap-2 btn-open-video"
+                                        onClick={() => openVideo(problem)}
+                                        title="Watch mentor step-by-step video walkthrough"
+                                      >
+                                        <svg
+                                          className="btn-video-outline-icon"
+                                          width="15"
+                                          height="15"
+                                          viewBox="0 0 24 24"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          strokeWidth="2.2"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          aria-hidden="true"
+                                        >
+                                          <polygon points="6 3 20 12 6 21 6 3"></polygon>
+                                        </svg>
+                                        <span>Watch Video</span>
+                                      </button>
+                                    </div>
+
+                                    {/* Middle: Question counter indicator */}
+                                    <div className="kh-action-counter">
+                                      <span className="badge bg-light text-secondary border px-2.5 py-1.5 font-monospace" style={{ fontSize: "0.8rem" }}>
+                                        Question {secIndex + 1} of {totalInSec}
+                                      </span>
+                                    </div>
+
+                                    {/* Right: Previous & Next buttons */}
+                                    <div className="kh-action-nav">
+                                      <button
+                                        type="button"
+                                        className="btn btn-outline-secondary d-inline-flex align-items-center gap-1 fw-semibold"
+                                        style={{ height: "38px", borderRadius: "8px", fontSize: "0.875rem", padding: "0.375rem 0.85rem" }}
+                                        disabled={secIndex === 0}
+                                        onClick={() => handlePrevQuestion(sec.key)}
+                                        title="Previous question"
+                                      >
+                                        <i className="bi bi-chevron-left"></i>
+                                        <span>Previous</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        className="btn btn-outline-secondary d-inline-flex align-items-center gap-1 fw-semibold"
+                                        style={{ height: "38px", borderRadius: "8px", fontSize: "0.875rem", padding: "0.375rem 0.85rem" }}
+                                        disabled={secIndex >= totalInSec - 1}
+                                        onClick={() => handleNextQuestion(sec.key, totalInSec)}
+                                        title="Next question"
+                                      >
+                                        <span>Next</span>
+                                        <i className="bi bi-chevron-right"></i>
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {/* Collapsible Solution Drawer */}
+                                  {isExpanded && (
+                                    <div className="mt-3" id={`solutionCollapse-${problem.id}`}>
+                                      <div
+                                        className="card border rounded-3 overflow-hidden solution-card shadow-sm"
+                                        style={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0" }}
+                                      >
+                                        <div
+                                          className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom"
+                                          style={{ backgroundColor: "#f8fafc", borderColor: "#e2e8f0" }}
+                                        >
+                                          <span className="small fw-semibold text-dark">
+                                            <i className="bi bi-check2-circle text-success me-1"></i> Verified Solution
+                                          </span>
+                                          <button
+                                            type="button"
+                                            className={`btn btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5 btn-copy-code ${isSolutionCopied ? "btn-success text-white" : "btn-outline-secondary"
+                                              }`}
+                                            style={{ fontSize: "0.78rem" }}
+                                            onClick={() => copySolutionCode(problem.id, problem.solution_code)}
+                                          >
+                                            <i className={isSolutionCopied ? "bi bi-check2 text-white" : "bi bi-clipboard"}></i>
+                                            <span className="copy-text">
+                                              {isSolutionCopied ? "Copied!" : "Copy Code"}
+                                            </span>
+                                          </button>
+                                        </div>
+
+                                        <div className="p-3 bg-white solution-canvas position-relative">
+                                          <pre
+                                            className="m-0 font-monospace"
+                                            style={{
+                                              tabSize: 4,
+                                              whiteSpace: "pre",
+                                              overflowX: "auto",
+                                              backgroundColor: "#ffffff",
+                                              fontSize: "0.885rem",
+                                              lineHeight: 1.65,
+                                              color: "#0f172a",
+                                            }}
+                                          >
+                                            <code
+                                              className="language-python"
+                                              style={{ color: "#0f172a", backgroundColor: "transparent" }}
+                                              dangerouslySetInnerHTML={{
+                                                __html: highlightPython(problem.solution_code),
+                                              }}
+                                            />
+                                          </pre>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="card-body p-4 text-center py-4">
+                                  <div className="mb-2 text-muted fs-2">
+                                    <i className="bi bi-journal-plus"></i>
+                                  </div>
+                                  <h4 className="h6 fw-bold text-dark mb-1">No {sec.title} Questions Yet</h4>
+                                  <p className="text-muted small mb-3">
+                                    Add a challenge question to populate this {sec.title.toLowerCase()} section.
+                                  </p>
+                                  {isAdmin && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary-datadrix btn-sm px-3"
+                                      onClick={() => openAddModal(category)}
+                                    >
+                                      <i className="bi bi-plus-circle me-1"></i> Add First Question
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            );
-          })
-        ) : (
-          <div className="card border shadow-sm rounded-4 p-5 text-center bg-white mb-5">
-            <div className="mb-3 text-muted display-4">
-              <i className="bi bi-journal-x"></i>
+                  );
+              })()}
             </div>
-            <h2 className="h5 fw-bold text-dark mb-1">No Challenges Found</h2>
-            <p className="text-muted mb-3">No problems match your selected category or search filter.</p>
-            <button
-              type="button"
-              className="btn btn-primary-datadrix"
-              onClick={() => {
-                setSelectedCategory("All");
-                setSelectedDifficulty("All");
-                setSearchQuery("");
-              }}
-            >
-              <i className="bi bi-arrow-counterclockwise me-1"></i> Reset Filters
-            </button>
-          </div>
-        )}
+          );
+        })()}
       </div>
+    )}
 
       {/* ========================================================================= */}
-      {/* ADD QUESTION MODAL (DYNAMICALLY ADDS MULTIPLE QUESTIONS UNDER ANY TILE)  */}
+      {/* ADD QUESTION MODAL (ADMIN ONLY)                                           */}
       {/* ========================================================================= */}
-      {isAddModalOpen && (
+      {isAdmin && isAddModalOpen && (
         <div
           className="modal fade show d-block modal-backdrop-blur"
           tabIndex={-1}
@@ -1384,7 +2069,9 @@ export default function KnowledgeHubView({
                         onChange={(e) => setFormSolutionLanguage(e.target.value)}
                       >
                         <option value="python">Python 3</option>
-                        <option value="sql">SQL</option>
+                        <option value="java">Java</option>
+                        <option value="sql">SQL (MySQL)</option>
+                        <option value="pyspark">PySpark</option>
                         <option value="dax">DAX</option>
                         <option value="excel">Excel Formula</option>
                       </select>
@@ -1476,283 +2163,6 @@ export default function KnowledgeHubView({
           </div>
         </div>
       )}
-
-      {/* ========================================================================= */}
-      {/* CENTERED CINEMA VIDEO PLAYER MODAL (OPENS EXACTLY IN CENTER OF SCREEN) */}
-      {/* ========================================================================= */}
-      <div
-        className={`modal fade ${activeVideo ? "show d-block" : ""}`}
-        id="videoPlayerModal"
-        tabIndex={-1}
-        aria-labelledby="videoPlayerModalLabel"
-        aria-modal={activeVideo ? "true" : undefined}
-        aria-hidden={!activeVideo}
-        role="dialog"
-        style={{
-          display: activeVideo ? "block" : "none",
-          backgroundColor: activeVideo ? "rgba(0, 0, 0, 0.75)" : "transparent",
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) closeVideo();
-        }}
-      >
-        <div className="modal-dialog modal-dialog-centered modal-xl">
-          <div
-            className="modal-content border-0 shadow-lg rounded-4 overflow-hidden bg-dark text-white"
-            style={{ boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.75) !important" }}
-          >
-            {/* Modal Header */}
-            <div className="modal-header border-bottom border-secondary bg-black py-2.5 px-4 d-flex justify-content-between align-items-center">
-              <div className="d-flex align-items-center gap-3 overflow-hidden me-3">
-                <div
-                  className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center shadow-sm"
-                  style={{ width: "36px", height: "36px", flexShrink: 0 }}
-                >
-                  <i className="bi bi-camera-video-fill fs-5"></i>
-                </div>
-                <div className="overflow-hidden">
-                  <div className="d-flex align-items-center gap-2 mb-0.5">
-                    <span
-                      className="badge bg-primary text-uppercase"
-                      id="modalVideoCategory"
-                      style={{ fontSize: "0.65rem", letterSpacing: "0.5px" }}
-                    >
-                      {activeVideo?.category || "Category"}
-                    </span>
-                    <span
-                      className="badge bg-secondary text-light font-monospace d-none"
-                      id="modalVideoDuration"
-                      style={{ fontSize: "0.675rem" }}
-                    >
-                      {activeVideo?.video_duration || "10:00"}
-                    </span>
-                    <span
-                      className="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5"
-                      style={{ fontSize: "0.65rem" }}
-                    >
-                      Official Video Solution
-                    </span>
-                  </div>
-                  <h2
-                    className="modal-title h6 fw-bold text-white text-truncate mb-0"
-                    id="videoPlayerModalLabel"
-                    style={{ fontSize: "0.95rem" }}
-                  >
-                    {activeVideo?.video_title || activeVideo?.title || "Video Walkthrough"}
-                  </h2>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn-close btn-close-white"
-                aria-label="Close modal"
-                onClick={closeVideo}
-              />
-            </div>
-
-            {/* Video Viewport Frame */}
-            <div className="modal-body p-0 bg-black">
-              <div
-                ref={playerContainerRef}
-                className="video-player-container position-relative bg-black"
-                style={{ width: "100%", aspectRatio: "16 / 9" }}
-              >
-                {activeVideo && (
-                  <iframe
-                    ref={iframeRef}
-                    id="youtubePlayerIframe"
-                    src={getEmbedUrl(activeVideo)}
-                    title="YouTube video player"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      border: "none",
-                      display: "block",
-                      pointerEvents: "auto",
-                    }}
-                  />
-                )}
-
-                {/* Custom Overlay Controls */}
-                <div
-                  className="custom-video-controls position-absolute bottom-0 start-0 end-0 p-3"
-                  style={{
-                    background: "linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.6) 70%, transparent 100%)",
-                    zIndex: 20,
-                  }}
-                >
-                  {/* Timeline Scrubber */}
-                  <div
-                    className="datadrix-progress-bar mb-2 position-relative"
-                    onClick={handleSeek}
-                    style={{ height: "6px", backgroundColor: "rgba(255, 255, 255, 0.2)", cursor: "pointer", borderRadius: "3px" }}
-                  >
-                    <div
-                      className="datadrix-progress-fill"
-                      style={{
-                        height: "100%",
-                        width: `${progressPct}%`,
-                        backgroundColor: "#2563eb",
-                        borderRadius: "3px",
-                      }}
-                    />
-                  </div>
-
-                  <div className="d-flex justify-content-between align-items-center">
-                    {/* Left Controls: Play, Rewind, Forward, Volume, Time */}
-                    <div className="d-flex align-items-center gap-2">
-                      <button
-                        type="button"
-                        className="datadrix-ctrl-btn"
-                        id="customPlayBtn"
-                        title="Play / Pause"
-                        onClick={togglePlayPause}
-                      >
-                        <i className={isPlaying ? "bi bi-pause-fill fs-4" : "bi bi-play-fill fs-4"} />
-                      </button>
-
-                      <button
-                        type="button"
-                        className="datadrix-ctrl-btn"
-                        id="customRewindBtn"
-                        title="Rewind 10s"
-                        onClick={handleRewind}
-                      >
-                        <i className="bi bi-arrow-counterclockwise fs-5"></i>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="datadrix-ctrl-btn"
-                        id="customForwardBtn"
-                        title="Forward 10s"
-                        onClick={handleForward}
-                      >
-                        <i className="bi bi-arrow-clockwise fs-5"></i>
-                      </button>
-
-                      {/* Volume Group */}
-                      <div className="d-flex align-items-center gap-1.5 ms-1">
-                        <button
-                          type="button"
-                          className="datadrix-ctrl-btn p-0"
-                          id="customMuteBtn"
-                          title="Mute / Unmute"
-                          style={{ width: "28px" }}
-                          onClick={toggleMute}
-                        >
-                          <i
-                            className={
-                              isMuted
-                                ? "bi bi-volume-mute-fill fs-5"
-                                : volume < 50
-                                ? "bi bi-volume-down-fill fs-5"
-                                : "bi bi-volume-up-fill fs-5"
-                            }
-                            id="customVolumeIcon"
-                          />
-                        </button>
-                        <input
-                          type="range"
-                          className="form-range"
-                          id="customVolumeSlider"
-                          min="0"
-                          max="100"
-                          value={isMuted ? 0 : volume}
-                          onChange={handleVolumeChange}
-                          style={{ width: "70px", height: "4px", accentColor: "#2563eb", cursor: "pointer" }}
-                        />
-                      </div>
-
-                      {/* Time Readout */}
-                      <div className="text-white-50 font-monospace small ms-2" style={{ fontSize: "0.775rem" }}>
-                        <span className="text-white fw-bold" id="customCurrentTime">
-                          {formatTime(currentSec)}
-                        </span>{" "}
-                        / <span id="customTotalTime">{formatTime(totalDurationSec)}</span>
-                      </div>
-                    </div>
-
-                    {/* Right Controls: Speed, Fullscreen */}
-                    <div className="d-flex align-items-center gap-2">
-                      <div className="dropdown position-relative">
-                        <button
-                          className="btn btn-sm btn-dark border-secondary rounded-pill px-2.5 py-1 text-white small font-monospace dropdown-toggle"
-                          type="button"
-                          id="customSpeedDropdown"
-                          onClick={() => setSpeedDropdownOpen(!speedDropdownOpen)}
-                          style={{ fontSize: "0.75rem" }}
-                        >
-                          <span id="customSpeedText">{playbackSpeed}x</span>
-                        </button>
-                        {speedDropdownOpen && (
-                          <ul
-                            className="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow show position-absolute"
-                            style={{ fontSize: "0.8rem", right: 0, bottom: "100%", marginBottom: "5px" }}
-                          >
-                            {[0.75, 1.0, 1.25, 1.5, 2.0].map((s) => (
-                              <li key={s}>
-                                <button
-                                  className={`dropdown-item py-1.5 custom-speed-opt ${
-                                    playbackSpeed === s ? "active" : ""
-                                  }`}
-                                  type="button"
-                                  onClick={() => changeSpeed(s)}
-                                >
-                                  {s === 1.0 ? "1.0x (Normal)" : `${s}x`}
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        className="datadrix-ctrl-btn"
-                        id="customFullscreenBtn"
-                        title="Toggle Fullscreen"
-                        onClick={toggleFullscreen}
-                      >
-                        <i
-                          className={isFullscreen ? "bi bi-fullscreen-exit fs-5" : "bi bi-fullscreen fs-5"}
-                          id="customFullscreenIcon"
-                        />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Mentor Explanation Drawer */}
-              <div className="w-100 p-4 bg-dark border-top border-secondary" style={{ maxHeight: "24vh", overflowY: "auto" }}>
-                <h3 className="h6 fw-bold text-white mb-2 d-flex align-items-center gap-2" style={{ fontSize: "0.875rem" }}>
-                  <i className="bi bi-mortarboard-fill text-primary"></i> Mentor Step-by-Step Logic &amp; Approach
-                </h3>
-                <div
-                  className="text-light small explanation-body"
-                  id="modalVideoExplanation"
-                  style={{ whiteSpace: "pre-line", lineHeight: 1.6, color: "#cbd5e1 !important", fontSize: "0.85rem" }}
-                >
-                  {activeVideo?.explanation_text || ""}
-                </div>
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="modal-footer border-top border-secondary bg-black py-2.5 px-4 d-flex justify-content-between align-items-center">
-              <span className="text-secondary small" style={{ fontSize: "0.775rem" }}>
-                <i className="bi bi-shield-lock-fill text-primary me-1"></i>Official Datadrix LMS Academic Resource &bull; Confidential
-              </span>
-              <button type="button" className="btn btn-sm btn-secondary px-3" onClick={closeVideo}>
-                <i className="bi bi-x-lg me-1"></i>Close Player
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

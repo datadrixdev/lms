@@ -160,9 +160,9 @@ export default function Sidebar({
 
   const isItemActive = (item: NavItem) => {
     if (item.matchPaths) {
-      return item.matchPaths.includes(pathname);
+      return item.matchPaths.some((p) => pathname === p || pathname.startsWith(p + "/"));
     }
-    return pathname === item.href;
+    return pathname === item.href || (item.href === "/knowledge-hub" && pathname.startsWith("/knowledge-hub/"));
   };
 
   const groups = isAdmin ? ADMIN_NAV_GROUPS : STUDENT_NAV_GROUPS;
@@ -188,7 +188,14 @@ export default function Sidebar({
                 key={item.href}
                 href={item.href}
                 prefetch={true}
-                onClick={isMobileDrawer ? onCloseMobile : undefined}
+                onClick={(e) => {
+                  if (isMobileDrawer && onCloseMobile) {
+                    onCloseMobile();
+                  }
+                  if (item.href === "/knowledge-hub" && typeof window !== "undefined") {
+                    window.dispatchEvent(new CustomEvent("knowledge-hub:reset"));
+                  }
+                }}
                 className={`nav-link-datadrix ${active ? "active" : ""} ${lockedStyle}`}
               >
                 <i className={`bi ${item.icon}`}></i>

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { KnowledgeProblemRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
 
@@ -12,13 +12,88 @@ interface ProblemFormClientProps {
 }
 
 const CATEGORY_CHOICES = [
-  { value: "Python", label: "Python & Data Science" },
-  { value: "DSA", label: "Data Structures & Algorithms" },
-  { value: "Mysql", label: "MySQL Database & SQL" },
-  { value: "PowerBi", label: "Power BI & Business Intelligence" },
-  { value: "Excel", label: "Excel Advanced Analytics" },
-  { value: "Machine Learning", label: "Machine Learning & AI" },
+  { value: "Core Python", label: "Core Python" },
+  { value: "Java Programming", label: "Java Programming" },
+  { value: "DSA with Java", label: "DSA with Java" },
+  { value: "MySQL", label: "MySQL" },
+  { value: "Apache Pyspark", label: "Apache Pyspark" },
+  { value: "Pandas", label: "Pandas" },
 ];
+
+const CORE_PYTHON_TOPIC_CHOICES = [
+  { value: "python-list", label: "Python List" },
+  { value: "python-dictionary", label: "Python Dictionary" },
+  { value: "python-string", label: "Python String" },
+  { value: "tuple-sets", label: "Tuple & Sets" },
+  { value: "list-comprehension", label: "List Comprehension" },
+  { value: "dict-comprehension", label: "Dict Comprehension" },
+  { value: "python-functions", label: "Python Functions" },
+  { value: "while-loop", label: "While Loop" },
+  { value: "lambda-function", label: "Lambda Function" },
+  { value: "pattern-programming", label: "Pattern Programming" },
+];
+
+const APACHE_PYSPARK_TOPIC_CHOICES = [
+  { value: "dataframe-manipulation", label: "Data Manipulation" },
+  { value: "data-selection-filtering", label: "Selection & Filtering" },
+  { value: "data-cleaning", label: "Data Cleaning" },
+  { value: "column-transformations", label: "Column Transformations" },
+  { value: "grouping-aggregation", label: "Group By" },
+  { value: "joins-union-operations", label: "Joins Operations" },
+  { value: "window-functions-ranking", label: "Windows Functions" },
+  { value: "string-conditional-functions", label: "String Functions" },
+  { value: "complex-data-types", label: "Complex Data Types" },
+  { value: "file-handling-data-export", label: "File Handling Export" },
+];
+
+const PANDAS_TOPIC_CHOICES = [
+  { value: "conditional-data-analysis", label: "Conditional Analysis" },
+  { value: "data-cleaning-eda", label: "Data Cleaning & EDA" },
+  { value: "grouping-aggregation", label: "Groupby" },
+  { value: "datetime-operation", label: "Datetime Operation" },
+  { value: "data-transformation", label: "Data Transformation" },
+  { value: "apply-map-lambda", label: "Apply, Map & Lambda" },
+];
+
+const MYSQL_TOPIC_CHOICES = [
+  { value: "filtering-sorting", label: "Filtering & Sorting" },
+  { value: "functions-grouping", label: "Functions & Grouping" },
+  { value: "subqueries", label: "Subqueries" },
+  { value: "window-functions", label: "Window Functions" },
+  { value: "stored-procedures", label: "Stored Procedures" },
+  { value: "triggers-functions", label: "Triggers & Functions" },
+];
+
+const DSA_JAVA_TOPIC_CHOICES = [
+  { value: "array-manipulation", label: "Array Manipulation" },
+  { value: "sorting-algorithms", label: "Sorting Algorithms" },
+  { value: "recursion-backtracking", label: "Recursion & Backtracking" },
+  { value: "stacks-queues", label: "Stacks & Queues" },
+  { value: "hashing-hashmap", label: "Hashing & HashMap" },
+  { value: "graph-algorithms", label: "Graph Algorithms" },
+  { value: "greedy-algorithms", label: "Greedy Algorithms" },
+  { value: "bit-manipulation", label: "Bit Manipulation" },
+  { value: "sliding-window", label: "Sliding Window" },
+  { value: "matrix-problem", label: "Matrix Problem" },
+  { value: "trees-search-problems", label: "Trees Search Problems" },
+  { value: "linked-lists", label: "Linked Lists" },
+];
+
+const JAVA_PROGRAMMING_TOPIC_CHOICES = [
+  { value: "iteration-based-problems", label: "Iteration-Based Problems" },
+  { value: "methods-recursion", label: "Methods & Recursion" },
+  { value: "string-manipulation", label: "String Manipulation" },
+  { value: "collections-framework", label: "Collections Framework" },
+];
+
+const TOPIC_CHOICES_BY_CATEGORY: Record<string, { value: string; label: string }[]> = {
+  "Core Python": CORE_PYTHON_TOPIC_CHOICES,
+  "Apache Pyspark": APACHE_PYSPARK_TOPIC_CHOICES,
+  Pandas: PANDAS_TOPIC_CHOICES,
+  MySQL: MYSQL_TOPIC_CHOICES,
+  "DSA with Java": DSA_JAVA_TOPIC_CHOICES,
+  "Java Programming": JAVA_PROGRAMMING_TOPIC_CHOICES,
+};
 
 const DIFFICULTY_CHOICES = [
   { value: "Easy", label: "Easy" },
@@ -28,12 +103,13 @@ const DIFFICULTY_CHOICES = [
 
 const SOLUTION_LANG_CHOICES = [
   { value: "python", label: "Python 3" },
+  { value: "java", label: "Java" },
   { value: "sql", label: "SQL (MySQL / PostgreSQL)" },
+  { value: "pyspark", label: "PySpark" },
   { value: "dax", label: "DAX (Power BI)" },
   { value: "excel", label: "Excel Formulas / VBA" },
   { value: "javascript", label: "JavaScript" },
   { value: "cpp", label: "C++" },
-  { value: "java", label: "Java" },
 ];
 
 const COURSE_CHOICES = [
@@ -49,9 +125,14 @@ export default function ProblemFormClient({
   isEdit = false,
 }: ProblemFormClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const urlCategory = searchParams.get("category");
+  const urlSubSection = searchParams.get("sub_section");
 
   const [title, setTitle] = useState(initialProblem?.title || "");
-  const [category, setCategory] = useState(initialProblem?.category || "Python");
+  const [category, setCategory] = useState(initialProblem?.category || urlCategory || "Core Python");
+  const [subSection, setSubSection] = useState(initialProblem?.sub_section || urlSubSection || "python-list");
   const [course, setCourse] = useState(initialProblem?.course || "All Courses");
   const [difficulty, setDifficulty] = useState(initialProblem?.difficulty || "Medium");
   const [problemStatement, setProblemStatement] = useState(initialProblem?.problem_statement || "");
@@ -85,6 +166,7 @@ export default function ProblemFormClient({
         id: initialProblem?.id,
         title: title.trim(),
         category,
+        sub_section: TOPIC_CHOICES_BY_CATEGORY[category] ? subSection : null,
         course,
         difficulty,
         problem_statement: problemStatement.trim(),
@@ -111,10 +193,10 @@ export default function ProblemFormClient({
         throw new Error(data.error || "Failed to save competition problem");
       }
 
-      router.push("/admin/competitions");
+      router.push("/admin/knowledge-hub");
       router.refresh();
     } catch (err: any) {
-      setError(err.message || "Failed to save competition problem");
+      setError(err.message || "Failed to save challenge problem");
     } finally {
       setLoading(false);
     }
@@ -126,8 +208,8 @@ export default function ProblemFormClient({
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
           <div className="d-flex align-items-center gap-2 mb-1">
-            <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2.5 py-1 fw-semibold">
-              <i className="bi bi-trophy-fill text-warning me-1"></i> Competition Arena
+            <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 fw-semibold">
+              <i className="bi bi-lightbulb-fill text-primary me-1"></i> Knowledge Hub &amp; Arena
             </span>
             {isEdit && initialProblem && (
               <span className="badge bg-light text-secondary border px-2 py-0.5">
@@ -136,11 +218,11 @@ export default function ProblemFormClient({
             )}
           </div>
           <h1 className="h3 fw-bold text-dark mb-0">
-            {isEdit ? "Edit Competition Problem" : "Author Competition & Arena Problem"}
+            {isEdit ? "Edit Challenge Problem" : "Author Knowledge Hub Challenge Problem"}
           </h1>
         </div>
-        <Link href="/admin/competitions" className="btn btn-secondary-datadrix">
-          <i className="bi bi-arrow-left me-1"></i> Back to Problems
+        <Link href="/admin/knowledge-hub" className="btn btn-secondary-datadrix">
+          <i className="bi bi-arrow-left me-1"></i> Back to Challenges
         </Link>
       </div>
 
@@ -194,7 +276,14 @@ export default function ProblemFormClient({
                   <select
                     className="form-select"
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    onChange={(e) => {
+                      const nextCat = e.target.value;
+                      setCategory(nextCat);
+                      const nextTopics = TOPIC_CHOICES_BY_CATEGORY[nextCat];
+                      if (nextTopics && !nextTopics.some((t) => t.value === subSection)) {
+                        setSubSection(nextTopics[0].value);
+                      }
+                    }}
                     required
                   >
                     {CATEGORY_CHOICES.map((cat) => (
@@ -204,23 +293,43 @@ export default function ProblemFormClient({
                     ))}
                   </select>
                 </div>
-                <div className="col-md-5">
-                  <label className="form-label fw-semibold text-dark">
-                    Target Course Track <span className="text-danger">*</span>
-                  </label>
-                  <select
-                    className="form-select"
-                    value={course}
-                    onChange={(e) => setCourse(e.target.value)}
-                    required
-                  >
-                    {COURSE_CHOICES.map((crs) => (
-                      <option key={crs.value} value={crs.value}>
-                        {crs.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {TOPIC_CHOICES_BY_CATEGORY[category] ? (
+                  <div className="col-md-5">
+                    <label className="form-label fw-semibold text-dark">
+                      {category} Sub-Topic <span className="text-danger">*</span>
+                    </label>
+                    <select
+                      className="form-select border-primary"
+                      value={subSection}
+                      onChange={(e) => setSubSection(e.target.value)}
+                      required
+                    >
+                      {TOPIC_CHOICES_BY_CATEGORY[category].map((topic) => (
+                        <option key={topic.value} value={topic.value}>
+                          {topic.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div className="col-md-5">
+                    <label className="form-label fw-semibold text-dark">
+                      Target Course Track <span className="text-danger">*</span>
+                    </label>
+                    <select
+                      className="form-select"
+                      value={course}
+                      onChange={(e) => setCourse(e.target.value)}
+                      required
+                    >
+                      {COURSE_CHOICES.map((crs) => (
+                        <option key={crs.value} value={crs.value}>
+                          {crs.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="col-md-3">
                   <label className="form-label fw-semibold text-dark">
                     Difficulty Level <span className="text-danger">*</span>
@@ -239,6 +348,26 @@ export default function ProblemFormClient({
                   </select>
                 </div>
               </div>
+
+              {category === "Core Python" && (
+                <div className="mb-3">
+                  <label className="form-label fw-semibold text-dark">
+                    Target Course Track <span className="text-danger">*</span>
+                  </label>
+                  <select
+                    className="form-select"
+                    value={course}
+                    onChange={(e) => setCourse(e.target.value)}
+                    required
+                  >
+                    {COURSE_CHOICES.map((crs) => (
+                      <option key={crs.value} value={crs.value}>
+                        {crs.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div className="mb-3">
                 <label className="form-label fw-semibold text-dark">
@@ -380,7 +509,7 @@ export default function ProblemFormClient({
             </div>
 
             {/* ============================================================ */}
-            {/* SECTION 3: EXPLANATION VIDEO LINK SECTION */}
+            {/* SECTION 3: WALKTHROUGH VIDEO & EXPLANATION */}
             {/* ============================================================ */}
             <div className="card border shadow-sm rounded-4 p-4 p-md-5 bg-white mb-4">
               <div className="d-flex align-items-center gap-2 pb-3 mb-4 border-bottom">
@@ -452,7 +581,7 @@ export default function ProblemFormClient({
               >
                 {loading ? "Saving..." : isEdit ? "Update Problem" : "Publish Challenge"}
               </button>
-              <Link href="/admin/competitions" className="btn btn-light border px-4 py-2">
+              <Link href="/admin/knowledge-hub" className="btn btn-light border px-4 py-2">
                 Cancel
               </Link>
             </div>

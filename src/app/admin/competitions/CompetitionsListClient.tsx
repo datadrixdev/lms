@@ -18,9 +18,19 @@ export default function CompetitionsListClient({
   const router = useRouter();
   const [problems, setProblems] = useState(initialProblems);
   const [selectedCourse, setSelectedCourse] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedDifficulty, setSelectedDifficulty] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const categories = [
+    "Core Python",
+    "Java Programming",
+    "DSA with Java",
+    "MySQL",
+    "Apache Pyspark",
+    "Pandas",
+  ];
 
   const totalProblems = problems.length;
   const easyCount = problems.filter((p) => p.difficulty === "Easy").length;
@@ -30,12 +40,14 @@ export default function CompetitionsListClient({
 
   const filteredProblems = problems.filter((p) => {
     const courseMatch = selectedCourse === "all" || p.course === selectedCourse;
+    const catMatch =
+      selectedCategory === "all" || p.category.toLowerCase() === selectedCategory.toLowerCase();
     const diffMatch = selectedDifficulty === "all" || p.difficulty === selectedDifficulty;
     const searchMatch =
       !searchQuery ||
       p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.category.toLowerCase().includes(searchQuery.toLowerCase());
-    return courseMatch && diffMatch && searchMatch;
+    return courseMatch && catMatch && diffMatch && searchMatch;
   });
 
   async function handleDelete(id: number, title: string) {
@@ -63,7 +75,7 @@ export default function CompetitionsListClient({
               {totalProblems} Published Challenges
             </span>
           </div>
-          <h1 className="h3 fw-bold text-dark mb-0">Competitions</h1>
+          <h1 className="h3 fw-bold text-dark mb-0">Knowledge Hub &amp; Challenge Management</h1>
         </div>
         <div className="d-flex gap-2">
           <Link href="/admin/dashboard" className="btn btn-secondary-datadrix">
@@ -72,7 +84,7 @@ export default function CompetitionsListClient({
           <Link href="/knowledge-hub" className="btn btn-outline-primary" target="_blank">
             <i className="bi bi-eye me-1"></i> View Student Arena
           </Link>
-          <Link href="/admin/competitions/add" className="btn btn-primary-datadrix">
+          <Link href="/admin/knowledge-hub/add" className="btn btn-primary-datadrix">
             <i className="bi bi-plus-circle me-1"></i> Add Problem / Challenge
           </Link>
         </div>
@@ -206,6 +218,38 @@ export default function CompetitionsListClient({
             />
           </div>
         </div>
+
+        {/* Category Filter Pills */}
+        <div className="d-flex flex-wrap gap-2 align-items-center pt-2.5 mt-2 border-top">
+          <span className="text-muted small fw-semibold me-2">
+            <i className="bi bi-tag-fill me-1 text-primary"></i> Category Tile:
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedCategory("all")}
+            className={`btn btn-sm ${
+              selectedCategory === "all"
+                ? "btn-primary text-white"
+                : "btn-outline-secondary bg-white text-dark"
+            } rounded-pill px-3 fw-medium`}
+          >
+            All Categories
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`btn btn-sm ${
+                selectedCategory === cat
+                  ? "btn-primary text-white"
+                  : "btn-outline-secondary bg-white text-dark"
+              } rounded-pill px-3 fw-medium`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Table Card */}
@@ -266,7 +310,7 @@ export default function CompetitionsListClient({
                     <td className="text-end pe-3">
                       <div className="d-inline-flex gap-2">
                         <Link
-                          href={`/admin/competitions/${p.id}/edit`}
+                          href={`/admin/knowledge-hub/${p.id}/edit`}
                           className="btn btn-sm btn-outline-primary"
                         >
                           <i className="bi bi-pencil-square me-1"></i> Edit
@@ -291,7 +335,7 @@ export default function CompetitionsListClient({
             <i className="bi bi-puzzle fs-1 text-secondary mb-2 d-block"></i>
             <h6 className="fw-bold text-dark">No competition challenges found</h6>
             <p className="small mb-3">Add challenge problems for the student competition arena.</p>
-            <Link href="/admin/competitions/add" className="btn btn-sm btn-primary-datadrix">
+            <Link href="/admin/knowledge-hub/add" className="btn btn-sm btn-primary-datadrix">
               <i className="bi bi-plus-circle me-1"></i> Add Problem
             </Link>
           </div>

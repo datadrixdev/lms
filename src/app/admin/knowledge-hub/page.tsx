@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getKnowledgeProblems } from "@/lib/db";
-import CompetitionsListClient from "@/app/admin/competitions/CompetitionsListClient";
+import KnowledgeHubAdminClient from "./KnowledgeHubAdminClient";
 
 export default async function AdminKnowledgeHubPage() {
   const session = await getSession();
@@ -21,7 +21,7 @@ export default async function AdminKnowledgeHubPage() {
   ];
 
   return (
-    <CompetitionsListClient
+    <KnowledgeHubAdminClient
       initialProblems={problems}
       courses={courses}
     />
