@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { KnowledgeProblemRecord } from "@/lib/db";
@@ -1018,6 +1018,96 @@ export default function KnowledgeHubView({
   const dynamicCategories = Array.from(new Set(problemsList.map((p) => p.category)));
   const allCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...dynamicCategories]));
 
+  // Memoize active tile & section problem partitioning so UI toggles (copy, toast, pagination) stay instant
+  const activeSectionData = useMemo(() => {
+    if (!selectedTile) return null;
+
+    const category = selectedTile;
+    const meta = CATEGORY_META[category] || {
+      label: category,
+      icon: "bi-journal-code",
+      badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
+      color: "#2563eb",
+      desc: `Curated challenge questions and solutions for ${category}.`,
+    };
+
+    const subSections = getSubSectionsForCategory(category);
+    const activeSectionObj =
+      subSections && activeSubSection
+        ? subSections.find((s) => s.id === activeSubSection)
+        : null;
+
+    const allCatProblems = problemsList.filter(
+      (p) => p.category.toLowerCase() === category.toLowerCase()
+    );
+
+    const catProblems = activeSectionObj
+      ? allCatProblems.filter(
+        (p) =>
+          p.sub_section === activeSectionObj.id ||
+          activeSectionObj.problemIds.includes(p.id)
+      )
+      : allCatProblems;
+
+    const hasEasy = catProblems.some((p) => p.difficulty === "Easy");
+    const hasHard = catProblems.some((p) => p.difficulty === "Hard");
+    let basicProblems: KnowledgeProblemRecord[] = [];
+    let advanceProblems: KnowledgeProblemRecord[] = [];
+
+    if (hasHard) {
+      basicProblems = catProblems.filter((p) => p.difficulty !== "Hard");
+      advanceProblems = catProblems.filter((p) => p.difficulty === "Hard");
+    } else if (hasEasy) {
+      basicProblems = catProblems.filter((p) => p.difficulty === "Easy");
+      advanceProblems = catProblems.filter((p) => p.difficulty !== "Easy");
+    } else {
+      const splitIdx = Math.ceil(catProblems.length / 2);
+      basicProblems = catProblems.slice(0, splitIdx);
+      advanceProblems = catProblems.slice(splitIdx);
+    }
+
+    const displayTitle = activeSectionObj ? activeSectionObj.title : meta.label;
+    const displayColor = activeSectionObj ? activeSectionObj.color : (meta.color || "#2563eb");
+    const sectionKeyId = activeSectionObj ? activeSectionObj.id : categoryToSlug(category);
+
+    const basicWithDummy = [
+      ...basicProblems,
+      ...buildDummySectionProblems(category, displayTitle, sectionKeyId, "Basic"),
+    ];
+    const advanceWithDummy = [
+      ...advanceProblems,
+      ...buildDummySectionProblems(category, displayTitle, sectionKeyId, "Advance"),
+    ];
+
+    const problemSections = [
+      {
+        key: `${category}:${activeSubSection || "all"}:basic`,
+        title: "Basic Problem",
+        badgeNum: "01",
+        badgeClass: "bg-success-subtle text-success border border-success-subtle",
+        problems: basicWithDummy,
+      },
+      {
+        key: `${category}:${activeSubSection || "all"}:advance`,
+        title: "Advance Problem",
+        badgeNum: "02",
+        badgeClass: "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+        problems: advanceWithDummy,
+      },
+    ];
+
+    return {
+      category,
+      meta,
+      activeSectionObj,
+      allCatProblems,
+      catProblems,
+      displayTitle,
+      displayColor,
+      problemSections,
+    };
+  }, [problemsList, selectedTile, activeSubSection]);
+
   const toggleSolution = (id: number) => {
     setExpandedSolutions((prev) => ({
       ...prev,
@@ -1508,79 +1598,15 @@ export default function KnowledgeHubView({
                 </div>
 
                 {/* Render selected tile's question card */}
-                {(() => {
-                  const category = selectedTile;
-                  const meta = CATEGORY_META[category] || {
-                    label: category,
-                    icon: "bi-journal-code",
-                    badgeClass: "bg-primary-subtle text-primary border-primary-subtle",
-                    color: "#2563eb",
-                    desc: `Curated challenge questions and solutions for ${category}.`,
-                  };
-
-                  const activeSectionObj =
-                    currentSubSections && activeSubSection
-                      ? currentSubSections.find((s) => s.id === activeSubSection)
-                      : null;
-
-                  const allCatProblems = problemsList.filter(
-                    (p) => p.category.toLowerCase() === category.toLowerCase()
-                  );
-
-                  const catProblems = activeSectionObj
-                    ? allCatProblems.filter(
-                      (p) =>
-                        p.sub_section === activeSectionObj.id ||
-                        activeSectionObj.problemIds.includes(p.id)
-                    )
-                    : allCatProblems;
-
-                  const hasEasy = catProblems.some((p) => p.difficulty === "Easy");
-                  const hasHard = catProblems.some((p) => p.difficulty === "Hard");
-                  let basicProblems: KnowledgeProblemRecord[] = [];
-                  let advanceProblems: KnowledgeProblemRecord[] = [];
-
-                  if (hasHard) {
-                    basicProblems = catProblems.filter((p) => p.difficulty !== "Hard");
-                    advanceProblems = catProblems.filter((p) => p.difficulty === "Hard");
-                  } else if (hasEasy) {
-                    basicProblems = catProblems.filter((p) => p.difficulty === "Easy");
-                    advanceProblems = catProblems.filter((p) => p.difficulty !== "Easy");
-                  } else {
-                    const splitIdx = Math.ceil(catProblems.length / 2);
-                    basicProblems = catProblems.slice(0, splitIdx);
-                    advanceProblems = catProblems.slice(splitIdx);
-                  }
-
-                  const displayTitle = activeSectionObj ? activeSectionObj.title : meta.label;
-                  const displayColor = activeSectionObj ? activeSectionObj.color : (meta.color || "#2563eb");
-                  const sectionKeyId = activeSectionObj ? activeSectionObj.id : categoryToSlug(category);
-
-                  const basicWithDummy = [
-                    ...basicProblems,
-                    ...buildDummySectionProblems(category, displayTitle, sectionKeyId, "Basic"),
-                  ];
-                  const advanceWithDummy = [
-                    ...advanceProblems,
-                    ...buildDummySectionProblems(category, displayTitle, sectionKeyId, "Advance"),
-                  ];
-
-                  const problemSections = [
-                    {
-                      key: `${category}:${activeSubSection || "all"}:basic`,
-                      title: "Basic Problem",
-                      badgeNum: "01",
-                      badgeClass: "bg-success-subtle text-success border border-success-subtle",
-                      problems: basicWithDummy,
-                    },
-                    {
-                      key: `${category}:${activeSubSection || "all"}:advance`,
-                      title: "Advance Problem",
-                      badgeNum: "02",
-                      badgeClass: "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
-                      problems: advanceWithDummy,
-                    },
-                  ];
+                {activeSectionData && (() => {
+                  const {
+                    category,
+                    meta,
+                    activeSectionObj,
+                    displayTitle,
+                    displayColor,
+                    problemSections,
+                  } = activeSectionData;
 
                   return (
                     <div
@@ -1713,11 +1739,7 @@ export default function KnowledgeHubView({
                                   {/* Code Box Canvas (VS Code Pylance Dark Editor) */}
                                   <div className="mb-4">
                                     <div className="card border-0 rounded-3 overflow-hidden shadow-sm pylance-editor-card">
-                                      <div className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom pylance-header">
-                                        <span className="small text-white-50 font-monospace">
-                                          <i className="bi bi-terminal-fill me-1 text-primary"></i>
-                                          {category} Code Playground
-                                        </span>
+                                      <div className="d-flex justify-content-end align-items-center px-3 py-2 border-bottom pylance-header">
                                         <button
                                           type="button"
                                           className={`btn btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5 btn-copy-code btn-pylance-copy ${isCopied ? "btn-success text-white" : ""

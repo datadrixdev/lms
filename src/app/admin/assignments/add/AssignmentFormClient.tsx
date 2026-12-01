@@ -15,14 +15,50 @@ export default function AssignmentFormClient() {
   const [resourceLink, setResourceLink] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [invalidFields, setInvalidFields] = useState<Record<string, boolean>>({});
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!title || !course || !totalPoints || !dueDate || !description) {
-      setError("Please fill out all required fields marked with *.");
+    const formData = new FormData(e.currentTarget);
+
+    const resolvedTitle = (title || String(formData.get("title") || "")).trim();
+    const resolvedCourse = (course || String(formData.get("course") || "")).trim();
+    const resolvedPoints = (totalPoints || String(formData.get("total_points") || "")).trim();
+    const resolvedDueDate = (dueDate || String(formData.get("due_date") || "")).trim();
+    const resolvedDescription = (description || String(formData.get("description") || "")).trim();
+    const resolvedResourceLink = (resourceLink || String(formData.get("resource_link") || "")).trim();
+
+    const missingLabels: string[] = [];
+    const nextInvalid: Record<string, boolean> = {};
+
+    if (!resolvedTitle) {
+      missingLabels.push("Assignment Title");
+      nextInvalid.title = true;
+    }
+    if (!resolvedCourse) {
+      missingLabels.push("Course Track");
+      nextInvalid.course = true;
+    }
+    if (!resolvedPoints || Number.isNaN(Number(resolvedPoints)) || Number(resolvedPoints) <= 0) {
+      missingLabels.push("Total Points");
+      nextInvalid.total_points = true;
+    }
+    if (!resolvedDueDate) {
+      missingLabels.push("Due Date (make sure day, month, and year are all selected)");
+      nextInvalid.due_date = true;
+    }
+    if (!resolvedDescription) {
+      missingLabels.push("Problem Description & Instructions");
+      nextInvalid.description = true;
+    }
+
+    if (missingLabels.length > 0) {
+      setInvalidFields(nextInvalid);
+      setError(`Please complete the required field(s): ${missingLabels.join(", ")}.`);
       return;
     }
 
+    setInvalidFields({});
     setLoading(true);
     setError("");
 
@@ -31,12 +67,12 @@ export default function AssignmentFormClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title,
-          course,
-          total_points: totalPoints,
-          due_date: dueDate,
-          description,
-          resource_link: resourceLink,
+          title: resolvedTitle,
+          course: resolvedCourse,
+          total_points: Number(resolvedPoints),
+          due_date: resolvedDueDate,
+          description: resolvedDescription,
+          resource_link: resolvedResourceLink,
         }),
       });
 
@@ -82,9 +118,13 @@ export default function AssignmentFormClient() {
                 </label>
                 <input
                   type="text"
-                  className="form-control"
+                  name="title"
+                  className={`form-control ${invalidFields.title ? "is-invalid" : ""}`}
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (invalidFields.title) setInvalidFields((prev) => ({ ...prev, title: false }));
+                  }}
                   placeholder="e.g. Lab 01: Exploratory Data Analysis & Feature Engineering"
                   required
                 />
@@ -96,9 +136,13 @@ export default function AssignmentFormClient() {
                     Course Track <span className="text-danger">*</span>
                   </label>
                   <select
-                    className="form-select"
+                    name="course"
+                    className={`form-select ${invalidFields.course ? "is-invalid" : ""}`}
                     value={course}
-                    onChange={(e) => setCourse(e.target.value)}
+                    onChange={(e) => {
+                      setCourse(e.target.value);
+                      if (invalidFields.course) setInvalidFields((prev) => ({ ...prev, course: false }));
+                    }}
                     required
                   >
                     <option value="Data Science & Machine Learning">Data Science & Machine Learning</option>
@@ -113,9 +157,14 @@ export default function AssignmentFormClient() {
                   </label>
                   <input
                     type="number"
-                    className="form-control"
+                    name="total_points"
+                    min={1}
+                    className={`form-control ${invalidFields.total_points ? "is-invalid" : ""}`}
                     value={totalPoints}
-                    onChange={(e) => setTotalPoints(e.target.value)}
+                    onChange={(e) => {
+                      setTotalPoints(e.target.value);
+                      if (invalidFields.total_points) setInvalidFields((prev) => ({ ...prev, total_points: false }));
+                    }}
                     required
                   />
                 </div>
@@ -127,9 +176,13 @@ export default function AssignmentFormClient() {
                 </label>
                 <input
                   type="date"
-                  className="form-control"
+                  name="due_date"
+                  className={`form-control ${invalidFields.due_date ? "is-invalid" : ""}`}
                   value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
+                  onChange={(e) => {
+                    setDueDate(e.target.value);
+                    if (invalidFields.due_date) setInvalidFields((prev) => ({ ...prev, due_date: false }));
+                  }}
                   required
                 />
               </div>
@@ -139,10 +192,14 @@ export default function AssignmentFormClient() {
                   Problem Description &amp; Instructions <span className="text-danger">*</span>
                 </label>
                 <textarea
-                  className="form-control"
+                  name="description"
+                  className={`form-control ${invalidFields.description ? "is-invalid" : ""}`}
                   rows={4}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (invalidFields.description) setInvalidFields((prev) => ({ ...prev, description: false }));
+                  }}
                   placeholder="Provide instructions, dataset requirements, and evaluation rubric..."
                   required
                 ></textarea>
@@ -150,16 +207,19 @@ export default function AssignmentFormClient() {
               </div>
 
               <div className="mb-4">
-                <label className="form-label fw-semibold text-dark">Starter Code / Resource Link</label>
+                <label className="form-label fw-semibold text-dark">
+                  Master Google Colab Notebook URL
+                </label>
                 <input
                   type="url"
+                  name="resource_link"
                   className="form-control"
                   value={resourceLink}
                   onChange={(e) => setResourceLink(e.target.value)}
-                  placeholder="https://github.com/... or Google Colab URL"
+                  placeholder="https://colab.research.google.com/drive/1AbC..."
                 />
                 <div className="form-text">
-                  Optional link to starter code on GitHub, Google Colab notebook, or Google Drive folder.
+                  Paste ONE master Google Colab notebook URL (or Google Drive <code>.ipynb</code> link). Each student automatically gets a separate cloned copy when they start.
                 </div>
               </div>
 
@@ -183,9 +243,9 @@ export default function AssignmentFormClient() {
             <ul className="text-muted small ps-3 mb-0">
               <li className="mb-2">Assignments are visible only to students enrolled in the matching course track.</li>
               <li className="mb-2">Due dates are formatted and displayed in the student's local timezone.</li>
-              <li className="mb-2">Provide a clear problem statement and GitHub repository URL for starter templates.</li>
+              <li className="mb-2">Share the Master Colab notebook with your Google Service Account email so students can auto-clone personal copies.</li>
               <li>
-                Published assignments cannot be modified directly once submitted; you can delete and recreate if necessary.
+                You can update the Master Colab link or review every student&apos;s cloned notebook copy anytime from Admin Assignments.
               </li>
             </ul>
           </div>

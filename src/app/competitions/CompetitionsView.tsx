@@ -855,9 +855,30 @@ export default function CompetitionsView({
   .competition-hero-header {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
-    align-items: flex-start;
+    gap: 1.1rem;
+    align-items: stretch;
     margin-bottom: 1.25rem;
+  }
+  .case-study-hero-img-wrap {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto;
+    flex-shrink: 0;
+  }
+  .case-study-hero-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    max-height: 240px;
+    object-fit: cover;
+    object-position: center;
+    margin: 0 auto;
+    border-radius: 14px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   }
   @media (min-width: 768px) {
     .competition-hero-header {
@@ -865,19 +886,17 @@ export default function CompetitionsView({
       gap: 1.75rem;
       align-items: flex-start;
     }
-  }
-  .case-study-hero-img {
-    width: 100%;
-    height: 170px;
-    object-fit: cover;
-    border-radius: 14px;
-    flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  }
-  @media (min-width: 768px) {
+    .case-study-hero-img-wrap {
+      width: auto;
+      display: inline-block;
+      margin: 0;
+    }
     .case-study-hero-img {
       width: 220px;
       height: 140px;
+      max-height: none;
+      aspect-ratio: auto;
+      margin: 0;
     }
   }
   @media (max-width: 480px) {
@@ -1339,7 +1358,7 @@ export default function CompetitionsView({
             }`}
             id={`caseStudyCard-${cs.id}`}
           >
-            <div className="card-body p-4 position-relative">
+            <div className="card-body p-3 p-md-4 position-relative">
               {/* Floating Top-Right Completion Ribbon Badge */}
               {isSubmitted && (
                 <div
@@ -1355,7 +1374,7 @@ export default function CompetitionsView({
               {/* Hero / Header Row */}
               <div className="competition-hero-header">
                 {/* Banner Image */}
-                <div className="position-relative d-inline-block flex-shrink-0">
+                <div className="position-relative case-study-hero-img-wrap">
                   <img
                     src={resolveImageUrl(cs.image_url)}
                     alt={cs.title}

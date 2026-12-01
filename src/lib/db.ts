@@ -41,6 +41,9 @@ export const db = new Database(dbPath, {
 });
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
+db.pragma("synchronous = NORMAL");
+db.pragma("temp_store = MEMORY");
+db.pragma("cache_size = -16000");
 
 export const ALL_SYNC_TABLES = [
   "students",
@@ -262,6 +265,37 @@ db.exec(`
   );
 `);
 
+// Ensure assignment_submissions table exists for per-student Google Colab notebook copies
+db.exec(`
+  CREATE TABLE IF NOT EXISTS assignment_submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    assignment_id INTEGER NOT NULL,
+    account_id INTEGER NOT NULL,
+    student_name TEXT NOT NULL,
+    student_email TEXT NOT NULL,
+    colab_file_id TEXT,
+    colab_url TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'in_progress',
+    notes TEXT,
+    score INTEGER,
+    feedback TEXT,
+    started_at DATETIME NOT NULL,
+    submitted_at DATETIME,
+    updated_at DATETIME NOT NULL,
+    UNIQUE(assignment_id, account_id),
+    FOREIGN KEY(assignment_id) REFERENCES assignments(id) ON DELETE CASCADE,
+    FOREIGN KEY(account_id) REFERENCES lms_accounts(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_asgn_sub_account ON assignment_submissions(account_id);
+  CREATE INDEX IF NOT EXISTS idx_asgn_sub_assignment ON assignment_submissions(assignment_id);
+
+  CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at DATETIME NOT NULL
+  );
+`);
+
 export interface StudentRecord {
   id: number;
   student_id: string;
@@ -342,6 +376,23 @@ export interface AssignmentRecord {
   created_at: string;
   created_by_id: number | null;
   order_index: number;
+}
+
+export interface AssignmentSubmissionRecord {
+  id: number;
+  assignment_id: number;
+  account_id: number;
+  student_name: string;
+  student_email: string;
+  colab_file_id: string | null;
+  colab_url: string;
+  status: string;
+  notes: string | null;
+  score: number | null;
+  feedback: string | null;
+  started_at: string;
+  submitted_at: string | null;
+  updated_at: string;
 }
 
 export interface ClassNoteRecord {
@@ -516,6 +567,158 @@ export function getAssignments(course?: string): AssignmentRecord[] {
   return db
     .prepare("SELECT * FROM assignments ORDER BY order_index ASC, id ASC")
     .all() as AssignmentRecord[];
+}
+
+export function getAssignmentById(id: number): AssignmentRecord | null {
+  const row = db.prepare("SELECT * FROM assignments WHERE id = ?").get(id) as AssignmentRecord | undefined;
+  return row || null;
+}
+
+export function getAssignmentSubmissionsForAccount(accountId: number): AssignmentSubmissionRecord[] {
+  return db
+    .prepare("SELECT * FROM assignment_submissions WHERE account_id = ? ORDER BY updated_at DESC")
+    .all(accountId) as AssignmentSubmissionRecord[];
+}
+
+export function getAssignmentSubmission(assignmentId: number, accountId: number): AssignmentSubmissionRecord | null {
+  const row = db
+    .prepare("SELECT * FROM assignment_submissions WHERE assignment_id = ? AND account_id = ?")
+    .get(assignmentId, accountId) as AssignmentSubmissionRecord | undefined;
+  return row || null;
+}
+
+export function upsertStartedAssignmentSubmission(params: {
+  assignmentId: number;
+  accountId: number;
+  studentName: string;
+  studentEmail: string;
+  colabFileId: string | null;
+  colabUrl: string;
+}): AssignmentSubmissionRecord {
+  const existing = getAssignmentSubmission(params.assignmentId, params.accountId);
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+
+  if (existing) {
+    db.prepare(
+      "UPDATE assignment_submissions SET colab_file_id = COALESCE(?, colab_file_id), colab_url = ?, updated_at = ? WHERE id = ?"
+    ).run(params.colabFileId, params.colabUrl, now, existing.id);
+    return getAssignmentSubmission(params.assignmentId, params.accountId)!;
+  }
+
+  db.prepare(`
+    INSERT INTO assignment_submissions (
+      assignment_id, account_id, student_name, student_email,
+      colab_file_id, colab_url, status, started_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'in_progress', ?, ?)
+  `).run(
+    params.assignmentId,
+    params.accountId,
+    params.studentName,
+    params.studentEmail,
+    params.colabFileId,
+    params.colabUrl,
+    now,
+    now
+  );
+
+  return getAssignmentSubmission(params.assignmentId, params.accountId)!;
+}
+
+export function markAssignmentCompleted(params: {
+  assignmentId: number;
+  accountId: number;
+  notes?: string | null;
+}): AssignmentSubmissionRecord | null {
+  const existing = getAssignmentSubmission(params.assignmentId, params.accountId);
+  if (!existing) return null;
+
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  const nextStatus = existing.status === "graded" ? "graded" : "submitted";
+
+  db.prepare(`
+    UPDATE assignment_submissions
+    SET status = ?, notes = COALESCE(?, notes), submitted_at = COALESCE(submitted_at, ?), updated_at = ?
+    WHERE id = ?
+  `).run(nextStatus, params.notes?.trim() || null, now, now, existing.id);
+
+  return getAssignmentSubmission(params.assignmentId, params.accountId);
+}
+
+export function getSubmissionsForAssignment(assignmentId: number): AssignmentSubmissionRecord[] {
+  return db
+    .prepare("SELECT * FROM assignment_submissions WHERE assignment_id = ? ORDER BY submitted_at DESC, started_at DESC")
+    .all(assignmentId) as AssignmentSubmissionRecord[];
+}
+
+export function getAssignmentSubmissionCounts(): Record<number, { total: number; submitted: number }> {
+  const rows = db
+    .prepare(`
+      SELECT assignment_id,
+             COUNT(*) as total,
+             SUM(CASE WHEN status IN ('submitted', 'graded') THEN 1 ELSE 0 END) as submitted
+      FROM assignment_submissions
+      GROUP BY assignment_id
+    `)
+    .all() as { assignment_id: number; total: number; submitted: number }[];
+
+  const map: Record<number, { total: number; submitted: number }> = {};
+  for (const r of rows) {
+    map[r.assignment_id] = { total: Number(r.total) || 0, submitted: Number(r.submitted) || 0 };
+  }
+  return map;
+}
+
+export function updateAssignmentResourceLink(id: number, resourceLink: string | null) {
+  return db
+    .prepare("UPDATE assignments SET resource_link = ? WHERE id = ?")
+    .run(resourceLink?.trim() || null, id);
+}
+
+export function gradeAssignmentSubmission(params: {
+  submissionId: number;
+  score: number | null;
+  feedback?: string | null;
+}): AssignmentSubmissionRecord | null {
+  const existing = db
+    .prepare("SELECT * FROM assignment_submissions WHERE id = ?")
+    .get(params.submissionId) as AssignmentSubmissionRecord | undefined;
+  if (!existing) return null;
+
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  db.prepare(`
+    UPDATE assignment_submissions
+    SET score = ?, feedback = ?, status = 'graded', updated_at = ?
+    WHERE id = ?
+  `).run(params.score, params.feedback?.trim() || null, now, params.submissionId);
+
+  return db
+    .prepare("SELECT * FROM assignment_submissions WHERE id = ?")
+    .get(params.submissionId) as AssignmentSubmissionRecord;
+}
+
+export function getAppSetting<T = unknown>(key: string): T | null {
+  try {
+    const row = db
+      .prepare("SELECT value FROM app_settings WHERE key = ?")
+      .get(key) as { value: string } | undefined;
+    if (!row?.value) return null;
+    return JSON.parse(row.value) as T;
+  } catch {
+    return null;
+  }
+}
+
+export function setAppSetting(key: string, value: unknown) {
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  db.prepare(`
+    INSERT INTO app_settings (key, value, updated_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+  `).run(key, JSON.stringify(value), now);
+}
+
+export function deleteAppSetting(key: string) {
+  db.prepare("DELETE FROM app_settings WHERE key = ?").run(key);
 }
 
 export function getClassNotes(course?: string): ClassNoteRecord[] {

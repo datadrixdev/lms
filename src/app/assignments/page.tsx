@@ -1,7 +1,13 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { ensureMongoSynced, getAssignments } from "@/lib/db";
+import {
+  ensureMongoSynced,
+  getAssignments,
+  getAssignmentSubmissionsForAccount,
+} from "@/lib/db";
 import AssignmentsClient from "./AssignmentsClient";
+
+export const dynamic = "force-dynamic";
 
 export default async function AssignmentsPage() {
   const session = await getSession();
@@ -26,6 +32,13 @@ export default async function AssignmentsPage() {
   await ensureMongoSynced({ tables: ["assignments"], maxAgeMs: 30000 });
   const course = student?.course || "Data Science & Machine Learning";
   const assignments = getAssignments(course);
+  const initialSubmissions = getAssignmentSubmissionsForAccount(account.id);
 
-  return <AssignmentsClient assignments={assignments} course={course} />;
+  return (
+    <AssignmentsClient
+      assignments={assignments}
+      initialSubmissions={initialSubmissions}
+      course={course}
+    />
+  );
 }

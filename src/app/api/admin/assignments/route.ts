@@ -1,6 +1,46 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { createAssignment, deleteAssignment, moveAssignment } from "@/lib/db";
+import {
+  createAssignment,
+  deleteAssignment,
+  getAssignmentSubmissionCounts,
+  getSubmissionsForAssignment,
+  gradeAssignmentSubmission,
+  moveAssignment,
+  updateAssignmentResourceLink,
+} from "@/lib/db";
+import { getGoogleDriveStatus, getGoogleServiceAccountEmail, isGoogleDriveConfigured } from "@/lib/googleDrive";
+
+export async function GET(req: Request) {
+  const session = await getSession();
+  if (!session || session.account.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(req.url);
+    const assignmentId = Number(searchParams.get("assignmentId"));
+
+    if (assignmentId) {
+      const submissions = getSubmissionsForAssignment(assignmentId);
+      return NextResponse.json({
+        submissions,
+        driveConfigured: isGoogleDriveConfigured(),
+        serviceAccountEmail: getGoogleServiceAccountEmail(),
+        driveStatus: getGoogleDriveStatus(),
+      });
+    }
+
+    return NextResponse.json({
+      counts: getAssignmentSubmissionCounts(),
+      driveConfigured: isGoogleDriveConfigured(),
+      serviceAccountEmail: getGoogleServiceAccountEmail(),
+      driveStatus: getGoogleDriveStatus(),
+    });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -56,6 +96,48 @@ export async function PATCH(req: Request) {
     const { id, direction, course } = body;
     moveAssignment(Number(id), direction, course);
     return NextResponse.json({ success: true });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function PUT(req: Request) {
+  const session = await getSession();
+  if (!session || session.account.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+
+    if (body.action === "grade_submission") {
+      const submissionId = Number(body.submissionId);
+      if (!submissionId) {
+        return NextResponse.json({ error: "Missing submissionId" }, { status: 400 });
+      }
+      const rawScore = body.score;
+      const score = rawScore === "" || rawScore === null || rawScore === undefined ? null : Number(rawScore);
+      const updated = gradeAssignmentSubmission({
+        submissionId,
+        score: score !== null && !Number.isNaN(score) ? score : null,
+        feedback: typeof body.feedback === "string" ? body.feedback : null,
+      });
+      if (!updated) {
+        return NextResponse.json({ error: "Submission not found" }, { status: 404 });
+      }
+      return NextResponse.json({ success: true, submission: updated });
+    }
+
+    if (body.action === "update_resource_link") {
+      const id = Number(body.id);
+      if (!id) {
+        return NextResponse.json({ error: "Missing assignment id" }, { status: 400 });
+      }
+      updateAssignmentResourceLink(id, typeof body.resource_link === "string" ? body.resource_link : null);
+      return NextResponse.json({ success: true });
+    }
+
+    return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

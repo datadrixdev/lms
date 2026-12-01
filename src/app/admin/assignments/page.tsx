@@ -1,9 +1,16 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getAssignments } from "@/lib/db";
+import { getAssignments, getAssignmentSubmissionCounts } from "@/lib/db";
+import { getGoogleDriveStatus } from "@/lib/googleDrive";
 import AssignmentsListClient from "./AssignmentsListClient";
 
-export default async function AdminAssignmentsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function AdminAssignmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ driveConnected?: string; driveError?: string }>;
+}) {
   const session = await getSession();
   if (!session) {
     redirect("/login");
@@ -12,7 +19,10 @@ export default async function AdminAssignmentsPage() {
     redirect("/dashboard");
   }
 
+  const sp = await searchParams;
   const assignments = getAssignments();
+  const submissionCounts = getAssignmentSubmissionCounts();
+  const driveStatus = getGoogleDriveStatus();
   const courses = [
     "Data Science & Machine Learning",
     "Full Stack Web Development",
@@ -23,6 +33,10 @@ export default async function AdminAssignmentsPage() {
   return (
     <AssignmentsListClient
       initialAssignments={assignments}
+      initialSubmissionCounts={submissionCounts}
+      initialDriveStatus={driveStatus}
+      driveBannerSuccess={sp?.driveConnected === "1"}
+      driveBannerError={sp?.driveError || null}
       courses={courses}
     />
   );

@@ -1,6 +1,6 @@
 .ddx-top-banner,
 .ddx-main-header {
-  font-family: "Mulish", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-mulish), var(--font-inter), "Mulish", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .ddx-top-banner {

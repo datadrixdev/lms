@@ -27,7 +27,10 @@ export async function loadKnowledgeHubData() {
   const rawProblems = getKnowledgeProblems();
   const problems = rawProblems.map((p) => ({
     ...p,
+    constraints: null,
+    explanation_text: "",
     complexity_analysis: null,
+    sample_input_output: p.python_code ? null : p.sample_input_output,
   }));
 
   return {
