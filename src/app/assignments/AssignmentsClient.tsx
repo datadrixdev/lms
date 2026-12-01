@@ -83,7 +83,7 @@ export default function AssignmentsClient({
       if (!res.ok) {
         setErrorByAssignment((prev) => ({
           ...prev,
-          [assignmentId]: data.error || "Unable to create your personal Google Colab copy.",
+          [assignmentId]: data.error || "Unable to open Google Colab notebook.",
         }));
         return;
       }
@@ -100,14 +100,14 @@ export default function AssignmentsClient({
         setNoticeByAssignment((prev) => ({
           ...prev,
           [assignmentId]: win
-            ? "Your separate Google Colab notebook copy is ready and opened in a new tab."
-            : "Your separate Google Colab copy is ready! Click \"Open My Google Colab Copy\" below.",
+            ? "Google Colab notebook opened in a new tab."
+            : "Your Google Colab notebook is ready! Click \"Open Google Colab Notebook\" below.",
         }));
       }
     } catch {
       setErrorByAssignment((prev) => ({
         ...prev,
-        [assignmentId]: "Network error while creating your Google Colab notebook copy.",
+        [assignmentId]: "Network error while opening Google Colab notebook.",
       }));
     } finally {
       setStartingId(null);
@@ -147,7 +147,7 @@ export default function AssignmentsClient({
       setConfirmCompleteId(null);
       setNoticeByAssignment((prev) => ({
         ...prev,
-        [assignmentId]: "Assignment submitted! Your separate Google Colab copy has been recorded for review.",
+        [assignmentId]: "Assignment submitted! Your Google Colab notebook has been recorded for review.",
       }));
     } catch {
       setErrorByAssignment((prev) => ({
@@ -165,7 +165,7 @@ export default function AssignmentsClient({
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">Assignments &amp; Projects</h1>
           <p className="text-muted mb-0">
-            Practical Google Colab notebooks, personal copies, and evaluations for <strong>{course}</strong>.
+            Practical Google Colab notebooks and evaluations for <strong>{course}</strong>.
           </p>
         </div>
         <Link href="/dashboard" className="btn btn-secondary-datadrix">
@@ -207,7 +207,7 @@ export default function AssignmentsClient({
                             </span>
                           ) : isInProgress ? (
                             <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                              <i className="bi bi-journal-code me-1"></i> Personal Colab Copy Active
+                              <i className="bi bi-journal-code me-1"></i> In Progress
                             </span>
                           ) : null}
                         </div>
@@ -270,7 +270,7 @@ export default function AssignmentsClient({
                                 <span>
                                   {isCompleted
                                     ? "Open My Submitted Google Colab"
-                                    : "Open My Google Colab Copy"}
+                                    : "Open Google Colab Notebook"}
                                 </span>
                                 <i className="bi bi-box-arrow-up-right small"></i>
                               </a>
@@ -302,7 +302,7 @@ export default function AssignmentsClient({
                                     role="status"
                                     aria-hidden="true"
                                   ></span>
-                                  <span>Creating Your Colab Copy...</span>
+                                  <span>Opening Google Colab...</span>
                                 </>
                               ) : (
                                 <>
@@ -331,13 +331,6 @@ export default function AssignmentsClient({
                           </span>
                         )}
                       </div>
-
-                      {isColabTemplate && !sub && (
-                        <div className="form-text mt-2">
-                          <i className="bi bi-shield-check text-success me-1"></i>
-                          Clicking above creates your own isolated copy in Google Colab so your work stays separate from the master template.
-                        </div>
-                      )}
 
                       {confirmCompleteId === a.id && !isCompleted && (
                         <div className="mt-3 p-3 bg-light rounded-3 border">
