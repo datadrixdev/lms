@@ -38,8 +38,6 @@ export default function AssignmentsClient({
 
   const [startingId, setStartingId] = useState<number | null>(null);
   const [completingId, setCompletingId] = useState<number | null>(null);
-  const [confirmCompleteId, setConfirmCompleteId] = useState<number | null>(null);
-  const [notesByAssignment, setNotesByAssignment] = useState<Record<number, string>>({});
   const [errorByAssignment, setErrorByAssignment] = useState<Record<number, string>>({});
   const [noticeByAssignment, setNoticeByAssignment] = useState<Record<number, string>>({});
 
@@ -125,7 +123,7 @@ export default function AssignmentsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           assignmentId,
-          notes: notesByAssignment[assignmentId] || "",
+          notes: "",
         }),
       });
       const data = await res.json();
@@ -144,7 +142,6 @@ export default function AssignmentsClient({
           [assignmentId]: data.submission,
         }));
       }
-      setConfirmCompleteId(null);
       setNoticeByAssignment((prev) => ({
         ...prev,
         [assignmentId]: "Assignment submitted! Your Google Colab notebook has been recorded for review.",
@@ -278,13 +275,25 @@ export default function AssignmentsClient({
                               {!isCompleted && (
                                 <button
                                   type="button"
+                                  disabled={isCompleting}
                                   className="btn btn-sm btn-success fw-semibold d-inline-flex align-items-center justify-content-center gap-2 px-3 py-2 rounded-3 shadow-xs"
-                                  onClick={() =>
-                                    setConfirmCompleteId((prev) => (prev === a.id ? null : a.id))
-                                  }
+                                  onClick={() => handleMarkCompleted(a.id)}
                                 >
-                                  <i className="bi bi-check2-circle"></i>
-                                  <span>Mark Completed &amp; Submit</span>
+                                  {isCompleting ? (
+                                    <>
+                                      <span
+                                        className="spinner-border spinner-border-sm"
+                                        role="status"
+                                        aria-hidden="true"
+                                      ></span>
+                                      <span>Submitting...</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <i className="bi bi-check2-circle"></i>
+                                      <span>Mark Completed &amp; Submit</span>
+                                    </>
+                                  )}
                                 </button>
                               )}
                             </>
@@ -331,44 +340,6 @@ export default function AssignmentsClient({
                           </span>
                         )}
                       </div>
-
-                      {confirmCompleteId === a.id && !isCompleted && (
-                        <div className="mt-3 p-3 bg-light rounded-3 border">
-                          <label className="form-label small fw-semibold text-dark mb-1">
-                            Optional Submission Notes
-                          </label>
-                          <textarea
-                            rows={2}
-                            className="form-control form-control-sm mb-2"
-                            placeholder="Add any remarks or summary about your Colab work (optional)..."
-                            value={notesByAssignment[a.id] || ""}
-                            onChange={(e) =>
-                              setNotesByAssignment((prev) => ({
-                                ...prev,
-                                [a.id]: e.target.value,
-                              }))
-                            }
-                          />
-                          <div className="d-flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              disabled={isCompleting}
-                              onClick={() => handleMarkCompleted(a.id)}
-                              className="btn btn-sm btn-success fw-semibold px-3"
-                            >
-                              {isCompleting ? "Submitting..." : "Confirm & Submit Assignment"}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isCompleting}
-                              onClick={() => setConfirmCompleteId(null)}
-                              className="btn btn-sm btn-outline-secondary"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
