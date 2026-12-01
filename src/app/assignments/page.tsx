@@ -29,7 +29,11 @@ export default async function AssignmentsPage() {
     redirect("/admin/assignments");
   }
 
-  await ensureMongoSynced({ tables: ["assignments"], maxAgeMs: 30000 });
+  await ensureMongoSynced({
+    tables: ["assignments", "assignment_submissions"],
+    force: Boolean(process.env.VERCEL),
+    maxAgeMs: process.env.VERCEL ? 3000 : 30000,
+  });
   const course = student?.course || "Data Science & Machine Learning";
   const assignments = getAssignments(course);
   const initialSubmissions = getAssignmentSubmissionsForAccount(account.id);

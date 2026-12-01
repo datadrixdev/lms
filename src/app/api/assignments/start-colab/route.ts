@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import {
+  ensureMongoSynced,
   getAssignmentById,
   getAssignmentSubmission,
   upsertStartedAssignmentSubmission,
@@ -8,8 +9,8 @@ import {
 import {
   cloneMasterNotebookForStudent,
   extractGoogleFileId,
+  getGoogleDriveStatusAsync,
   getGoogleServiceAccountEmail,
-  isGoogleDriveConfigured,
 } from "@/lib/googleDrive";
 
 export async function POST(req: Request) {
@@ -27,6 +28,12 @@ export async function POST(req: Request) {
     if (!assignmentId) {
       return NextResponse.json({ error: "Invalid assignmentId" }, { status: 400 });
     }
+
+    await ensureMongoSynced({
+      tables: ["assignments", "assignment_submissions", "app_settings"],
+      force: Boolean(process.env.VERCEL),
+      maxAgeMs: 2000,
+    });
 
     const assignment = getAssignmentById(assignmentId);
     if (!assignment) {
@@ -54,12 +61,13 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!isGoogleDriveConfigured()) {
+    const driveStatus = await getGoogleDriveStatusAsync(Boolean(process.env.VERCEL));
+    if (!driveStatus.configured) {
       return NextResponse.json(
         {
           needsSetup: true,
           error:
-            "Google Drive auto-cloning is not configured yet. Add GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY (or GOOGLE_SERVICE_ACCOUNT_JSON) to .env.local and share the master Colab template with that Service Account.",
+            "Google Drive auto-cloning is not connected yet. Connect your free @gmail.com Google Drive on Admin Assignments.",
         },
         { status: 503 }
       );
@@ -77,7 +85,7 @@ export async function POST(req: Request) {
       accountId: session.account.id,
     });
 
-    const submission = upsertStartedAssignmentSubmission({
+    const submission = await upsertStartedAssignmentSubmission({
       assignmentId: assignment.id,
       accountId: session.account.id,
       studentName,

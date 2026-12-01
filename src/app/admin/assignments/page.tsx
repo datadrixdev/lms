@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getAssignments, getAssignmentSubmissionCounts } from "@/lib/db";
-import { getGoogleDriveStatus } from "@/lib/googleDrive";
+import { ensureMongoSynced, getAssignments, getAssignmentSubmissionCounts } from "@/lib/db";
+import { getGoogleDriveStatusAsync } from "@/lib/googleDrive";
 import AssignmentsListClient from "./AssignmentsListClient";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +20,16 @@ export default async function AdminAssignmentsPage({
   }
 
   const sp = await searchParams;
+  const forceSync = sp?.driveConnected === "1";
+  await ensureMongoSynced({
+    tables: ["assignments", "assignment_submissions", "app_settings"],
+    force: forceSync || Boolean(process.env.VERCEL),
+    maxAgeMs: process.env.VERCEL ? 2000 : 30000,
+  });
+
   const assignments = getAssignments();
   const submissionCounts = getAssignmentSubmissionCounts();
-  const driveStatus = getGoogleDriveStatus();
+  const driveStatus = await getGoogleDriveStatusAsync(forceSync);
   const courses = [
     "Data Science & Machine Learning",
     "Full Stack Web Development",

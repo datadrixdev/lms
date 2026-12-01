@@ -16,6 +16,22 @@ function resolvePublicOrigin(req: Request): string {
     return `${proto}://${host}`;
   }
 
+  const referer = req.headers.get("referer");
+  if (referer) {
+    try {
+      const refUrl = new URL(referer);
+      if (refUrl.hostname.endsWith("datadrix.com")) {
+        return refUrl.origin;
+      }
+    } catch {
+      // ignore invalid referer
+    }
+  }
+
+  if (fwdHost && fwdHost.endsWith("datadrix.com")) {
+    return `${proto}://${fwdHost}`;
+  }
+
   const envBase = process.env.APP_BASE_URL;
   if (envBase && !envBase.includes("localhost")) {
     return envBase.replace(/\/lms\/?$/, "").replace(/\/+$/, "");
@@ -78,7 +94,7 @@ export async function DELETE() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  disconnectDriveOAuth();
+  await disconnectDriveOAuth();
   return NextResponse.json({
     success: true,
     driveStatus: getGoogleDriveStatus(),

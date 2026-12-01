@@ -49,12 +49,14 @@ export const ALL_SYNC_TABLES = [
   "students",
   "lms_accounts",
   "assignments",
+  "assignment_submissions",
   "class_notes",
   "knowledge_problems",
   "user_devices",
   "case_studies",
   "case_study_submissions",
   "password_reset_tokens",
+  "app_settings",
 ] as const;
 
 export const AUTH_SYNC_TABLES = ["students", "lms_accounts", "user_devices"];
@@ -587,14 +589,14 @@ export function getAssignmentSubmission(assignmentId: number, accountId: number)
   return row || null;
 }
 
-export function upsertStartedAssignmentSubmission(params: {
+export async function upsertStartedAssignmentSubmission(params: {
   assignmentId: number;
   accountId: number;
   studentName: string;
   studentEmail: string;
   colabFileId: string | null;
   colabUrl: string;
-}): AssignmentSubmissionRecord {
+}): Promise<AssignmentSubmissionRecord> {
   const existing = getAssignmentSubmission(params.assignmentId, params.accountId);
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
 
@@ -602,10 +604,14 @@ export function upsertStartedAssignmentSubmission(params: {
     db.prepare(
       "UPDATE assignment_submissions SET colab_file_id = COALESCE(?, colab_file_id), colab_url = ?, updated_at = ? WHERE id = ?"
     ).run(params.colabFileId, params.colabUrl, now, existing.id);
-    return getAssignmentSubmission(params.assignmentId, params.accountId)!;
+    const updated = getAssignmentSubmission(params.assignmentId, params.accountId)!;
+    if (process.env.MONGODB_URI || process.env.VERCEL) {
+      await mongoInsert("assignment_submissions", updated);
+    }
+    return updated;
   }
 
-  db.prepare(`
+  const res = db.prepare(`
     INSERT INTO assignment_submissions (
       assignment_id, account_id, student_name, student_email,
       colab_file_id, colab_url, status, started_at, updated_at
@@ -621,14 +627,36 @@ export function upsertStartedAssignmentSubmission(params: {
     now
   );
 
-  return getAssignmentSubmission(params.assignmentId, params.accountId)!;
+  const created =
+    getAssignmentSubmission(params.assignmentId, params.accountId) ||
+    ({
+      id: Number(res.lastInsertRowid),
+      assignment_id: params.assignmentId,
+      account_id: params.accountId,
+      student_name: params.studentName,
+      student_email: params.studentEmail,
+      colab_file_id: params.colabFileId,
+      colab_url: params.colabUrl,
+      status: "in_progress",
+      notes: null,
+      score: null,
+      feedback: null,
+      started_at: now,
+      submitted_at: null,
+      updated_at: now,
+    } as AssignmentSubmissionRecord);
+
+  if (process.env.MONGODB_URI || process.env.VERCEL) {
+    await mongoInsert("assignment_submissions", created);
+  }
+  return created;
 }
 
-export function markAssignmentCompleted(params: {
+export async function markAssignmentCompleted(params: {
   assignmentId: number;
   accountId: number;
   notes?: string | null;
-}): AssignmentSubmissionRecord | null {
+}): Promise<AssignmentSubmissionRecord | null> {
   const existing = getAssignmentSubmission(params.assignmentId, params.accountId);
   if (!existing) return null;
 
@@ -641,7 +669,11 @@ export function markAssignmentCompleted(params: {
     WHERE id = ?
   `).run(nextStatus, params.notes?.trim() || null, now, now, existing.id);
 
-  return getAssignmentSubmission(params.assignmentId, params.accountId);
+  const updated = getAssignmentSubmission(params.assignmentId, params.accountId);
+  if (updated && (process.env.MONGODB_URI || process.env.VERCEL)) {
+    await mongoInsert("assignment_submissions", updated);
+  }
+  return updated;
 }
 
 export function getSubmissionsForAssignment(assignmentId: number): AssignmentSubmissionRecord[] {
@@ -668,17 +700,22 @@ export function getAssignmentSubmissionCounts(): Record<number, { total: number;
   return map;
 }
 
-export function updateAssignmentResourceLink(id: number, resourceLink: string | null) {
-  return db
+export async function updateAssignmentResourceLink(id: number, resourceLink: string | null) {
+  const nextVal = resourceLink?.trim() || null;
+  const res = db
     .prepare("UPDATE assignments SET resource_link = ? WHERE id = ?")
-    .run(resourceLink?.trim() || null, id);
+    .run(nextVal, id);
+  if (process.env.MONGODB_URI || process.env.VERCEL) {
+    await mongoUpdate("assignments", { id }, { resource_link: nextVal });
+  }
+  return res;
 }
 
-export function gradeAssignmentSubmission(params: {
+export async function gradeAssignmentSubmission(params: {
   submissionId: number;
   score: number | null;
   feedback?: string | null;
-}): AssignmentSubmissionRecord | null {
+}): Promise<AssignmentSubmissionRecord | null> {
   const existing = db
     .prepare("SELECT * FROM assignment_submissions WHERE id = ?")
     .get(params.submissionId) as AssignmentSubmissionRecord | undefined;
@@ -691,9 +728,14 @@ export function gradeAssignmentSubmission(params: {
     WHERE id = ?
   `).run(params.score, params.feedback?.trim() || null, now, params.submissionId);
 
-  return db
+  const updated = db
     .prepare("SELECT * FROM assignment_submissions WHERE id = ?")
     .get(params.submissionId) as AssignmentSubmissionRecord;
+
+  if (updated && (process.env.MONGODB_URI || process.env.VERCEL)) {
+    await mongoInsert("assignment_submissions", updated);
+  }
+  return updated;
 }
 
 export function getAppSetting<T = unknown>(key: string): T | null {
@@ -708,17 +750,30 @@ export function getAppSetting<T = unknown>(key: string): T | null {
   }
 }
 
-export function setAppSetting(key: string, value: unknown) {
+export async function setAppSetting(key: string, value: unknown) {
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  const serialized = JSON.stringify(value);
   db.prepare(`
     INSERT INTO app_settings (key, value, updated_at)
     VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `).run(key, JSON.stringify(value), now);
+  `).run(key, serialized, now);
+
+  if (process.env.MONGODB_URI || process.env.VERCEL) {
+    await mongoInsert("app_settings", {
+      _id: key,
+      key,
+      value: serialized,
+      updated_at: now,
+    });
+  }
 }
 
-export function deleteAppSetting(key: string) {
+export async function deleteAppSetting(key: string) {
   db.prepare("DELETE FROM app_settings WHERE key = ?").run(key);
+  if (process.env.MONGODB_URI || process.env.VERCEL) {
+    await mongoDelete("app_settings", { _id: key });
+  }
 }
 
 export function getClassNotes(course?: string): ClassNoteRecord[] {

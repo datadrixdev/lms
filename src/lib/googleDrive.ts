@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { deleteAppSetting, getAppSetting, setAppSetting } from "./db";
+import { deleteAppSetting, ensureMongoSynced, getAppSetting, setAppSetting } from "./db";
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const DRIVE_API_BASE = "https://www.googleapis.com/drive/v3";
@@ -82,14 +82,21 @@ export function clearDriveTokenCache() {
   cachedDefaultFolderId = null;
 }
 
-export function saveDriveOAuthCredentials(data: StoredDriveOAuth) {
-  setAppSetting(DRIVE_OAUTH_SETTING_KEY, data);
+export async function saveDriveOAuthCredentials(data: StoredDriveOAuth) {
+  await setAppSetting(DRIVE_OAUTH_SETTING_KEY, data);
   clearDriveTokenCache();
 }
 
-export function disconnectDriveOAuth() {
-  deleteAppSetting(DRIVE_OAUTH_SETTING_KEY);
+export async function disconnectDriveOAuth() {
+  await deleteAppSetting(DRIVE_OAUTH_SETTING_KEY);
   clearDriveTokenCache();
+}
+
+export async function getGoogleDriveStatusAsync(forceSync = false) {
+  if (forceSync || (!getAppSetting(DRIVE_OAUTH_SETTING_KEY) && (process.env.MONGODB_URI || process.env.VERCEL))) {
+    await ensureMongoSynced({ tables: ["app_settings"], force: forceSync, maxAgeMs: 2000 });
+  }
+  return getGoogleDriveStatus();
 }
 
 export function getGoogleDriveStatus(): {
@@ -301,6 +308,9 @@ async function getGoogleDriveAuth(): Promise<{
   const oauthClientReady = Boolean(
     process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()
   );
+  if (!getAppSetting(DRIVE_OAUTH_SETTING_KEY) && (process.env.MONGODB_URI || process.env.VERCEL)) {
+    await ensureMongoSynced({ tables: ["app_settings"], maxAgeMs: 5000 });
+  }
   const oauth = getOAuthCredentials();
 
   if (oauth && oauthClientReady) {
@@ -357,7 +367,7 @@ async function ensureOAuthSubmissionsFolder(accessToken: string): Promise<string
     if (folderId) {
       cachedDefaultFolderId = folderId;
       if (saved) {
-        setAppSetting(DRIVE_OAUTH_SETTING_KEY, { ...saved, folderId });
+        await setAppSetting(DRIVE_OAUTH_SETTING_KEY, { ...saved, folderId });
       }
     }
     return folderId;

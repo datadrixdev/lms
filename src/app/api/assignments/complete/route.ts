@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { getAssignmentSubmission, markAssignmentCompleted } from "@/lib/db";
+import { ensureMongoSynced, getAssignmentSubmission, markAssignmentCompleted } from "@/lib/db";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -20,6 +20,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid assignmentId" }, { status: 400 });
     }
 
+    await ensureMongoSynced({
+      tables: ["assignment_submissions"],
+      force: Boolean(process.env.VERCEL),
+      maxAgeMs: 2000,
+    });
+
     const existing = getAssignmentSubmission(assignmentId, session.account.id);
     if (!existing) {
       return NextResponse.json(
@@ -28,7 +34,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const updated = markAssignmentCompleted({
+    const updated = await markAssignmentCompleted({
       assignmentId,
       accountId: session.account.id,
       notes,

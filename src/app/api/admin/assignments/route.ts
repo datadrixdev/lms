@@ -3,13 +3,14 @@ import { getSession } from "@/lib/auth";
 import {
   createAssignment,
   deleteAssignment,
+  ensureMongoSynced,
   getAssignmentSubmissionCounts,
   getSubmissionsForAssignment,
   gradeAssignmentSubmission,
   moveAssignment,
   updateAssignmentResourceLink,
 } from "@/lib/db";
-import { getGoogleDriveStatus, getGoogleServiceAccountEmail, isGoogleDriveConfigured } from "@/lib/googleDrive";
+import { getGoogleDriveStatusAsync, getGoogleServiceAccountEmail } from "@/lib/googleDrive";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -18,24 +19,31 @@ export async function GET(req: Request) {
   }
 
   try {
+    await ensureMongoSynced({
+      tables: ["assignments", "assignment_submissions", "app_settings"],
+      force: Boolean(process.env.VERCEL),
+      maxAgeMs: 2000,
+    });
+
     const { searchParams } = new URL(req.url);
     const assignmentId = Number(searchParams.get("assignmentId"));
+    const driveStatus = await getGoogleDriveStatusAsync(Boolean(process.env.VERCEL));
 
     if (assignmentId) {
       const submissions = getSubmissionsForAssignment(assignmentId);
       return NextResponse.json({
         submissions,
-        driveConfigured: isGoogleDriveConfigured(),
+        driveConfigured: driveStatus.configured,
         serviceAccountEmail: getGoogleServiceAccountEmail(),
-        driveStatus: getGoogleDriveStatus(),
+        driveStatus,
       });
     }
 
     return NextResponse.json({
       counts: getAssignmentSubmissionCounts(),
-      driveConfigured: isGoogleDriveConfigured(),
+      driveConfigured: driveStatus.configured,
       serviceAccountEmail: getGoogleServiceAccountEmail(),
-      driveStatus: getGoogleDriveStatus(),
+      driveStatus,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
@@ -117,7 +125,7 @@ export async function PUT(req: Request) {
       }
       const rawScore = body.score;
       const score = rawScore === "" || rawScore === null || rawScore === undefined ? null : Number(rawScore);
-      const updated = gradeAssignmentSubmission({
+      const updated = await gradeAssignmentSubmission({
         submissionId,
         score: score !== null && !Number.isNaN(score) ? score : null,
         feedback: typeof body.feedback === "string" ? body.feedback : null,
@@ -133,7 +141,7 @@ export async function PUT(req: Request) {
       if (!id) {
         return NextResponse.json({ error: "Missing assignment id" }, { status: 400 });
       }
-      updateAssignmentResourceLink(id, typeof body.resource_link === "string" ? body.resource_link : null);
+      await updateAssignmentResourceLink(id, typeof body.resource_link === "string" ? body.resource_link : null);
       return NextResponse.json({ success: true });
     }
 

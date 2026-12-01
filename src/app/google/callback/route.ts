@@ -124,7 +124,7 @@ export async function GET(req: Request) {
       }
 
       const nowSec = Math.floor(Date.now() / 1000);
-      saveDriveOAuthCredentials({
+      await saveDriveOAuthCredentials({
         refreshToken,
         email: connectedEmail,
         accessToken: tokenData.access_token,
