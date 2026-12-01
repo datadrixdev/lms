@@ -214,11 +214,6 @@ export default function AssignmentsClient({
                           <strong className="text-dark">{formatDueDate(a.due_date)}</strong>
                         </div>
                       </div>
-                      <div className="text-md-end">
-                        <span className="badge bg-light text-dark border px-3 py-2 fs-6">
-                          <i className="bi bi-award me-1 text-primary"></i> {a.total_points} Points
-                        </span>
-                      </div>
                     </div>
 
                     <div className="border-top pt-3 mt-1">
