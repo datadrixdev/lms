@@ -104,6 +104,7 @@ export default function KnowledgeHubAdminClient({
   const [selectedDomain, setSelectedDomain] = useState<string>("Core Python");
   const [selectedSubTopic, setSelectedSubTopic] = useState<string>("all");
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>("all");
+  const [selectedLevel, setSelectedLevel] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
@@ -141,14 +142,18 @@ export default function KnowledgeHubAdminClient({
     const diffMatch =
       selectedDifficulty === "all" || p.difficulty === selectedDifficulty;
 
-    // 4. Search query match
+    // 4. Basic / Advance section match
+    const resolvedLevel = p.problem_level || (p.difficulty === "Hard" ? "Advance" : "Basic");
+    const levelMatch = selectedLevel === "all" || resolvedLevel === selectedLevel;
+
+    // 5. Search query match
     const searchMatch =
       !searchQuery.trim() ||
       p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.problem_statement.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (p.sub_section || "").toLowerCase().includes(searchQuery.toLowerCase());
 
-    return domainMatch && subTopicMatch && diffMatch && searchMatch;
+    return domainMatch && subTopicMatch && diffMatch && levelMatch && searchMatch;
   });
 
   // Delete problem handler
@@ -449,8 +454,18 @@ export default function KnowledgeHubAdminClient({
               </div>
             </div>
 
-            <div className="col-12 col-md-6 col-lg-4 d-flex align-items-center gap-2 justify-content-md-end">
-              <span className="small text-muted fw-semibold text-nowrap">Difficulty:</span>
+            <div className="col-12 col-md-6 col-lg-4 d-flex flex-wrap align-items-center gap-2 justify-content-md-end">
+              <select
+                className="form-select form-select-sm"
+                style={{ width: "auto" }}
+                value={selectedLevel}
+                onChange={(e) => setSelectedLevel(e.target.value)}
+                aria-label="Filter by Basic or Advance section"
+              >
+                <option value="all">All Sections</option>
+                <option value="Basic">Basic Problem</option>
+                <option value="Advance">Advance Problem</option>
+              </select>
               <select
                 className="form-select form-select-sm"
                 style={{ width: "auto" }}
@@ -474,6 +489,7 @@ export default function KnowledgeHubAdminClient({
                   <th>Question &amp; Problem Statement</th>
                   <th>Domain</th>
                   <th>Topic / Sub-Section</th>
+                  <th>Section</th>
                   <th>Difficulty</th>
                   <th className="text-end">Actions</th>
                 </tr>
@@ -481,7 +497,7 @@ export default function KnowledgeHubAdminClient({
               <tbody>
                 {filteredProblems.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-5">
+                    <td colSpan={7} className="text-center py-5">
                       <div className="py-4">
                         <i className="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
                         <h5 className="fw-semibold text-dark mb-1">No Questions Found</h5>
@@ -559,6 +575,24 @@ export default function KnowledgeHubAdminClient({
                               General
                             </span>
                           )}
+                        </td>
+                        <td>
+                          {(() => {
+                            const sectionLabel =
+                              prob.problem_level || (prob.difficulty === "Hard" ? "Advance" : "Basic");
+                            return (
+                              <span
+                                className={`badge ${
+                                  sectionLabel === "Advance"
+                                    ? "bg-warning-subtle text-warning-emphasis border border-warning-subtle"
+                                    : "bg-success-subtle text-success border border-success-subtle"
+                                }`}
+                                style={{ fontSize: "0.78rem" }}
+                              >
+                                {sectionLabel === "Advance" ? "Advance Problem" : "Basic Problem"}
+                              </span>
+                            );
+                          })()}
                         </td>
                         <td>
                           <span

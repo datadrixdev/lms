@@ -241,6 +241,16 @@ try {
   // table might not exist yet
 }
 
+// Ensure knowledge_problems has problem_level (Basic | Advance)
+try {
+  const kpColumns = db.prepare("PRAGMA table_info(knowledge_problems)").all() as { name: string }[];
+  if (!kpColumns.some(c => c.name === "problem_level")) {
+    db.exec("ALTER TABLE knowledge_problems ADD COLUMN problem_level TEXT");
+  }
+} catch (e) {
+  // table might not exist yet
+}
+
 // Ensure password_reset_tokens table exists with account_id and nullable student_id
 db.exec(`
   CREATE TABLE IF NOT EXISTS password_reset_tokens (
@@ -443,6 +453,7 @@ export interface KnowledgeProblemRecord {
   created_by_id: number | null;
   python_code: string | null;
   sub_section?: string | null;
+  problem_level?: string | null;
 }
 
 // Queries
@@ -1252,14 +1263,24 @@ export async function moveClassNote(id: number, direction: "up" | "down", course
   return true;
 }
 
+export async function updateClassNoteModuleName(id: number, moduleName: string) {
+  const nextModule = moduleName.trim() || "General Module";
+  const res = db
+    .prepare("UPDATE class_notes SET module_name = ? WHERE id = ?")
+    .run(nextModule, id);
+  await mongoUpdate("class_notes", { id }, { module_name: nextModule }, false);
+  tableLastSyncAt["class_notes"] = 0;
+  return res;
+}
+
 export async function createKnowledgeProblem(data: Partial<KnowledgeProblemRecord>) {
   const now = new Date().toISOString().replace("T", " ").substring(0, 19);
   const info = db.prepare(`
     INSERT INTO knowledge_problems (
       title, category, course, difficulty, problem_statement, constraints,
       sample_input_output, solution_code, solution_language, complexity_analysis,
-      explanation_text, video_url, video_title, video_duration, created_at, created_by_id, python_code, sub_section
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      explanation_text, video_url, video_title, video_duration, created_at, created_by_id, python_code, sub_section, problem_level
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.title,
     data.category,
@@ -1278,7 +1299,8 @@ export async function createKnowledgeProblem(data: Partial<KnowledgeProblemRecor
     now,
     data.created_by_id || null,
     data.python_code || null,
-    data.sub_section || null
+    data.sub_section || null,
+    data.problem_level || null
   );
 
   const newId = Number(info.lastInsertRowid);
@@ -1302,6 +1324,7 @@ export async function createKnowledgeProblem(data: Partial<KnowledgeProblemRecor
     created_by_id: data.created_by_id || null,
     python_code: data.python_code || null,
     sub_section: data.sub_section || null,
+    problem_level: data.problem_level || null,
   });
 
   tableLastSyncAt["knowledge_problems"] = 0;
@@ -1320,7 +1343,7 @@ export async function updateKnowledgeProblem(id: number, data: Partial<Knowledge
       title = ?, category = ?, course = ?, difficulty = ?, problem_statement = ?,
       constraints = ?, sample_input_output = ?, solution_code = ?, solution_language = ?,
       complexity_analysis = ?, explanation_text = ?, video_url = ?, video_title = ?,
-      video_duration = ?, python_code = ?, sub_section = ?
+      video_duration = ?, python_code = ?, sub_section = ?, problem_level = ?
     WHERE id = ?
   `).run(
     data.title,
@@ -1339,6 +1362,7 @@ export async function updateKnowledgeProblem(id: number, data: Partial<Knowledge
     data.video_duration || null,
     data.python_code || null,
     data.sub_section || null,
+    data.problem_level || null,
     id
   );
 }

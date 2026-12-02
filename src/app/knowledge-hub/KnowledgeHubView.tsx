@@ -1049,21 +1049,32 @@ export default function KnowledgeHubView({
       )
       : allCatProblems;
 
-    const hasEasy = catProblems.some((p) => p.difficulty === "Easy");
-    const hasHard = catProblems.some((p) => p.difficulty === "Hard");
     let basicProblems: KnowledgeProblemRecord[] = [];
     let advanceProblems: KnowledgeProblemRecord[] = [];
 
-    if (hasHard) {
-      basicProblems = catProblems.filter((p) => p.difficulty !== "Hard");
-      advanceProblems = catProblems.filter((p) => p.difficulty === "Hard");
-    } else if (hasEasy) {
-      basicProblems = catProblems.filter((p) => p.difficulty === "Easy");
-      advanceProblems = catProblems.filter((p) => p.difficulty !== "Easy");
+    const explicitBasic = catProblems.filter((p) => p.problem_level === "Basic");
+    const explicitAdvance = catProblems.filter((p) => p.problem_level === "Advance");
+    const legacyProblems = catProblems.filter(
+      (p) => p.problem_level !== "Basic" && p.problem_level !== "Advance"
+    );
+
+    if (legacyProblems.length > 0) {
+      const hasEasy = legacyProblems.some((p) => p.difficulty === "Easy");
+      const hasHard = legacyProblems.some((p) => p.difficulty === "Hard");
+      if (hasHard) {
+        basicProblems = [...explicitBasic, ...legacyProblems.filter((p) => p.difficulty !== "Hard")];
+        advanceProblems = [...explicitAdvance, ...legacyProblems.filter((p) => p.difficulty === "Hard")];
+      } else if (hasEasy) {
+        basicProblems = [...explicitBasic, ...legacyProblems.filter((p) => p.difficulty === "Easy")];
+        advanceProblems = [...explicitAdvance, ...legacyProblems.filter((p) => p.difficulty !== "Easy")];
+      } else {
+        const splitIdx = Math.ceil(legacyProblems.length / 2);
+        basicProblems = [...explicitBasic, ...legacyProblems.slice(0, splitIdx)];
+        advanceProblems = [...explicitAdvance, ...legacyProblems.slice(splitIdx)];
+      }
     } else {
-      const splitIdx = Math.ceil(catProblems.length / 2);
-      basicProblems = catProblems.slice(0, splitIdx);
-      advanceProblems = catProblems.slice(splitIdx);
+      basicProblems = explicitBasic;
+      advanceProblems = explicitAdvance;
     }
 
     const displayTitle = activeSectionObj ? activeSectionObj.title : meta.label;

@@ -6,6 +6,16 @@ import { useRouter } from "next/navigation";
 import { ClassNoteRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
 
+const STANDARD_MODULE_CATEGORIES = [
+  "Python Programming",
+  "Mysql Database",
+  "Data Cleaning",
+  "Statistics",
+  "Machine Learning",
+  "Deep Learning",
+  "Projects",
+];
+
 interface ClassNotesListClientProps {
   initialNotes: ClassNoteRecord[];
   courses: string[];
@@ -24,8 +34,19 @@ export default function ClassNotesListClient({
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [notes, setNotes] = useState(initialNotes);
   const [loading, setLoading] = useState(false);
+  const [updatingCategoryId, setUpdatingCategoryId] = useState<number | null>(null);
   const [highlightedId, setHighlightedId] = useState<number | null>(null);
   const highlightTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const categoryOptions = Array.from(
+    new Map(
+      [
+        ...STANDARD_MODULE_CATEGORIES,
+        ...categories,
+        ...notes.map((n) => n.module_name || "").filter(Boolean),
+      ].map((c) => [c.toLowerCase(), c])
+    ).values()
+  );
 
   useEffect(() => {
     return () => {
@@ -85,6 +106,25 @@ export default function ClassNotesListClient({
       router.refresh();
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleModuleCategoryChange(id: number, nextModuleName: string) {
+    setUpdatingCategoryId(id);
+    setNotes((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, module_name: nextModuleName } : n))
+    );
+    try {
+      const res = await fetch(withBasePath("/api/admin/class-notes"), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, module_name: nextModuleName }),
+      });
+      if (res.ok) {
+        router.refresh();
+      }
+    } finally {
+      setUpdatingCategoryId(null);
     }
   }
 
@@ -286,9 +326,26 @@ export default function ClassNotesListClient({
                       <span className="badge bg-light text-dark border">{n.course}</span>
                     </td>
                     <td>
-                      <span className="badge bg-info-subtle text-info border border-info-subtle">
-                        {n.module_name || "General"}
-                      </span>
+                      <select
+                        className="form-select form-select-sm"
+                        style={{ minWidth: "180px" }}
+                        disabled={updatingCategoryId === n.id}
+                        value={
+                          categoryOptions.find(
+                            (opt) => opt.toLowerCase() === (n.module_name || "").toLowerCase()
+                          ) ||
+                          n.module_name ||
+                          STANDARD_MODULE_CATEGORIES[0]
+                        }
+                        onChange={(e) => handleModuleCategoryChange(n.id, e.target.value)}
+                        aria-label={`Module Category for ${n.title}`}
+                      >
+                        {categoryOptions.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
                     </td>
                     <td className="text-end">
                       <button

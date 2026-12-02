@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getClassNotes } from "@/lib/db";
+import { ensureMongoSynced, getClassNotes } from "@/lib/db";
 import ClassNotesListClient from "@/app/admin/class-notes/ClassNotesListClient";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminLearningMaterialsPage() {
   const session = await getSession();
@@ -12,6 +14,7 @@ export default async function AdminLearningMaterialsPage() {
     redirect("/dashboard");
   }
 
+  await ensureMongoSynced({ tables: ["class_notes"], maxAgeMs: 15000 });
   const notes = getClassNotes();
   const courses = [
     "Data Science & Machine Learning",

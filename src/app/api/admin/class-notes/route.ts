@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { createClassNote, deleteClassNote, moveClassNote } from "@/lib/db";
+import { createClassNote, deleteClassNote, moveClassNote, updateClassNoteModuleName } from "@/lib/db";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -57,6 +57,26 @@ export async function PATCH(req: Request) {
     const body = await req.json();
     const { id, direction, course } = body;
     await moveClassNote(Number(id), direction, course);
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function PUT(req: Request) {
+  const session = await getSession();
+  if (!session || session.account.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const id = Number(body?.id);
+    const moduleName = typeof body?.module_name === "string" ? body.module_name.trim() : "";
+    if (!id || !moduleName) {
+      return NextResponse.json({ error: "Missing id or module_name" }, { status: 400 });
+    }
+    await updateClassNoteModuleName(id, moduleName);
     return NextResponse.json({ success: true });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

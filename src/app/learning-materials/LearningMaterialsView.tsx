@@ -114,6 +114,7 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
     "deep-learning": true,
     "projects": true,
   });
+  const [expandedSections, setExpandedSections] = useState<{ [key: string]: boolean }>({});
 
   // Intercept print / save hotkeys when viewing protected deck
   useEffect(() => {
@@ -133,6 +134,13 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
 
   const toggleCategory = (id: string) => {
     setOpenCategories((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
+
+  const toggleSectionExpand = (id: string) => {
+    setExpandedSections((prev) => ({
       ...prev,
       [id]: !prev[id],
     }));
@@ -288,6 +296,10 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
       <div className="d-flex flex-column gap-3 mb-5" id="topicsContainer">
         {filteredCategories.map((cat) => {
           const isOpen = Boolean(openCategories[cat.id]);
+          const hasSearch = searchQuery.trim().length > 0;
+          const isSectionExpanded = hasSearch || Boolean(expandedSections[cat.id]);
+          const hasMoreNotes = cat.notes.length > 3;
+          const visibleNotes = isSectionExpanded ? cat.notes : cat.notes.slice(0, 3);
           return (
             <div key={cat.id} className="datadrix-card category-section category-dropdown-card">
               {/* Category Header */}
@@ -333,48 +345,67 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
                       No uploaded slides for this category yet.
                     </div>
                   ) : (
-                    <div className="row g-3">
-                      {cat.notes.map((note) => (
-                        <div key={note.id} className="col-md-6 col-lg-4">
-                          <div
-                            className="card h-100 border rounded-3 p-3 bg-white shadow-xs"
-                            style={{ cursor: "pointer", transition: "all 0.2s ease" }}
-                            onClick={() => setViewingDeck(note)}
-                          >
-                            <div className="d-flex align-items-start gap-2 mb-3">
-                              <i className="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
-                              <div className="overflow-hidden">
-                                <div className="fw-semibold text-dark text-truncate" title={note.title}>
-                                  {note.title}
+                    <>
+                      <div className="row g-3">
+                        {visibleNotes.map((note) => (
+                          <div key={note.id} className="col-md-6 col-lg-4">
+                            <div
+                              className="card h-100 border rounded-3 p-3 bg-white shadow-xs"
+                              style={{ cursor: "pointer", transition: "all 0.2s ease" }}
+                              onClick={() => setViewingDeck(note)}
+                            >
+                              <div className="d-flex align-items-start gap-2 mb-3">
+                                <i className="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
+                                <div className="overflow-hidden">
+                                  <div className="fw-semibold text-dark text-truncate" title={note.title}>
+                                    {note.title}
+                                  </div>
+                                  {!(note.pdf_filename && (note.pdf_filename.includes("drive.google.com") || note.pdf_filename.includes("docs.google.com"))) && (
+                                    <small className="text-muted">
+                                      {note.page_count ? `${note.page_count} Pages` : "Study Deck"}
+                                      {note.file_size_mb ? ` &bull; ${note.file_size_mb} MB` : ""}
+                                    </small>
+                                  )}
                                 </div>
-                                {note.pdf_filename && (note.pdf_filename.includes("drive.google.com") || note.pdf_filename.includes("docs.google.com")) ? (
-                                  <small className="text-primary fw-medium d-inline-flex align-items-center gap-1">
-                                    <i className="bi bi-google"></i> Google Drive Deck
-                                  </small>
-                                ) : (
-                                  <small className="text-muted">
-                                    {note.page_count ? `${note.page_count} Pages` : "Study Deck"}
-                                    {note.file_size_mb ? ` &bull; ${note.file_size_mb} MB` : ""}
-                                  </small>
-                                )}
+                              </div>
+                              <div className="mt-auto d-flex gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setViewingDeck(note);
+                                  }}
+                                  className="btn btn-sm btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-1.5 fw-medium"
+                                >
+                                  <i className="bi bi-eye"></i> View Notes
+                                </button>
                               </div>
                             </div>
-                            <div className="mt-auto d-flex gap-2 pt-1">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setViewingDeck(note);
-                                }}
-                                className="btn btn-sm btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-1.5 fw-medium"
-                              >
-                                <i className="bi bi-eye"></i> View Notes
-                              </button>
-                            </div>
                           </div>
+                        ))}
+                      </div>
+                      {!hasSearch && hasMoreNotes && (
+                        <div className="d-flex justify-content-center mt-3">
+                          <button
+                            type="button"
+                            onClick={() => toggleSectionExpand(cat.id)}
+                            className="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1.5 fw-medium"
+                          >
+                            {isSectionExpanded ? (
+                              <>
+                                <span>Show Less</span>
+                                <i className="bi bi-chevron-up"></i>
+                              </>
+                            ) : (
+                              <>
+                                <span>See More ({cat.notes.length - 3} more)</span>
+                                <i className="bi bi-chevron-down"></i>
+                              </>
+                            )}
+                          </button>
                         </div>
-                      ))}
-                    </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}
@@ -418,7 +449,7 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
                   <span>&bull;</span>
                   <span>
                     {viewingDeck.pdf_filename && (viewingDeck.pdf_filename.includes("drive.google.com") || viewingDeck.pdf_filename.includes("docs.google.com"))
-                      ? "Google Drive Document"
+                      ? "Study Deck"
                       : `${viewingDeck.page_count || 1} Pages`}
                   </span>
                 </div>

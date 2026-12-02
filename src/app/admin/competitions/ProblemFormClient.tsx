@@ -101,6 +101,11 @@ const DIFFICULTY_CHOICES = [
   { value: "Hard", label: "Hard" },
 ];
 
+const PROBLEM_LEVEL_CHOICES = [
+  { value: "Basic", label: "Basic Problem" },
+  { value: "Advance", label: "Advance Problem" },
+];
+
 const SOLUTION_LANG_CHOICES = [
   { value: "python", label: "Python 3" },
   { value: "java", label: "Java" },
@@ -129,21 +134,23 @@ export default function ProblemFormClient({
 
   const urlCategory = searchParams.get("category");
   const urlSubSection = searchParams.get("sub_section");
+  const urlProblemLevel = searchParams.get("problem_level");
 
   const [title, setTitle] = useState(initialProblem?.title || "");
   const [category, setCategory] = useState(initialProblem?.category || urlCategory || "Core Python");
   const [subSection, setSubSection] = useState(initialProblem?.sub_section || urlSubSection || "python-list");
   const [course, setCourse] = useState(initialProblem?.course || "All Courses");
   const [difficulty, setDifficulty] = useState(initialProblem?.difficulty || "Medium");
+  const [problemLevel, setProblemLevel] = useState(
+    initialProblem?.problem_level ||
+      urlProblemLevel ||
+      (initialProblem?.difficulty === "Hard" ? "Advance" : "Basic")
+  );
   const [problemStatement, setProblemStatement] = useState(initialProblem?.problem_statement || "");
   const [pythonCode, setPythonCode] = useState(initialProblem?.python_code || "");
-  const [constraints, setConstraints] = useState(initialProblem?.constraints || "");
-  const [sampleInputOutput, setSampleInputOutput] = useState(initialProblem?.sample_input_output || "");
 
   const [solutionLanguage, setSolutionLanguage] = useState(initialProblem?.solution_language || "python");
   const [solutionCode, setSolutionCode] = useState(initialProblem?.solution_code || "");
-  const [complexityAnalysis, setComplexityAnalysis] = useState(initialProblem?.complexity_analysis || "");
-  const [explanationText, setExplanationText] = useState(initialProblem?.explanation_text || "");
 
   const [videoUrl, setVideoUrl] = useState(initialProblem?.video_url || "");
   const [videoTitle, setVideoTitle] = useState(initialProblem?.video_title || "");
@@ -153,7 +160,7 @@ export default function ProblemFormClient({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim() || !category || !course || !difficulty || !problemStatement.trim() || !solutionCode.trim() || !explanationText.trim()) {
+    if (!title.trim() || !category || !course || !difficulty || !problemStatement.trim() || !solutionCode.trim()) {
       setError("Please fill out all required fields marked with *.");
       return;
     }
@@ -169,14 +176,15 @@ export default function ProblemFormClient({
         sub_section: TOPIC_CHOICES_BY_CATEGORY[category] ? subSection : null,
         course,
         difficulty,
+        problem_level: problemLevel,
         problem_statement: problemStatement.trim(),
         python_code: pythonCode.trim() || null,
-        constraints: constraints.trim() || null,
-        sample_input_output: sampleInputOutput.trim() || null,
+        constraints: initialProblem?.constraints || null,
+        sample_input_output: initialProblem?.sample_input_output || null,
         solution_language: solutionLanguage,
         solution_code: solutionCode.trim(),
-        complexity_analysis: complexityAnalysis.trim() || null,
-        explanation_text: explanationText.trim(),
+        complexity_analysis: initialProblem?.complexity_analysis || null,
+        explanation_text: initialProblem?.explanation_text ?? "",
         video_url: videoUrl.trim() || null,
         video_title: videoTitle.trim() || null,
         video_duration: initialProblem?.video_duration || null,
@@ -349,25 +357,48 @@ export default function ProblemFormClient({
                 </div>
               </div>
 
-              {category === "Core Python" && (
-                <div className="mb-3">
+              <div className="row g-3 mb-3">
+                <div className={TOPIC_CHOICES_BY_CATEGORY[category] ? "col-md-6" : "col-12"}>
                   <label className="form-label fw-semibold text-dark">
-                    Target Course Track <span className="text-danger">*</span>
+                    Problem Section <span className="text-danger">*</span>
                   </label>
                   <select
-                    className="form-select"
-                    value={course}
-                    onChange={(e) => setCourse(e.target.value)}
+                    name="problem_level"
+                    className="form-select border-primary"
+                    value={problemLevel}
+                    onChange={(e) => setProblemLevel(e.target.value)}
                     required
                   >
-                    {COURSE_CHOICES.map((crs) => (
-                      <option key={crs.value} value={crs.value}>
-                        {crs.label}
+                    {PROBLEM_LEVEL_CHOICES.map((lvl) => (
+                      <option key={lvl.value} value={lvl.value}>
+                        {lvl.label}
                       </option>
                     ))}
                   </select>
+                  <div className="form-text">
+                    Choose whether this challenge appears under <strong>Basic Problem</strong> or <strong>Advance Problem</strong>.
+                  </div>
                 </div>
-              )}
+                {TOPIC_CHOICES_BY_CATEGORY[category] && (
+                  <div className="col-md-6">
+                    <label className="form-label fw-semibold text-dark">
+                      Target Course Track <span className="text-danger">*</span>
+                    </label>
+                    <select
+                      className="form-select"
+                      value={course}
+                      onChange={(e) => setCourse(e.target.value)}
+                      required
+                    >
+                      {COURSE_CHOICES.map((crs) => (
+                        <option key={crs.value} value={crs.value}>
+                          {crs.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
 
               <div className="mb-3">
                 <label className="form-label fw-semibold text-dark">
@@ -386,7 +417,7 @@ export default function ProblemFormClient({
                 </div>
               </div>
 
-              <div className="mb-3">
+              <div className="mb-0">
                 <label className="form-label fw-semibold text-dark">
                   Starter / Boilerplate Code
                 </label>
@@ -400,39 +431,6 @@ export default function ProblemFormClient({
                 ></textarea>
                 <div className="form-text">
                   Python code snippet displayed in the off-white box on the Knowledge Hub challenge card.
-                </div>
-              </div>
-
-              <div className="row g-3">
-                <div className="col-md-6">
-                  <label className="form-label fw-semibold text-dark">
-                    Constraints &amp; Execution Bounds
-                  </label>
-                  <textarea
-                    className="form-control font-monospace small"
-                    rows={3}
-                    value={constraints}
-                    onChange={(e) => setConstraints(e.target.value)}
-                    placeholder="1 <= nums.length <= 10^5&#10;-2^31 <= nums[i] <= 2^31 - 1"
-                  ></textarea>
-                  <div className="form-text">
-                    Execution constraints (e.g. array length, time limit, memory bounds).
-                  </div>
-                </div>
-                <div className="col-md-6">
-                  <label className="form-label fw-semibold text-dark">
-                    Sample Input &amp; Output
-                  </label>
-                  <textarea
-                    className="form-control font-monospace small"
-                    rows={3}
-                    value={sampleInputOutput}
-                    onChange={(e) => setSampleInputOutput(e.target.value)}
-                    placeholder="Input: nums = [1,2,0]&#10;Output: 3"
-                  ></textarea>
-                  <div className="form-text">
-                    Sample inputs, expected outputs, and walkthrough notes.
-                  </div>
                 </div>
               </div>
             </div>
@@ -456,37 +454,22 @@ export default function ProblemFormClient({
                 </div>
               </div>
 
-              <div className="row g-3 mb-3">
-                <div className="col-md-6">
-                  <label className="form-label fw-semibold text-dark">
-                    Solution Programming Language <span className="text-danger">*</span>
-                  </label>
-                  <select
-                    className="form-select"
-                    value={solutionLanguage}
-                    onChange={(e) => setSolutionLanguage(e.target.value)}
-                    required
-                  >
-                    {SOLUTION_LANG_CHOICES.map((lang) => (
-                      <option key={lang.value} value={lang.value}>
-                        {lang.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-md-6">
-                  <label className="form-label fw-semibold text-dark">
-                    Algorithmic Complexity (Big-O Notation)
-                  </label>
-                  <input
-                    type="text"
-                    className="form-control font-monospace"
-                    value={complexityAnalysis}
-                    onChange={(e) => setComplexityAnalysis(e.target.value)}
-                    placeholder="e.g. Time: O(N log N) | Space: O(1) auxiliary"
-                  />
-                  <div className="form-text">e.g. Time: O(N log N) | Space: O(1) auxiliary</div>
-                </div>
+              <div className="mb-3">
+                <label className="form-label fw-semibold text-dark">
+                  Solution Programming Language <span className="text-danger">*</span>
+                </label>
+                <select
+                  className="form-select"
+                  value={solutionLanguage}
+                  onChange={(e) => setSolutionLanguage(e.target.value)}
+                  required
+                >
+                  {SOLUTION_LANG_CHOICES.map((lang) => (
+                    <option key={lang.value} value={lang.value}>
+                      {lang.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="mb-0">
@@ -543,7 +526,7 @@ export default function ProblemFormClient({
                 </div>
               </div>
 
-              <div className="mb-3">
+              <div className="mb-0">
                 <label className="form-label fw-semibold text-dark">Video Lecture Title / Topic</label>
                 <input
                   type="text"
@@ -552,23 +535,6 @@ export default function ProblemFormClient({
                   onChange={(e) => setVideoTitle(e.target.value)}
                   placeholder="e.g. In-Depth Solution &amp; Edge Case Walkthrough"
                 />
-              </div>
-
-              <div className="mb-0">
-                <label className="form-label fw-semibold text-dark">
-                  Detailed Concept Explanation &amp; Walkthrough Notes <span className="text-danger">*</span>
-                </label>
-                <textarea
-                  className="form-control"
-                  rows={4}
-                  value={explanationText}
-                  onChange={(e) => setExplanationText(e.target.value)}
-                  placeholder="Explain the logic, mathematical intuition, and step-by-step walkthrough..."
-                  required
-                ></textarea>
-                <div className="form-text">
-                  Comprehensive intuition, breakdown of logic, and common pitfalls displayed in the Walkthrough drawer.
-                </div>
               </div>
             </div>
 

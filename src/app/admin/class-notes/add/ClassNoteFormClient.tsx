@@ -10,6 +10,7 @@ export default function ClassNoteFormClient() {
   const [title, setTitle] = useState("");
   const [course, setCourse] = useState("Data Science & Machine Learning");
   const [moduleName, setModuleName] = useState("Python Programming");
+  const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [pdfFilename, setPdfFilename] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -120,15 +121,19 @@ export default function ClassNoteFormClient() {
                   </label>
                   <select
                     id="quickCategorySelect"
-                    className="form-select mb-2"
-                    value={standardCategories.includes(moduleName) ? moduleName : "__custom__"}
+                    className="form-select"
+                    value={isCustomCategory ? "__custom__" : moduleName}
                     onChange={(e) => {
-                      if (e.target.value !== "__custom__") {
+                      if (e.target.value === "__custom__") {
+                        setIsCustomCategory(true);
+                        setModuleName("");
+                      } else {
+                        setIsCustomCategory(false);
                         setModuleName(e.target.value);
                       }
                     }}
+                    required
                   >
-                    <option value="">-- Choose from Standard Categories --</option>
                     {standardCategories.map((c) => (
                       <option key={c} value={c}>
                         {c}
@@ -136,16 +141,18 @@ export default function ClassNoteFormClient() {
                     ))}
                     <option value="__custom__">+ Enter Custom Category...</option>
                   </select>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={moduleName}
-                    onChange={(e) => setModuleName(e.target.value)}
-                    placeholder="Selected Category or Custom Module"
-                    required
-                  />
+                  {isCustomCategory && (
+                    <input
+                      type="text"
+                      className="form-control mt-2"
+                      value={moduleName}
+                      onChange={(e) => setModuleName(e.target.value)}
+                      placeholder="Enter Custom Module Category"
+                      required
+                    />
+                  )}
                   <div className="form-text small">
-                    Select one of the curriculum categories, or type a custom module name.
+                    Choose a curriculum category from the dropdown.
                   </div>
                 </div>
               </div>
