@@ -318,6 +318,23 @@ db.exec(`
   );
 `);
 
+// Ensure hot lookup indexes exist for fast SQLite reads on SSR & API routes
+try {
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_students_account_id ON students(account_id);
+    CREATE INDEX IF NOT EXISTS idx_students_course ON students(course);
+    CREATE INDEX IF NOT EXISTS idx_lms_accounts_email ON lms_accounts(email);
+    CREATE INDEX IF NOT EXISTS idx_lms_accounts_student_id ON lms_accounts(student_id);
+    CREATE INDEX IF NOT EXISTS idx_class_notes_course_order ON class_notes(course, order_index, id);
+    CREATE INDEX IF NOT EXISTS idx_assignments_course_order ON assignments(course, order_index, id);
+    CREATE INDEX IF NOT EXISTS idx_knowledge_problems_topic ON knowledge_problems(topic);
+    CREATE INDEX IF NOT EXISTS idx_user_devices_account_token ON user_devices(account_id, device_token);
+    CREATE INDEX IF NOT EXISTS idx_case_study_sub_account ON case_study_submissions(account_id, case_study_id);
+  `);
+} catch {
+  // Ignore if optional tables are not yet initialized
+}
+
 export interface StudentRecord {
   id: number;
   student_id: string;

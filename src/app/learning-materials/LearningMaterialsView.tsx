@@ -26,10 +26,10 @@ const CATEGORIES: CategoryInfo[] = [
     description: "Relational schema design, SQL queries, complex joins, views, and index optimization.",
   },
   {
-    id: "data-cleaning",
-    name: "Data Cleaning",
-    icon: "bi-funnel-fill",
-    description: "Handling missing data, duplicate removal, type casting, and Pandas data wrangling.",
+    id: "data-visualisation",
+    name: "Data Visualisation",
+    icon: "bi-pie-chart-fill",
+    description: "Interactive charts, Matplotlib, Seaborn, Plotly dashboards, and visual storytelling.",
   },
   {
     id: "statistics",
@@ -108,7 +108,7 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
   const [openCategories, setOpenCategories] = useState<{ [key: string]: boolean }>({
     "python-programming": true,
     "mysql-database": true,
-    "data-cleaning": true,
+    "data-visualisation": true,
     "statistics": true,
     "machine-learning": true,
     "deep-learning": true,

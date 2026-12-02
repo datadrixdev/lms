@@ -18,7 +18,7 @@ export default function ClassNoteFormClient() {
   const standardCategories = [
     "Python Programming",
     "Mysql Database",
-    "Data Cleaning",
+    "Data Visualisation",
     "Statistics",
     "Machine Learning",
     "Deep Learning",

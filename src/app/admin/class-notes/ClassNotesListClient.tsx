@@ -9,7 +9,7 @@ import { withBasePath } from "@/lib/basePath";
 const STANDARD_MODULE_CATEGORIES = [
   "Python Programming",
   "Mysql Database",
-  "Data Cleaning",
+  "Data Visualisation",
   "Statistics",
   "Machine Learning",
   "Deep Learning",
