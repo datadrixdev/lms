@@ -25,7 +25,7 @@ export default async function CaseStudyPage() {
   const { student, account } = session;
   const isAdmin = account.role === "admin";
   const isFree = !isAdmin && student?.student_type === "free";
-  const FREE_PLAN_CASE_STUDY_LIMIT = 5;
+  const FREE_PLAN_CASE_STUDY_LIMIT = 4;
   const allCaseStudies = getCaseStudies();
   const initialSubmissions = getUserCaseStudySubmissions(account.id);
   const visibleCaseStudies = isFree
