@@ -1656,66 +1656,51 @@ export default function CompetitionsView({
             </a>
           </div>
 
-          {lockedCaseStudies.length > 0 && (() => {
-            const previewLockedStudy = lockedCaseStudies[0];
-            const totalLockedCount = Math.max(
-              lockedCaseStudies.length,
-              (totalCaseStudiesCount ?? studiesList.length) - FREE_PLAN_CASE_STUDY_LIMIT
-            );
-            const extraLockedAfterPreview = Math.max(0, totalLockedCount - 1);
-
-            return (
-              <div className="mt-3 d-flex flex-column gap-3">
-                {/* Single Greyed-Out Case Study Card (5th card slot on page) */}
-                <div className="card border rounded-4 p-3 p-sm-4 shadow-xs lm-locked-tile cs-locked-greyout">
-                  <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
-                    <div className="min-w-0">
-                      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-                        <span className="badge bg-secondary-subtle text-secondary border">
-                          Case Study #{FREE_PLAN_CASE_STUDY_LIMIT + 1}
-                        </span>
-                        <span className="badge bg-light text-muted border">
-                          <i className="bi bi-lock-fill me-1"></i> Professional Plan
-                        </span>
-                      </div>
-                      <h3 className="h6 fw-bold text-secondary mb-0">
-                        {previewLockedStudy.title}
-                      </h3>
-                    </div>
-                    <span className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2 fw-medium disabled flex-shrink-0">
-                      <i className="bi bi-lock-fill"></i> Locked Case Study
-                    </span>
-                  </div>
-                </div>
-
-                {/* Unlock Remaining Case Studies Prompt */}
-                <div className="cs-unlock-more-card rounded-4 p-3 p-sm-4 d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+          {lockedCaseStudies.length > 0 && (
+            <div className="mt-3 d-flex flex-column gap-3">
+              {/* Single Greyed-Out Case Study Card (5th card slot on page) */}
+              <div className="card border rounded-4 p-3 p-sm-4 shadow-xs lm-locked-tile cs-locked-greyout">
+                <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
                   <div className="min-w-0">
-                    <div className="fw-bold text-dark d-flex align-items-center gap-2 mb-1">
-                      <i className="bi bi-stars text-primary"></i>
-                      <span>
-                        {extraLockedAfterPreview > 0
-                          ? `Unlock +${extraLockedAfterPreview} More Case ${
-                              extraLockedAfterPreview === 1 ? "Study" : "Studies"
-                            } & Full Arena Access`
-                          : "Unlock All Case Studies & Full Arena Access"}
+                    <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                      <span className="badge bg-secondary-subtle text-secondary border">
+                        Case Study #{FREE_PLAN_CASE_STUDY_LIMIT + 1}
+                      </span>
+                      <span className="badge bg-light text-muted border">
+                        <i className="bi bi-lock-fill me-1"></i> Professional Plan
                       </span>
                     </div>
-                    <p className="text-muted small mb-0">
-                      Upgrade to Datadrix Professional to access every locked case study, full datasets, model scoring, and merit certificates.
-                    </p>
+                    <h3 className="h6 fw-bold text-secondary mb-0">
+                      {lockedCaseStudies[0].title}
+                    </h3>
                   </div>
-                  <a
-                    href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
-                    className="btn btn-sm btn-competition-submit d-inline-flex align-items-center justify-content-center gap-2 flex-shrink-0 text-decoration-none"
-                  >
-                    <i className="bi bi-unlock-fill"></i>
-                    <span>Unlock Other Case Studies</span>
-                  </a>
+                  <span className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2 fw-medium disabled flex-shrink-0">
+                    <i className="bi bi-lock-fill"></i> Locked Case Study
+                  </span>
                 </div>
               </div>
-            );
-          })()}
+
+              {/* Unlock Remaining Case Studies Prompt */}
+              <div className="cs-unlock-more-card rounded-4 p-3 p-sm-4 d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div className="min-w-0">
+                  <div className="fw-bold text-dark d-flex align-items-center gap-2 mb-1">
+                    <i className="bi bi-stars text-primary"></i>
+                    <span>Unlock All Case Study &amp; Full Arena Access</span>
+                  </div>
+                  <p className="text-muted small mb-0">
+                    Upgrade to Datadrix Professional to access every locked case study, full datasets, model scoring, and merit certificates.
+                  </p>
+                </div>
+                <a
+                  href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+                  className="btn btn-sm btn-competition-submit d-inline-flex align-items-center justify-content-center gap-2 flex-shrink-0 text-decoration-none"
+                >
+                  <i className="bi bi-unlock-fill"></i>
+                  <span>Unlock Other Case Studies</span>
+                </a>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
