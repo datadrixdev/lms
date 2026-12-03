@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import LoginView from "../login/LoginView";
 import TopRedirect from "./TopRedirect";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function EmbedLoginPage() {
   const session = await getSession();

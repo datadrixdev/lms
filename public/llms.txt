@@ -1,0 +1,48 @@
+# Datadrix LMS (Learning Management System)
+
+> Official interactive student learning workstation by Datadrix (https://www.datadrix.com) for Data Science, Machine Learning, Artificial Intelligence, Python, SQL, and Software Engineering training.
+
+## Canonical Entry
+- Portal URL: https://www.datadrix.com/lms
+- Main Organization Website: https://www.datadrix.com
+- Certificate Verification: https://www.datadrix.com/verify-certificate
+- Student Support Email: support@datadrix.com
+- Admissions & Academic Support Phone: +91-93109-36989
+
+## What Datadrix LMS Provides
+Datadrix LMS combines structured instructor-led curriculum delivery with hands-on technical practice inside a single student portal:
+
+1. **Structured Course Roadmap**:
+   - Featured 6-month Data Science & Machine Learning curriculum across 4 phases and 19 modules.
+   - Core tools covered include Python 3.12, Jupyter, NumPy, Pandas, Matplotlib, Seaborn, MySQL, SQLAlchemy, Flask, Scikit-Learn, XGBoost, and PyTorch.
+
+2. **Learning Materials & Interactive Study Decks**:
+   - Modular PDF slide decks viewable in an integrated in-app workstation across domains including Python Programming, MySQL Database, Data Visualisation, Statistics, Machine Learning, Deep Learning, and Projects.
+
+3. **Knowledge Hub & Technical Interview Tracks**:
+   - Topic-wise coding practice and interview deep dives across Core Python, Java Programming, DSA with Java, MySQL, Apache PySpark, and Pandas.
+
+4. **Practical Google Colab Assignments**:
+   - Guided hands-on Google Colab notebook labs organized across 9 categories including Data Cleaning, Handling Missing Values, EDA, Classification Algorithms, Regression Algorithms, Bagging & Boosting, Optimization, Clustering, and File Handling.
+
+5. **Datadrix Case Study Arena**:
+   - Real-world datasets, automated model benchmark evaluation (accuracy/R2 scoring), live student leaderboard ranking, and verifiable merit completion certificates.
+
+## Access Plans
+- **Free Plan (Limited Access)**: Lets learners preview top curriculum study decks per category, starter Google Colab assignments, Knowledge Hub sections, and starter Case Studies.
+- **Professional Plan**: Full access to all curriculum decks, every assignment lab, all Case Study Arena challenges, 1-on-1 faculty doubt-clearing sessions, code reviews, and placement assistance.
+
+## Key Programs Linked from Datadrix
+- Python Programming: https://www.datadrix.com/courses/python-training-in-delhi
+- Data Science: https://www.datadrix.com/courses/data-science-training-in-delhi
+- Generative AI: https://www.datadrix.com/courses/generative-ai-training-in-delhi
+- Agentic AI: https://www.datadrix.com/courses/agentic-ai-training-in-delhi
+- Data Analytics: https://www.datadrix.com/courses/data-analytics-training-in-delhi
+- Data Engineering: https://www.datadrix.com/courses/data-engineering-training-in-delhi
+- Java Full Stack: https://www.datadrix.com/courses/java-fullstack-training-in-delhi
+- DSA Training: https://www.datadrix.com/courses/data-structure-and-algorithm-training
+- Apache PySpark: https://www.datadrix.com/courses/apache-pyspark-training-in-delhi
+- MySQL: https://www.datadrix.com/courses/mysql-training-in-delhi
+- Power BI: https://www.datadrix.com/courses/powerbi-training-in-delhi
+- AWS Cloud: https://www.datadrix.com/courses/aws-training-in-delhi
+- MERN Stack: https://www.datadrix.com/courses/mern-stack-training-in-delhi
