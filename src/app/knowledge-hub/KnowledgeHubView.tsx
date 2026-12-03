@@ -1514,7 +1514,12 @@ export default function KnowledgeHubView({
                                 className="h6 fw-bold text-dark mb-0 kh-topic-title text-nowrap"
                                 style={{
                                   whiteSpace: "nowrap",
-                                  fontSize: selectedTile === "Apache Pyspark" ? "0.94rem" : "0.96rem",
+                                  fontSize:
+                                    selectedTile === "DSA with Java"
+                                      ? "calc(0.96rem - 1px)"
+                                      : selectedTile === "Apache Pyspark"
+                                        ? "0.94rem"
+                                        : "0.96rem",
                                   letterSpacing: "-0.01em",
                                 }}
                               >
