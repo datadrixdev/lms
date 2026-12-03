@@ -45,8 +45,7 @@ export default async function AssignmentsPage({
     searchParams,
     ensureMongoSynced({
       tables: ["assignments", "assignment_submissions"],
-      force: Boolean(process.env.VERCEL),
-      maxAgeMs: process.env.VERCEL ? 3000 : 30000,
+      maxAgeMs: 25000,
     }),
   ]);
 

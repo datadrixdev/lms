@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
+import { after } from "next/server";
 import { mongoInsert, mongoUpdate, mongoDelete, mongoDeleteMany, getMongoDb } from "./mongodb";
 
 // Locate the SQLite database in the data/ directory
@@ -65,6 +66,29 @@ export const RESET_SYNC_TABLES = ["students", "lms_accounts", "password_reset_to
 
 const tableLastSyncAt: Record<string, number> = {};
 const tableSyncInFlight = new Map<string, Promise<boolean>>();
+const tableColumnsCache = new Map<string, string[]>();
+const CATALOG_SWR_TABLES = new Set(["assignments", "class_notes", "knowledge_problems", "case_studies"]);
+
+function getCachedTableColumns(table: string): string[] {
+  const cached = tableColumnsCache.get(table);
+  if (cached) return cached;
+  const cols = (
+    db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+  ).map((c) => c.name);
+  if (cols.length > 0) {
+    tableColumnsCache.set(table, cols);
+  }
+  return cols;
+}
+
+function scheduleBackgroundSync(tables: string[]) {
+  const run = () => syncDatabaseFromMongo(false, tables).catch(() => {});
+  try {
+    after(run);
+  } catch {
+    void run();
+  }
+}
 
 export async function syncDatabaseFromMongo(force = false, tables?: string[]): Promise<boolean> {
   const staleTables = tables && tables.length > 0 ? tables : [...ALL_SYNC_TABLES];
@@ -119,9 +143,7 @@ export async function syncDatabaseFromMongo(force = false, tables?: string[]): P
 
           db.prepare(`DELETE FROM ${table}`).run();
           if (docs && docs.length > 0) {
-            const tableCols = (
-              db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
-            ).map((c) => c.name);
+            const tableCols = getCachedTableColumns(table);
             const docKeys = Array.from(
               new Set(docs.flatMap((d) => Object.keys(d).filter((k) => k !== "_id")))
             );
@@ -201,23 +223,29 @@ export async function ensureMongoSynced(options?: {
     return true;
   }
 
-  // On cold container start (never synced yet) or if any stale table has zero local rows, block and await Atlas sync.
-  // Once warm and populated, use stale-while-revalidate (background refresh) so page navigations have zero Atlas latency!
+  // On cold start: catalog tables that already have bundled seed rows render immediately (0ms) and refresh via after().
+  // Auth/submission tables block only on cold start or empty local cache so personal records stay up to date.
   const needsBlockingSync = stale.some((t) => {
-    if (!tableLastSyncAt[t]) return true;
     try {
       const row = db.prepare(`SELECT 1 AS ok FROM ${t} LIMIT 1`).get();
-      return !row;
+      if (!row) return true;
     } catch {
       return true;
     }
+    return !CATALOG_SWR_TABLES.has(t) && !tableLastSyncAt[t];
   });
 
   if (needsBlockingSync) {
     return syncDatabaseFromMongo(false, stale);
   }
 
-  void syncDatabaseFromMongo(false, stale);
+  // Mark synced attempt timestamp immediately to avoid redundant background triggers inside maxAgeMs
+  for (const t of stale) {
+    if (!tableLastSyncAt[t]) {
+      tableLastSyncAt[t] = now;
+    }
+  }
+  scheduleBackgroundSync(stale);
   return true;
 }
 

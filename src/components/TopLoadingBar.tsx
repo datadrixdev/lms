@@ -1,52 +1,68 @@
 "use client";
 
-import React, { useEffect, useState, useTransition } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 export default function TopLoadingBar() {
   const pathname = usePathname();
-  const [loading, setLoading] = useState(false);
+  const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const clearTimers = () => {
+    for (const id of timersRef.current) {
+      clearTimeout(id);
+    }
+    timersRef.current = [];
+  };
 
   useEffect(() => {
-    // When pathname changes, complete the bar and hide
-    if (loading) {
-      setProgress(100);
-      const timer = setTimeout(() => {
-        setLoading(false);
-        setProgress(0);
-      }, 250);
-      return () => clearTimeout(timer);
-    }
+    clearTimers();
+    if (!visible) return;
+    setProgress(1);
+    const hideTimer = setTimeout(() => {
+      setVisible(false);
+      setProgress(0);
+    }, 180);
+    timersRef.current.push(hideTimer);
+    return clearTimers;
   }, [pathname]);
 
   useEffect(() => {
-    // Intercept clicks on links to show immediate progress
     const handleClick = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement).closest("a");
-      if (!target || !target.href) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const target = (e.target as HTMLElement | null)?.closest("a");
+      if (!target || !target.href || target.target === "_blank" || target.hasAttribute("download")) return;
 
-      const url = new URL(target.href, window.location.href);
-      // Only for internal navigation
-      if (url.origin === window.location.origin && url.pathname !== window.location.pathname) {
-        setLoading(true);
-        setProgress(25);
-
-        const t1 = setTimeout(() => setProgress(65), 100);
-        const t2 = setTimeout(() => setProgress(85), 300);
-
-        return () => {
-          clearTimeout(t1);
-          clearTimeout(t2);
-        };
+      try {
+        const url = new URL(target.href, window.location.href);
+        if (url.origin === window.location.origin && url.pathname !== window.location.pathname) {
+          clearTimers();
+          setVisible(true);
+          setProgress(0.32);
+          timersRef.current.push(setTimeout(() => setProgress(0.68), 90));
+          timersRef.current.push(setTimeout(() => setProgress(0.88), 260));
+          // Safety fallback so bar never hangs if navigation is aborted
+          timersRef.current.push(
+            setTimeout(() => {
+              setVisible(false);
+              setProgress(0);
+            }, 6000)
+          );
+        }
+      } catch {
+        // Ignore malformed URLs
       }
     };
 
-    document.addEventListener("click", handleClick, { capture: true });
-    return () => document.removeEventListener("click", handleClick, { capture: true });
+    document.addEventListener("click", handleClick, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("click", handleClick, { capture: true });
+      clearTimers();
+    };
   }, []);
 
-  if (!loading && progress === 0) return null;
+  if (!visible && progress === 0) return null;
 
   return (
     <div
@@ -54,13 +70,15 @@ export default function TopLoadingBar() {
         position: "fixed",
         top: 0,
         left: 0,
-        width: `${progress}%`,
+        width: "100%",
         height: "3px",
+        transform: `scaleX(${progress})`,
+        transformOrigin: "left center",
         background: "linear-gradient(90deg, #2563eb, #38bdf8, #6366f1)",
         boxShadow: "0 0 10px rgba(56, 189, 248, 0.7)",
         zIndex: 999999,
-        transition: progress === 100 ? "width 150ms ease-out, opacity 200ms ease" : "width 250ms ease-out",
-        opacity: progress === 100 ? 0 : 1,
+        transition: progress === 1 ? "transform 140ms ease-out, opacity 180ms ease" : "transform 220ms ease-out",
+        opacity: progress === 1 ? 0 : 1,
         pointerEvents: "none",
       }}
     />

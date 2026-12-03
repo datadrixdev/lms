@@ -1014,9 +1014,13 @@ export default function KnowledgeHubView({
   const [videoNotification, setVideoNotification] = useState<{ title: string } | null>(null);
   const videoNotificationTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Discover all unique categories dynamically
-  const dynamicCategories = Array.from(new Set(problemsList.map((p) => p.category)));
-  const allCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...dynamicCategories]));
+  // Discover all unique categories dynamically (memoized so toggles don't re-scan problemsList)
+  const { allCategories } = useMemo(() => {
+    const dyn = Array.from(new Set(problemsList.map((p) => p.category)));
+    return {
+      allCategories: Array.from(new Set([...DEFAULT_CATEGORIES, ...dyn])),
+    };
+  }, [problemsList]);
 
   // Memoize active tile & section problem partitioning so UI toggles (copy, toast, pagination) stay instant
   const activeSectionData = useMemo(() => {

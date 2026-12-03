@@ -23,8 +23,8 @@ export default async function AdminAssignmentsPage({
   const forceSync = sp?.driveConnected === "1";
   await ensureMongoSynced({
     tables: ["assignments", "assignment_submissions", "app_settings"],
-    force: forceSync || Boolean(process.env.VERCEL),
-    maxAgeMs: process.env.VERCEL ? 2000 : 30000,
+    force: forceSync,
+    maxAgeMs: 15000,
   });
 
   const assignments = getAssignments();

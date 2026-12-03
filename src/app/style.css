@@ -2267,6 +2267,21 @@ input[type="text"]:focus,
   }
 }
 
+/* Streaming route loading skeleton */
+@keyframes lmsSkeletonPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.lms-skeleton {
+  background: #e2e8f0;
+  animation: lmsSkeletonPulse 1.2s ease-in-out infinite;
+}
+
 
 
 
