@@ -11,14 +11,33 @@ interface CompleteProfileFormProps {
   currentPhone?: string;
 }
 
+const GOOGLE_COURSE_OPTIONS = [
+  "Python",
+  "MySQL",
+  "Data Science",
+  "Data Analytics",
+  "Data Engineering",
+  "GenAI",
+  "Agentic AI",
+  "PowerBI",
+  "DSA with Java",
+  "Mern Stack",
+  "PySpark",
+  "Playwright Testing",
+] as const;
+
 export default function CompleteProfileForm({
   email,
   name,
-  currentCourse = "Data Science & Machine Learning",
+  currentCourse = "",
   currentPhone = "",
 }: CompleteProfileFormProps) {
   const router = useRouter();
-  const [course, setCourse] = useState(currentCourse || "Data Science & Machine Learning");
+  const initialCourse =
+    GOOGLE_COURSE_OPTIONS.find(
+      (opt) => opt.toLowerCase() === (currentCourse || "").trim().toLowerCase()
+    ) || "";
+  const [course, setCourse] = useState<string>(initialCourse);
   const [phone, setPhone] = useState(currentPhone === "Pending" ? "" : currentPhone);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -31,6 +50,11 @@ export default function CompleteProfileForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (!course.trim()) {
+      setError("Please select your course.");
+      return;
+    }
 
     const cleanPhone = phone.trim();
     if (!cleanPhone || cleanPhone === "Pending") {
@@ -117,18 +141,14 @@ export default function CompleteProfileForm({
                 onChange={(e) => setCourse(e.target.value)}
                 required
               >
-                <option value="Data Science & Machine Learning">
-                  Data Science &amp; Machine Learning
+                <option value="" disabled>
+                  Select your course...
                 </option>
-                <option value="Full Stack Web Development">
-                  Full Stack Web Development
-                </option>
-                <option value="Artificial Intelligence & GenAI">
-                  Artificial Intelligence &amp; GenAI
-                </option>
-                <option value="Cloud Computing & DevOps">
-                  Cloud Computing &amp; DevOps
-                </option>
+                {GOOGLE_COURSE_OPTIONS.map((courseOption) => (
+                  <option key={courseOption} value={courseOption}>
+                    {courseOption}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
