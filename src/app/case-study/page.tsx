@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { ensureMongoSynced, getCaseStudies } from "@/lib/db";
+import { ensureMongoSynced, getCaseStudies, getUserCaseStudySubmissions } from "@/lib/db";
 import CompetitionsView from "../competitions/CompetitionsView";
 
 export const dynamic = "force-dynamic";
@@ -21,16 +21,31 @@ export default async function CaseStudyPage() {
     redirect("/my-devices");
   }
 
-  await ensureMongoSynced({ tables: ["case_studies", "case_study_submissions"], maxAgeMs: 5000 });
+  await ensureMongoSynced({ tables: ["case_studies", "case_study_submissions"], maxAgeMs: 15000 });
   const { student, account } = session;
   const isAdmin = account.role === "admin";
-  // Display all active case studies for every user (Google accounts and Professional accounts)
-  const caseStudies = getCaseStudies();
+  const isFree = !isAdmin && student?.student_type === "free";
+  const FREE_PLAN_CASE_STUDY_LIMIT = 5;
+  const allCaseStudies = getCaseStudies();
+  const initialSubmissions = getUserCaseStudySubmissions(account.id);
+  const visibleCaseStudies = isFree
+    ? allCaseStudies.slice(0, FREE_PLAN_CASE_STUDY_LIMIT)
+    : allCaseStudies;
+  const lockedCaseStudies = isFree
+    ? allCaseStudies.slice(FREE_PLAN_CASE_STUDY_LIMIT).map((cs) => ({
+        id: cs.id,
+        title: cs.title,
+      }))
+    : [];
 
   return (
     <CompetitionsView
-      caseStudies={caseStudies}
+      caseStudies={visibleCaseStudies}
+      initialSubmissions={initialSubmissions}
       isAdmin={isAdmin}
+      isFree={isFree}
+      totalCaseStudiesCount={allCaseStudies.length}
+      lockedCaseStudies={lockedCaseStudies}
       userName={student?.username || account.email.split("@")[0]}
       userId={account.id}
     />

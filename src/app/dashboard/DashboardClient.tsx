@@ -155,16 +155,16 @@ export default function DashboardClient({
       </div>
 
       {student.is_free && (
-        <div className="alert alert-warning border border-warning-subtle rounded-3 py-2 px-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
-          <div className="d-flex align-items-center gap-2">
-            <i className="bi bi-gift-fill text-warning fs-5"></i>
+        <div className="alert alert-warning border border-warning-subtle rounded-3 py-2.5 px-3 mb-4 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
+          <div className="d-flex align-items-start align-items-sm-center gap-2 min-w-0">
+            <i className="bi bi-gift-fill text-warning fs-5 flex-shrink-0"></i>
             <span className="small text-dark">
               You are exploring the <strong>Free Plan ( Limited Access )</strong> preview tier. To unlock full 1-on-1 mentorship, live project code reviews, and placement assistance, contact administration for a <strong>Professional Plan</strong> account.
             </span>
           </div>
           <a
             href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
-            className="btn btn-sm btn-dark text-white fw-semibold"
+            className="btn btn-sm btn-dark text-white fw-semibold flex-shrink-0 text-center"
           >
             <svg
               className="crown-icon me-1"
@@ -184,74 +184,6 @@ export default function DashboardClient({
           </a>
         </div>
       )}
-
-      {/* Academic Key Metrics Row (4 KPI Cards in comment, 3 cards in grid) */}
-      <div className="dashboard-kpi-grid">
-        {/* KPI 1: Curriculum Progress */}
-        <div className="kpi-card kpi-blue">
-          <div className="kpi-card-header">
-            <span className="kpi-card-title">Curriculum Track</span>
-            <div className="kpi-card-icon" style={{ backgroundColor: "#eff6ff", color: "#2563eb" }}>
-              <i className="bi bi-journal-code"></i>
-            </div>
-          </div>
-          <div className="kpi-card-value">Module {activeModule?.num || "01"}</div>
-          <div className="kpi-card-subtitle">
-            {totalModules} Professional Modules &bull; Phase 1 Active
-          </div>
-          <div className="progress mb-2" style={{ height: "6px", backgroundColor: "#e2e8f0", borderRadius: "9999px" }}>
-            <div
-              className="progress-bar bg-primary"
-              role="progressbar"
-              style={{ width: "15%", borderRadius: "9999px" }}
-              aria-valuenow={15}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            ></div>
-          </div>
-          <Link href="/my-course" className="kpi-card-link">
-            Explore All 19 Modules <i className="bi bi-arrow-right"></i>
-          </Link>
-        </div>
-
-        {/* KPI 2: Active Assignments */}
-        <div className="kpi-card kpi-orange">
-          <div className="kpi-card-header">
-            <span className="kpi-card-title">Coursework Labs</span>
-            <div className="kpi-card-icon" style={{ backgroundColor: "#fff7ed", color: "#ea580c" }}>
-              <i className="bi bi-pencil-square"></i>
-            </div>
-          </div>
-          <div className="kpi-card-value">{totalAssignments} Assigned</div>
-          <div className="kpi-card-subtitle">
-            {assignments && assignments.length > 0 ? (
-              <>Next due: <strong>{formatDateShort(assignments[0].due_date)}</strong></>
-            ) : (
-              <>All coursework currently submitted!</>
-            )}
-          </div>
-          <Link href="/assignments" className="kpi-card-link">
-            Open Assignment Board <i className="bi bi-arrow-right"></i>
-          </Link>
-        </div>
-
-        {/* KPI 4: Academic Credential Standing */}
-        <div className="kpi-card kpi-emerald">
-          <div className="kpi-card-header">
-            <span className="kpi-card-title">Certification Status</span>
-            <div className="kpi-card-icon" style={{ backgroundColor: "#ecfdf5", color: "#059669" }}>
-              <i className="bi bi-award-fill"></i>
-            </div>
-          </div>
-          <div className="kpi-card-value">DCDSP Candidate</div>
-          <div className="kpi-card-subtitle">
-            Datadrix Certified Professional &bull; Good Standing
-          </div>
-          <Link href="/profile#earned-certifications" className="kpi-card-link">
-            View Certifications <i className="bi bi-arrow-right"></i>
-          </Link>
-        </div>
-      </div>
 
       {/* Main 2-Column Academic Grid */}
       <div className="row g-4">
@@ -508,7 +440,7 @@ export default function DashboardClient({
                     <i className="bi bi-github"></i>
                   </div>
                   <div>
-                    <div className="fw-bold small">Datadrix GitHub Classroom</div>
+                    <div className="fw-bold small">Github Repo</div>
                     <div className="text-muted" style={{ fontSize: "0.75rem" }}>Repositories &amp; starter code</div>
                   </div>
                 </div>
@@ -521,7 +453,7 @@ export default function DashboardClient({
                     <i className="bi bi-database-fill-gear"></i>
                   </div>
                   <div>
-                    <div className="fw-bold small">Interactive SQL Playground</div>
+                    <div className="fw-bold small">Sql Playground</div>
                     <div className="text-muted" style={{ fontSize: "0.75rem" }}>Query MySQL &amp; PostgreSQL live</div>
                   </div>
                 </div>
@@ -534,7 +466,7 @@ export default function DashboardClient({
                     <i className="bi bi-code-slash"></i>
                   </div>
                   <div>
-                    <div className="fw-bold small">Python 3.12 Official Docs</div>
+                    <div className="fw-bold small">Python 3.12 official</div>
                     <div className="text-muted" style={{ fontSize: "0.75rem" }}>Standard library &amp; API manual</div>
                   </div>
                 </div>
@@ -675,73 +607,99 @@ export default function DashboardClient({
             </div>
           </div>
 
-          {/* 4. Redesigned Datadrix Academic Administration Support Card */}
-          <div className="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4" style={{ border: "1px solid #e2e8f0" }}>
-            <div
-              className="p-3 text-white"
-              style={{
-                background: "linear-gradient(135deg, #1e293b 0%, #0f172a 100%)",
-                borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-              }}
-            >
-              <div className="d-flex align-items-center justify-content-between mb-2">
-                <span className="badge bg-primary text-white border-0 px-2.5 py-1 fw-semibold" style={{ fontSize: "0.7rem", letterSpacing: "0.03em" }}>
-                  <i className="bi bi-headset me-1"></i> ACADEMIC HELPDESK
-                </span>
-                <span className="badge bg-success bg-opacity-25 text-success-emphasis border border-success border-opacity-25 d-flex align-items-center gap-1 px-2 py-0.5" style={{ fontSize: "0.68rem" }}>
-                  <span className="rounded-circle bg-success" style={{ width: "6px", height: "6px" }}></span> Active
-                </span>
+          {/* 4. Academic Helpdesk Card */}
+          <div className="datadrix-card mb-4">
+            <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
+              <div className="d-flex align-items-center gap-2">
+                <div
+                  className="card-icon-wrapper mb-0"
+                  style={{ width: "34px", height: "34px", fontSize: "0.95rem", backgroundColor: "#eff6ff", color: "#2563eb" }}
+                >
+                  <i className="bi bi-life-preserver"></i>
+                </div>
+                <div>
+                  <span
+                    className="d-block fw-bold text-primary text-uppercase"
+                    style={{ fontSize: "0.68rem", letterSpacing: "0.05em" }}
+                  >
+                    Academic Helpdesk
+                  </span>
+                  <h2 className="card-title mb-0 fs-6" style={{ color: "#0f172a" }}>
+                    Need Scheduling or Portal Help?
+                  </h2>
+                </div>
               </div>
-              <h3 className="h6 fw-bold text-white mb-1">Need Scheduling or Portal Help?</h3>
-              <p className="small mb-0" style={{ color: "#cbd5e1", fontSize: "0.78rem", lineHeight: 1.45 }}>
-                Our administration desk is here for batch rescheduling, portal credentials, and academic queries.
-              </p>
+              <span
+                className="badge rounded-pill d-inline-flex align-items-center gap-1 fw-semibold flex-shrink-0"
+                style={{
+                  backgroundColor: "#dcfce7",
+                  color: "#15803d",
+                  border: "1px solid #bbf7d0",
+                  fontSize: "0.7rem",
+                  padding: "0.3rem 0.6rem",
+                }}
+              >
+                <span className="rounded-circle" style={{ width: "6px", height: "6px", backgroundColor: "#16a34a" }}></span>
+                Active
+              </span>
             </div>
 
-            <div className="p-3 bg-white">
-              <div className="d-flex flex-column gap-2">
-                {/* Email Channel */}
-                <a
-                  href="mailto:support@datadrix.com"
-                  className="p-2.5 rounded-3 border d-flex align-items-center justify-content-between text-decoration-none text-dark transition-all"
-                  style={{ backgroundColor: "#f8fafc" }}
-                >
-                  <div className="d-flex align-items-center gap-2.5">
-                    <div
-                      className="rounded-2 p-1.5 bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
-                      style={{ width: "32px", height: "32px", fontSize: "0.95rem" }}
-                    >
-                      <i className="bi bi-envelope-at-fill"></i>
-                    </div>
-                    <div>
-                      <div className="fw-semibold text-dark small" style={{ fontSize: "0.8rem" }}>Email Academic Support</div>
-                      <div className="text-muted" style={{ fontSize: "0.72rem" }}>support@datadrix.com</div>
-                    </div>
-                  </div>
-                  <i className="bi bi-arrow-up-right text-muted small"></i>
-                </a>
+            <p className="mb-3" style={{ color: "#475569", fontSize: "0.84rem", lineHeight: 1.5 }}>
+              Reach our administration desk for batch rescheduling, portal credentials, or academic assistance.
+            </p>
 
-                {/* Telephone Channel */}
-                <a
-                  href="tel:+919310936989"
-                  className="p-2.5 rounded-3 border d-flex align-items-center justify-content-between text-decoration-none text-dark transition-all"
-                  style={{ backgroundColor: "#f8fafc" }}
-                >
-                  <div className="d-flex align-items-center gap-2.5">
-                    <div
-                      className="rounded-2 p-1.5 bg-success-subtle text-success d-flex align-items-center justify-content-center"
-                      style={{ width: "32px", height: "32px", fontSize: "0.95rem" }}
-                    >
-                      <i className="bi bi-telephone-fill"></i>
+            <div className="d-flex flex-column gap-2">
+              <a href="mailto:support@datadrix.com" className="helpdesk-channel">
+                <div className="d-flex align-items-center gap-2 min-w-0">
+                  <div
+                    className="launchpad-icon-box"
+                    style={{ backgroundColor: "#dbeafe", color: "#1d4ed8" }}
+                  >
+                    <i className="bi bi-envelope-fill"></i>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="fw-bold text-nowrap" style={{ color: "#0f172a", fontSize: "0.84rem" }}>
+                      Email Support
                     </div>
-                    <div>
-                      <div className="fw-semibold text-dark small" style={{ fontSize: "0.8rem" }}>Direct Administration Line</div>
-                      <div className="text-muted" style={{ fontSize: "0.72rem" }}>+91 93109 36989</div>
+                    <div className="text-truncate" style={{ color: "#475569", fontSize: "0.76rem" }}>
+                      support@datadrix.com
                     </div>
                   </div>
-                  <span className="badge bg-light text-secondary border px-2 py-0.5" style={{ fontSize: "0.68rem" }}>Mon–Sat</span>
-                </a>
-              </div>
+                </div>
+                <i className="bi bi-arrow-up-right flex-shrink-0" style={{ color: "#64748b", fontSize: "0.85rem" }}></i>
+              </a>
+
+              <a href="tel:+919310936989" className="helpdesk-channel">
+                <div className="d-flex align-items-center gap-2 min-w-0">
+                  <div
+                    className="launchpad-icon-box"
+                    style={{ backgroundColor: "#dcfce7", color: "#15803d" }}
+                  >
+                    <i className="bi bi-telephone-fill"></i>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="fw-bold text-nowrap" style={{ color: "#0f172a", fontSize: "0.84rem" }}>
+                      Admission Line
+                    </div>
+                    <div className="text-nowrap" style={{ color: "#475569", fontSize: "0.76rem", whiteSpace: "nowrap" }}>
+                      +91 93109 36989
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className="badge flex-shrink-0"
+                  style={{
+                    backgroundColor: "#ffffff",
+                    color: "#334155",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "0.66rem",
+                    fontWeight: 600,
+                    padding: "0.22rem 0.48rem",
+                  }}
+                >
+                  Mon–Sat
+                </span>
+              </a>
             </div>
           </div>
         </div>

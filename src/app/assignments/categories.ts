@@ -12,6 +12,8 @@ export const ASSIGNMENT_CATEGORIES = [
 
 export type AssignmentCategory = (typeof ASSIGNMENT_CATEGORIES)[number];
 
+export const FREE_PLAN_ASSIGNMENTS_LIMIT_PER_CATEGORY = 2;
+
 export interface AssignmentCategoryMeta {
   title: AssignmentCategory;
   slug: string;

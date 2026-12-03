@@ -1,61 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { ClassNoteRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
-
-interface CategoryInfo {
-  id: string;
-  name: string;
-  icon: string;
-  description: string;
-}
-
-const CATEGORIES: CategoryInfo[] = [
-  {
-    id: "python-programming",
-    name: "Python Programming",
-    icon: "bi-filetype-py",
-    description: "Core syntax, data structures, OOP principles, and vectorized NumPy computing.",
-  },
-  {
-    id: "mysql-database",
-    name: "Mysql Database",
-    icon: "bi-database-fill",
-    description: "Relational schema design, SQL queries, complex joins, views, and index optimization.",
-  },
-  {
-    id: "data-visualisation",
-    name: "Data Visualisation",
-    icon: "bi-pie-chart-fill",
-    description: "Interactive charts, Matplotlib, Seaborn, Plotly dashboards, and visual storytelling.",
-  },
-  {
-    id: "statistics",
-    name: "Statistics",
-    icon: "bi-bar-chart-line-fill",
-    description: "Descriptive statistics, probability distributions, hypothesis testing, and exploratory analysis.",
-  },
-  {
-    id: "machine-learning",
-    name: "Machine Learning",
-    icon: "bi-cpu-fill",
-    description: "Supervised & unsupervised models, Scikit-Learn pipelines, regression, and model evaluation.",
-  },
-  {
-    id: "deep-learning",
-    name: "Deep Learning",
-    icon: "bi-diagram-3-fill",
-    description: "Artificial Neural Networks, backpropagation, CNNs for computer vision, RNNs, and PyTorch.",
-  },
-  {
-    id: "projects",
-    name: "Projects",
-    icon: "bi-laptop-fill",
-    description: "Real-world portfolio capstones, enterprise case studies, and end-to-end MLOps systems.",
-  },
-];
+import {
+  FREE_PLAN_NOTES_LIMIT_PER_SECTION,
+  LEARNING_MATERIAL_CATEGORIES,
+  matchesLearningCategory,
+} from "./categories";
 
 function resolvePdfViewerUrl(pdfRef?: string | null): string {
   if (!pdfRef || !pdfRef.trim()) return "";
@@ -98,11 +51,24 @@ function resolvePdfViewerUrl(pdfRef?: string | null): string {
 
 interface LearningMaterialsViewProps {
   notes: ClassNoteRecord[];
+  totalNotesCount?: number;
+  categoryTotalCounts?: Record<string, number>;
+  lockedTitlesByCategory?: Record<string, { id: number; title: string }[]>;
   course: string;
   isAdmin?: boolean;
+  isFree?: boolean;
 }
 
-export default function LearningMaterialsView({ notes, course, isAdmin }: LearningMaterialsViewProps) {
+export default function LearningMaterialsView({
+  notes,
+  totalNotesCount,
+  categoryTotalCounts,
+  lockedTitlesByCategory,
+  course,
+  isAdmin,
+  isFree = false,
+}: LearningMaterialsViewProps) {
+  const displayTotalNotes = totalNotesCount ?? notes.length;
   const [searchQuery, setSearchQuery] = useState("");
   const [viewingDeck, setViewingDeck] = useState<ClassNoteRecord | null>(null);
   const [openCategories, setOpenCategories] = useState<{ [key: string]: boolean }>({
@@ -132,41 +98,81 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [viewingDeck]);
 
-  const toggleCategory = (id: string) => {
+  const toggleCategory = useCallback((id: string) => {
     setOpenCategories((prev) => ({
       ...prev,
       [id]: !prev[id],
     }));
-  };
+  }, []);
 
-  const toggleSectionExpand = (id: string) => {
+  const toggleSectionExpand = useCallback((id: string) => {
     setExpandedSections((prev) => ({
       ...prev,
       [id]: !prev[id],
     }));
-  };
+  }, []);
 
-  const filteredCategories = CATEGORIES.map((cat) => {
-    const catNotes = notes.filter((n) => {
+  const renderNoteCard = (note: ClassNoteRecord) => (
+    <div key={note.id} className="col-12 col-md-6 col-lg-4">
+      <div
+        className="card h-100 border rounded-3 p-3 bg-white shadow-xs lm-note-card"
+        onClick={() => setViewingDeck(note)}
+      >
+        <div className="d-flex align-items-start gap-2 mb-3">
+          <i className="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
+          <div className="overflow-hidden min-w-0">
+            <div className="fw-semibold text-dark text-truncate" title={note.title}>
+              {note.title}
+            </div>
+            {!(note.pdf_filename && (note.pdf_filename.includes("drive.google.com") || note.pdf_filename.includes("docs.google.com"))) && (
+              <small className="text-muted">
+                {note.page_count ? `${note.page_count} Pages` : "Study Deck"}
+                {note.file_size_mb ? ` • ${note.file_size_mb} MB` : ""}
+              </small>
+            )}
+          </div>
+        </div>
+        <div className="mt-auto d-flex gap-2 pt-1">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setViewingDeck(note);
+            }}
+            className="btn btn-sm btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2 fw-medium"
+          >
+            <i className="bi bi-eye"></i> View Notes
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const filteredCategories = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return LEARNING_MATERIAL_CATEGORIES.map((cat) => {
       const catLower = cat.name.toLowerCase();
-      const catIdLower = cat.id.toLowerCase().replace(/-/g, " ");
-      const modLower = (n.module_name || "").toLowerCase();
-      const titleLower = (n.title || "").toLowerCase();
+      const matchedCatNotes = notes.filter((n) => matchesLearningCategory(n, cat));
+      const accessibleCatNotes = isFree
+        ? matchedCatNotes.slice(0, FREE_PLAN_NOTES_LIMIT_PER_SECTION)
+        : matchedCatNotes;
 
-      const matchCat =
-        (modLower && (modLower.includes(catLower) || catLower.includes(modLower) || modLower.includes(catIdLower))) ||
-        titleLower.includes(catLower) ||
-        titleLower.includes(catIdLower);
+      const catNotes = !q
+        ? accessibleCatNotes
+        : accessibleCatNotes.filter((n) => {
+            const titleLower = (n.title || "").toLowerCase();
+            return (
+              titleLower.includes(q) ||
+              (n.content || "").toLowerCase().includes(q) ||
+              catLower.includes(q)
+            );
+          });
 
-      if (!searchQuery) return matchCat;
-      const matchQuery =
-        titleLower.includes(searchQuery.toLowerCase()) ||
-        (n.content || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-        catLower.includes(searchQuery.toLowerCase());
-      return matchCat && matchQuery;
+      const totalInCategory = categoryTotalCounts?.[cat.id] ?? matchedCatNotes.length;
+      const lockedNotes = (lockedTitlesByCategory?.[cat.id] ?? []).slice(0, 3);
+      return { ...cat, notes: catNotes, totalInCategory, lockedNotes };
     });
-    return { ...cat, notes: catNotes };
-  });
+  }, [notes, isFree, searchQuery, categoryTotalCounts, lockedTitlesByCategory]);
 
   return (
     <div>
@@ -180,6 +186,15 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
             <span className="badge bg-light text-secondary border px-2.5 py-1">
               {course}
             </span>
+            {isFree ? (
+              <span className="badge badge-free-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
+                <i className="bi bi-gift-fill me-1"></i> Free Plan (Limited Access)
+              </span>
+            ) : (
+              <span className="badge badge-professional-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
+                <i className="bi bi-patch-check-fill me-1"></i> Professional Plan
+              </span>
+            )}
           </div>
           <h1 className="h3 fw-bold text-dark mb-1">Learning Materials &amp; Topic Notes</h1>
           <p className="text-muted mb-0">
@@ -212,7 +227,7 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
               </div>
               <div className="min-w-0">
                 <div className="text-muted small fw-medium text-truncate">Categories</div>
-                <div className="fs-6 fs-sm-5 fw-bold text-dark">{CATEGORIES.length} Domains</div>
+                <div className="fs-6 fs-sm-5 fw-bold text-dark">{LEARNING_MATERIAL_CATEGORIES.length} Domains</div>
               </div>
             </div>
           </div>
@@ -228,7 +243,7 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
               </div>
               <div className="min-w-0">
                 <div className="text-muted small fw-medium text-truncate">Curriculum Topics</div>
-                <div className="fs-6 fs-sm-5 fw-bold text-dark">{notes.length} Modules</div>
+                <div className="fs-6 fs-sm-5 fw-bold text-dark">{displayTotalNotes} Modules</div>
               </div>
             </div>
           </div>
@@ -244,7 +259,7 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
               </div>
               <div className="min-w-0">
                 <div className="text-muted small fw-medium text-truncate">PDF Topic Notes</div>
-                <div className="fs-6 fs-sm-5 fw-bold text-dark">{notes.length} Decks</div>
+                <div className="fs-6 fs-sm-5 fw-bold text-dark">{displayTotalNotes} Decks</div>
               </div>
             </div>
           </div>
@@ -298,8 +313,9 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
           const isOpen = Boolean(openCategories[cat.id]);
           const hasSearch = searchQuery.trim().length > 0;
           const isSectionExpanded = hasSearch || Boolean(expandedSections[cat.id]);
-          const hasMoreNotes = cat.notes.length > 3;
-          const visibleNotes = isSectionExpanded ? cat.notes : cat.notes.slice(0, 3);
+          const initialNotes = cat.notes.slice(0, 3);
+          const extraNotes = cat.notes.slice(3);
+          const hasMoreNotes = extraNotes.length > 0;
           return (
             <div key={cat.id} className="datadrix-card category-section category-dropdown-card">
               {/* Category Header */}
@@ -308,9 +324,9 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
                 className="d-flex justify-content-between align-items-center category-toggle-header py-0.5"
                 style={{ cursor: "pointer", userSelect: "none" }}
               >
-                <div className="d-flex align-items-center gap-3">
+                <div className="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
                   <div
-                    className="card-icon-wrapper mb-0 shadow-xs"
+                    className="card-icon-wrapper mb-0 shadow-xs flex-shrink-0"
                     style={{
                       width: "38px",
                       height: "38px",
@@ -322,17 +338,19 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
                   >
                     <i className={`bi ${cat.icon}`}></i>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="d-flex align-items-center gap-2 flex-wrap">
                       <h2 className="h6 fw-bold text-dark mb-0">{cat.name}</h2>
                       <span className="badge rounded-pill bg-light text-secondary border px-2 py-0.5" style={{ fontSize: "0.7rem" }}>
-                        {cat.notes.length} Notes Available
+                        {isFree && cat.totalInCategory > FREE_PLAN_NOTES_LIMIT_PER_SECTION
+                          ? `${cat.notes.length} of ${cat.totalInCategory} Unlocked`
+                          : `${cat.totalInCategory} Notes Available`}
                       </span>
                     </div>
                     <small className="text-muted d-none d-md-block">{cat.description}</small>
                   </div>
                 </div>
-                <div>
+                <div className="flex-shrink-0 ms-2">
                   <i className={`bi bi-chevron-${isOpen ? "up" : "down"} fs-6 text-muted`}></i>
                 </div>
               </div>
@@ -347,61 +365,88 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
                   ) : (
                     <>
                       <div className="row g-3">
-                        {visibleNotes.map((note) => (
-                          <div key={note.id} className="col-md-6 col-lg-4">
-                            <div
-                              className="card h-100 border rounded-3 p-3 bg-white shadow-xs"
-                              style={{ cursor: "pointer", transition: "all 0.2s ease" }}
-                              onClick={() => setViewingDeck(note)}
-                            >
-                              <div className="d-flex align-items-start gap-2 mb-3">
-                                <i className="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
-                                <div className="overflow-hidden">
-                                  <div className="fw-semibold text-dark text-truncate" title={note.title}>
-                                    {note.title}
-                                  </div>
-                                  {!(note.pdf_filename && (note.pdf_filename.includes("drive.google.com") || note.pdf_filename.includes("docs.google.com"))) && (
-                                    <small className="text-muted">
-                                      {note.page_count ? `${note.page_count} Pages` : "Study Deck"}
-                                      {note.file_size_mb ? ` &bull; ${note.file_size_mb} MB` : ""}
-                                    </small>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="mt-auto d-flex gap-2 pt-1">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setViewingDeck(note);
-                                  }}
-                                  className="btn btn-sm btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-1.5 fw-medium"
-                                >
-                                  <i className="bi bi-eye"></i> View Notes
-                                </button>
+                        {initialNotes.map(renderNoteCard)}
+                      </div>
+
+                      {hasMoreNotes && (
+                        <div
+                          className={`lm-expand-wrapper${isSectionExpanded ? " is-open" : ""}`}
+                          aria-hidden={!isSectionExpanded}
+                        >
+                          <div className="lm-expand-inner">
+                            <div className="pt-3">
+                              <div className="row g-3">
+                                {extraNotes.map(renderNoteCard)}
                               </div>
                             </div>
+
+                            {isFree && !hasSearch && cat.totalInCategory > FREE_PLAN_NOTES_LIMIT_PER_SECTION && (
+                              <>
+                                <div
+                                  className={`mt-3 rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-2 lm-free-notice${
+                                    isSectionExpanded ? " is-visible" : ""
+                                  }`}
+                                >
+                                  <span>
+                                    <i className="bi bi-lock-fill text-warning me-1"></i>
+                                    Free Plan allows the top <strong>{FREE_PLAN_NOTES_LIMIT_PER_SECTION}</strong> in{" "}
+                                    <strong>{cat.name}</strong> ({cat.totalInCategory - FREE_PLAN_NOTES_LIMIT_PER_SECTION} more locked).
+                                  </span>
+                                  <a
+                                    href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+                                    className="lm-free-notice-cta"
+                                  >
+                                    Unlock with Professional Plan &rarr;
+                                  </a>
+                                </div>
+
+                                <div
+                                  className={`lm-locked-preview-wrap${isSectionExpanded ? " is-visible" : ""}`}
+                                  aria-hidden="true"
+                                >
+                                  <div className="row g-3">
+                                    {cat.lockedNotes.map((lockedNote) => (
+                                      <div key={`locked-${cat.id}-${lockedNote.id}`} className="col-12 col-md-6 col-lg-4">
+                                        <div className="card h-100 border rounded-3 p-3 bg-light shadow-xs lm-locked-tile">
+                                          <div className="d-flex align-items-start gap-2 mb-3">
+                                            <i className="bi bi-file-earmark-lock2-fill text-secondary fs-4 flex-shrink-0"></i>
+                                            <div className="overflow-hidden min-w-0">
+                                              <div className="fw-semibold text-secondary text-truncate" title={lockedNote.title}>
+                                                {lockedNote.title}
+                                              </div>
+                                              <small className="text-muted">Professional Plan Deck</small>
+                                            </div>
+                                          </div>
+                                          <div className="mt-auto d-flex gap-2 pt-1">
+                                            <span className="btn btn-sm btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2 fw-medium disabled">
+                                              <i className="bi bi-lock-fill"></i> Locked Note
+                                            </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </>
+                            )}
                           </div>
-                        ))}
-                      </div>
-                      {!hasSearch && hasMoreNotes && (
+                        </div>
+                      )}
+
+                      {!hasSearch && hasMoreNotes && !(isFree && isSectionExpanded) && (
                         <div className="d-flex justify-content-center mt-3">
                           <button
                             type="button"
                             onClick={() => toggleSectionExpand(cat.id)}
-                            className="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1.5 fw-medium"
+                            aria-expanded={isSectionExpanded}
+                            className={`btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 fw-medium lm-toggle-btn${
+                              isSectionExpanded ? " is-expanded" : ""
+                            }`}
                           >
-                            {isSectionExpanded ? (
-                              <>
-                                <span>Show Less</span>
-                                <i className="bi bi-chevron-up"></i>
-                              </>
-                            ) : (
-                              <>
-                                <span>See More ({cat.notes.length - 3} more)</span>
-                                <i className="bi bi-chevron-down"></i>
-                              </>
-                            )}
+                            <span>
+                              {isSectionExpanded ? "Show Less" : `See More (${extraNotes.length} more)`}
+                            </span>
+                            <i className="bi bi-chevron-down lm-toggle-chevron"></i>
                           </button>
                         </div>
                       )}
@@ -412,6 +457,64 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
             </div>
           );
         })}
+      </div>
+
+      {/* Plan Status & Upgrade Banner Under All Sections */}
+      <div className="datadrix-card mb-5" style={{ borderLeft: isFree ? "4px solid #f59e0b" : "4px solid #2563eb" }}>
+        {isFree ? (
+          <div className="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
+            <div>
+              <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
+                <span className="badge badge-free-plan rounded-pill px-3 py-1" style={{ fontSize: "0.75rem" }}>
+                  <i className="bi bi-gift-fill me-1"></i> Free Account (Limited Access)
+                </span>
+                <span className="text-muted small fw-semibold">
+                  Top {FREE_PLAN_NOTES_LIMIT_PER_SECTION} notes (2 rows) per section unlocked
+                </span>
+              </div>
+              <h2 className="h5 fw-bold mb-1" style={{ color: "#0f172a" }}>
+                Upgrade to a Professional Account for Full Study Deck Access
+              </h2>
+              <p className="mb-0" style={{ color: "#475569", fontSize: "0.88rem", lineHeight: 1.55 }}>
+                You are viewing the Free Plan preview across all modules. Upgrade to a <strong>Datadrix Professional Account</strong> to unlock all{" "}
+                <strong>{displayTotalNotes} curriculum notes</strong>, complete assignment labs, 1-on-1 faculty doubt sessions, and placement assistance.
+              </p>
+            </div>
+            <div className="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+              <a
+                href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+                className="btn btn-primary-datadrix btn-sm px-3 py-2 fw-semibold"
+              >
+                <i className="bi bi-award-fill me-1"></i> Upgrade to Professional
+              </a>
+              <a
+                href="tel:+919310936989"
+                className="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold"
+              >
+                <i className="bi bi-telephone-fill me-1"></i> +91 93109 36989
+              </a>
+            </div>
+          </div>
+        ) : (
+          <div className="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
+            <div>
+              <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
+                <span className="badge badge-professional-plan rounded-pill px-3 py-1" style={{ fontSize: "0.75rem" }}>
+                  <i className="bi bi-patch-check-fill me-1"></i> Professional Account
+                </span>
+                <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style={{ fontSize: "0.72rem" }}>
+                  Full Curriculum Access Unlocked
+                </span>
+              </div>
+              <h2 className="h6 fw-bold mb-1" style={{ color: "#0f172a" }}>
+                Complete Learning Materials Library Active
+              </h2>
+              <p className="mb-0" style={{ color: "#475569", fontSize: "0.86rem" }}>
+                You have full access to all <strong>{displayTotalNotes} official topic notes</strong> and study decks across every module.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 100% Full Screen Secured Deck Viewer */}
@@ -465,11 +568,12 @@ export default function LearningMaterialsView({ notes, course, isAdmin }: Learni
               </span>
               <button
                 type="button"
-                className="btn btn-sm btn-outline-light d-flex align-items-center gap-1.5 px-3 py-1.5 rounded-pill fw-medium"
+                className="btn btn-sm btn-outline-light d-flex align-items-center gap-1.5 px-2.5 px-sm-3 py-1.5 rounded-pill fw-medium flex-shrink-0"
                 onClick={() => setViewingDeck(null)}
               >
                 <i className="bi bi-fullscreen-exit"></i>
-                <span>Close Full Screen</span>
+                <span className="d-none d-sm-inline">Close Full Screen</span>
+                <span className="d-sm-none">Close</span>
               </button>
             </div>
           </div>

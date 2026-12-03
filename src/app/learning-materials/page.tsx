@@ -1,7 +1,12 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { ensureMongoSynced, getClassNotes } from "@/lib/db";
+import { ClassNoteRecord, ensureMongoSynced, getClassNotes } from "@/lib/db";
 import LearningMaterialsView from "./LearningMaterialsView";
+import {
+  FREE_PLAN_NOTES_LIMIT_PER_SECTION,
+  LEARNING_MATERIAL_CATEGORIES,
+  matchesLearningCategory,
+} from "./categories";
 
 export default async function LearningMaterialsPage() {
   const session = await getSession();
@@ -20,14 +25,46 @@ export default async function LearningMaterialsPage() {
 
   await ensureMongoSynced({ tables: ["class_notes"], maxAgeMs: 30000 });
   const { student, account } = session;
+  const isAdmin = account.role === "admin";
+  const isFree = !isAdmin && student?.student_type === "free";
   const course = student?.course || "Data Science & Machine Learning";
-  const notes = getClassNotes(course);
+  const allNotes = getClassNotes(course);
+
+  const categoryTotalCounts: Record<string, number> = {};
+  const lockedTitlesByCategory: Record<string, { id: number; title: string }[]> = {};
+  for (const cat of LEARNING_MATERIAL_CATEGORIES) {
+    const matched = allNotes.filter((n) => matchesLearningCategory(n, cat));
+    categoryTotalCounts[cat.id] = matched.length;
+    if (isFree) {
+      lockedTitlesByCategory[cat.id] = matched
+        .slice(FREE_PLAN_NOTES_LIMIT_PER_SECTION)
+        .map((n) => ({ id: n.id, title: n.title }));
+    }
+  }
+
+  let visibleNotes: ClassNoteRecord[] = allNotes;
+  if (isFree) {
+    const allowedIds = new Set<number>();
+    for (const cat of LEARNING_MATERIAL_CATEGORIES) {
+      const catNotes = allNotes
+        .filter((n) => matchesLearningCategory(n, cat))
+        .slice(0, FREE_PLAN_NOTES_LIMIT_PER_SECTION);
+      for (const n of catNotes) {
+        allowedIds.add(n.id);
+      }
+    }
+    visibleNotes = allNotes.filter((n) => allowedIds.has(n.id));
+  }
 
   return (
     <LearningMaterialsView
-      notes={notes}
+      notes={visibleNotes}
+      totalNotesCount={allNotes.length}
+      categoryTotalCounts={categoryTotalCounts}
+      lockedTitlesByCategory={lockedTitlesByCategory}
       course={course}
-      isAdmin={account.role === "admin"}
+      isAdmin={isAdmin}
+      isFree={isFree}
     />
   );
 }

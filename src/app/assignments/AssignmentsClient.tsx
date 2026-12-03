@@ -9,6 +9,7 @@ import {
   ASSIGNMENT_CATEGORY_META,
   AssignmentCategory,
   assignmentCategoryToSlug,
+  FREE_PLAN_ASSIGNMENTS_LIMIT_PER_CATEGORY,
   resolveAssignmentCategory,
   slugToAssignmentCategory,
 } from "./categories";
@@ -19,6 +20,9 @@ interface AssignmentsClientProps {
   initialSubmissions: AssignmentSubmissionRecord[];
   course: string;
   initialCategory?: AssignmentCategory | null;
+  isFree?: boolean;
+  categoryTotalCounts?: Partial<Record<AssignmentCategory, number>>;
+  lockedTitlesByCategory?: Partial<Record<AssignmentCategory, { id: number; title: string }[]>>;
 }
 
 function hasValidGoogleNotebookLink(url?: string | null): boolean {
@@ -36,6 +40,9 @@ export default function AssignmentsClient({
   initialSubmissions,
   course,
   initialCategory = null,
+  isFree = false,
+  categoryTotalCounts,
+  lockedTitlesByCategory,
 }: AssignmentsClientProps) {
   const PAGE_SIZE = 5;
   const [selectedCategory, setSelectedCategory] = useState<AssignmentCategory | null>(initialCategory);
@@ -115,7 +122,16 @@ export default function AssignmentsClient({
     return grouped;
   }, [assignments]);
 
-  const activeAssignments = selectedCategory ? assignmentsByCategory[selectedCategory] || [] : [];
+  const rawActiveAssignments = selectedCategory ? assignmentsByCategory[selectedCategory] || [] : [];
+  const activeAssignments = isFree
+    ? rawActiveAssignments.slice(0, FREE_PLAN_ASSIGNMENTS_LIMIT_PER_CATEGORY)
+    : rawActiveAssignments;
+  const totalInSelectedCategory = selectedCategory
+    ? categoryTotalCounts?.[selectedCategory] ?? rawActiveAssignments.length
+    : 0;
+  const lockedAssignments = isFree && selectedCategory
+    ? lockedTitlesByCategory?.[selectedCategory] ?? []
+    : [];
   const totalPages = Math.ceil(activeAssignments.length / PAGE_SIZE) || 1;
   const paginatedAssignments = activeAssignments.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
@@ -220,12 +236,26 @@ export default function AssignmentsClient({
       {/* Page Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-3 mb-md-4">
         <div className="min-w-0">
-          <div className="d-flex align-items-center gap-2 mb-1">
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
             <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 fw-semibold">
               <i className="bi bi-journal-check me-1"></i> Practical Labs
             </span>
+            {isFree ? (
+              <span className="badge badge-free-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
+                <i className="bi bi-gift-fill me-1"></i> Free Plan (Limited Access)
+              </span>
+            ) : (
+              <span className="badge badge-professional-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
+                <i className="bi bi-patch-check-fill me-1"></i> Professional Plan
+              </span>
+            )}
           </div>
-          <h1 className="h3 fw-bold text-dark mb-1 kh-page-title">Assignments &amp; Projects</h1>
+          <h1
+            className="h3 fw-bold text-dark mb-1 kh-page-title"
+            style={{ fontSize: "clamp(1.2375rem, calc((1.3rem + 0.6vw) * 0.99), 1.7325rem)" }}
+          >
+            Assignments &amp; Projects
+          </h1>
           <p className="text-muted mb-0">
             Practical Google Colab notebooks and evaluations for <strong>{course}</strong>.
           </p>
@@ -240,13 +270,12 @@ export default function AssignmentsClient({
       {/* ========================================================================= */}
       {selectedCategory === null ? (
         <div id="assignmentTopicTiles" className="mb-5">
-          <div className="row g-4">
+          <div className="row g-3 g-md-4">
             {ASSIGNMENT_CATEGORIES.map((cat) => {
               const meta = ASSIGNMENT_CATEGORY_META[cat];
-              const count = (assignmentsByCategory[cat] || []).length;
 
               return (
-                <div key={cat} className="col-12 col-md-6 col-lg-4">
+                <div key={cat} className="col-12 col-sm-6 col-lg-4">
                   <div
                     onClick={() => handleSelectCategory(cat)}
                     onKeyDown={(e) => {
@@ -257,7 +286,7 @@ export default function AssignmentsClient({
                     }}
                     role="button"
                     tabIndex={0}
-                    className="kh-topic-card h-100 p-4"
+                    className="kh-topic-card h-100 p-3 p-sm-4"
                     style={{
                       ["--tile-color" as any]: meta.color,
                       ["--tile-glow" as any]: meta.glowColor,
@@ -271,17 +300,12 @@ export default function AssignmentsClient({
                       <h2
                         className="h5 fw-bold text-dark mb-0 kh-topic-title"
                         style={{
-                          fontSize: "1.15rem",
+                          fontSize: "1.1385rem",
                           letterSpacing: "-0.01em",
                         }}
                       >
                         {meta.title}
                       </h2>
-                      {count > 0 && (
-                        <span className="badge bg-light text-secondary border kh-topic-count-badge">
-                          {count} {count === 1 ? "Task" : "Tasks"}
-                        </span>
-                      )}
                     </div>
 
                     {/* Description */}
@@ -391,7 +415,12 @@ export default function AssignmentsClient({
                                 </span>
                               ) : null}
                             </div>
-                            <h2 className="h5 fw-bold text-dark mb-1">{a.title}</h2>
+                            <h2
+                              className="h5 fw-bold text-dark mb-1"
+                              style={{ fontSize: "1.2375rem" }}
+                            >
+                              {a.title}
+                            </h2>
                           </div>
                         </div>
 
@@ -523,15 +552,15 @@ export default function AssignmentsClient({
 
               {/* Pagination Controls */}
               {totalPages > 1 && (
-                <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 py-3 px-4 bg-white border rounded-4 shadow-sm mb-5">
-                  <div className="text-muted small">
+                <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 gap-sm-3 py-2.5 px-3 py-sm-3 px-sm-4 bg-white border rounded-4 shadow-sm mb-5">
+                  <div className="text-muted small text-center text-sm-start">
                     Showing <span className="fw-semibold text-dark">{(currentPage - 1) * PAGE_SIZE + 1}</span> to{" "}
                     <span className="fw-semibold text-dark">
                       {Math.min(currentPage * PAGE_SIZE, activeAssignments.length)}
                     </span>{" "}
                     of <span className="fw-semibold text-dark">{activeAssignments.length}</span> assignments
                   </div>
-                  <div className="d-flex align-items-center gap-1.5">
+                  <div className="d-flex align-items-center flex-wrap justify-content-center gap-1.5">
                     <button
                       type="button"
                       className="btn btn-sm btn-outline-secondary px-2.5 py-1 d-flex align-items-center gap-1"
@@ -568,6 +597,56 @@ export default function AssignmentsClient({
                     </button>
                   </div>
                 </div>
+              )}
+
+              {isFree && selectedCategory && (
+                <>
+                  <div className="mt-3 rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-2 lm-free-notice is-visible">
+                    <span>
+                      <i className="bi bi-lock-fill text-warning me-1"></i>
+                      Free Plan allows the top <strong>{FREE_PLAN_ASSIGNMENTS_LIMIT_PER_CATEGORY}</strong> in{" "}
+                      <strong>{selectedCategory}</strong>
+                      {totalInSelectedCategory > FREE_PLAN_ASSIGNMENTS_LIMIT_PER_CATEGORY
+                        ? ` (${totalInSelectedCategory - FREE_PLAN_ASSIGNMENTS_LIMIT_PER_CATEGORY} more locked).`
+                        : "."}
+                    </span>
+                    <a
+                      href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+                      className="lm-free-notice-cta"
+                    >
+                      Unlock with Professional Plan &rarr;
+                    </a>
+                  </div>
+
+                  {lockedAssignments.length > 0 && (
+                    <div className="row g-3 mt-1">
+                      {lockedAssignments.map((lockedItem, idx) => (
+                        <div key={`locked-asgn-${lockedItem.id}`} className="col-12">
+                          <div className="card border rounded-4 p-3 p-sm-4 bg-light shadow-xs lm-locked-tile">
+                            <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+                              <div className="min-w-0">
+                                <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                  <span className="badge bg-secondary-subtle text-secondary border">
+                                    Assignment #{FREE_PLAN_ASSIGNMENTS_LIMIT_PER_CATEGORY + idx + 1}
+                                  </span>
+                                  <span className="badge bg-light text-muted border">
+                                    <i className="bi bi-lock-fill me-1"></i> Professional Plan
+                                  </span>
+                                </div>
+                                <h3 className="h6 fw-bold text-secondary mb-0">
+                                  {lockedItem.title}
+                                </h3>
+                              </div>
+                              <span className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2 fw-medium disabled flex-shrink-0">
+                                <i className="bi bi-lock-fill"></i> Locked Assignment
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </>
           ) : (

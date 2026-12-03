@@ -1,15 +1,76 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
-import { CaseStudyRecord } from "@/lib/db";
+import { CaseStudyRecord, CaseStudySubmissionRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
+import "./competitions.css";
 
 interface CompetitionsViewProps {
   caseStudies: CaseStudyRecord[];
+  initialSubmissions?: CaseStudySubmissionRecord[];
   isAdmin?: boolean;
+  isFree?: boolean;
+  totalCaseStudiesCount?: number;
+  lockedCaseStudies?: { id: number; title: string }[];
   userName?: string;
   userId?: number | string;
+}
+
+const DEFAULT_FALLBACK_STUDIES: CaseStudyRecord[] = [
+  {
+    id: 1,
+    title: "E-Commerce Customer Churn Prediction – Case Study",
+    description:
+      "Build a predictive model to identify customers who are likely to churn from an e-commerce platform. Analyze customer behavior, purchase patterns, and engagement metrics to create a churn prediction solution.",
+    image_url: "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
+    dataset_gdrive_url: "/datasets/ecommerce_churn_dataset.csv",
+    sample_submission_gdrive_url: "/datasets/sample_submission.csv",
+    dataset_metadata: null,
+    min_accuracy_required: "88.5% Accuracy",
+    evaluation_metric: "Classification",
+    course: "Data Science & Machine Learning",
+    category: "Data Science",
+    difficulty: "Intermediate",
+    is_active: 1,
+    created_at: "2026-11-22 00:00:00",
+    created_by_id: null,
+    output_file_url: null,
+    order_index: 1,
+    overview:
+      "The objective of this case study is to predict customer churn for an e-commerce company using historical customer, transaction, and engagement data. You need to perform EDA, feature engineering, build a machine learning model, and generate predictions for the test set.",
+  },
+];
+
+function mapServerSubmissionsToState(
+  records?: CaseStudySubmissionRecord[]
+): Record<number, StoredSubmission> {
+  const mapped: Record<number, StoredSubmission> = {};
+  if (!records || records.length === 0) return mapped;
+  for (const sub of records) {
+    if (!mapped[sub.case_study_id]) {
+      const isPassed = Boolean(sub.passed_benchmark);
+      mapped[sub.case_study_id] = {
+        submitted: isPassed,
+        model: sub.model_name,
+        accuracy: sub.formatted_score,
+        attempts: 1,
+        rank: sub.rank || 2,
+        history: [
+          {
+            attempt: 1,
+            file: sub.model_name,
+            accuracy: sub.formatted_score,
+            timestamp: sub.created_at,
+          },
+        ],
+        problemType: sub.problem_type,
+        targetMetric: sub.target_metric,
+        passedBenchmark: isPassed,
+      };
+    }
+  }
+  return mapped;
 }
 
 interface SubmissionRecord {
@@ -386,56 +447,77 @@ function DatasetMetadataEditor({
 
 export default function CompetitionsView({
   caseStudies = [],
+  initialSubmissions,
   isAdmin = false,
+  isFree = false,
+  totalCaseStudiesCount,
+  lockedCaseStudies = [],
   userName = "Student",
   userId = "guest",
 }: CompetitionsViewProps) {
+  const FREE_PLAN_CASE_STUDY_LIMIT = 5;
   const PAGE_SIZE = 5;
   const [currentPage, setCurrentPage] = useState<number>(1);
-  // Ensure we always have at least a default case study if DB is empty
-  const studiesList: CaseStudyRecord[] =
-    caseStudies.length > 0
-      ? caseStudies
-      : [
-          {
-            id: 1,
-            title: "E-Commerce Customer Churn Prediction – Case Study",
-            description:
-              "Build a predictive model to identify customers who are likely to churn from an e-commerce platform. Analyze customer behavior, purchase patterns, and engagement metrics to create a churn prediction solution.",
-            image_url: "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
-            dataset_gdrive_url: "/datasets/ecommerce_churn_dataset.csv",
-            sample_submission_gdrive_url: "/datasets/sample_submission.csv",
-            dataset_metadata: null,
-            min_accuracy_required: "88.5% Accuracy",
-            evaluation_metric: "Classification",
-            course: "Data Science & Machine Learning",
-            category: "Data Science",
-            difficulty: "Intermediate",
-            is_active: 1,
-            created_at: "2026-11-22 00:00:00",
-            created_by_id: null,
-            output_file_url: null,
-            order_index: 1,
-            overview:
-              "The objective of this case study is to predict customer churn for an e-commerce company using historical customer, transaction, and engagement data. You need to perform EDA, feature engineering, build a machine learning model, and generate predictions for the test set.",
-          },
-        ];
+  // Ensure stable reference and at least a default case study if DB is empty
+  const studiesList: CaseStudyRecord[] = useMemo(
+    () => (caseStudies.length > 0 ? caseStudies : DEFAULT_FALLBACK_STUDIES),
+    [caseStudies]
+  );
 
   // State
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "completed" | "todo">("all");
   const [activeTabs, setActiveTabs] = useState<Record<number, string>>({});
-  const [submissions, setSubmissions] = useState<Record<number, StoredSubmission>>({});
+  const [submissions, setSubmissions] = useState<Record<number, StoredSubmission>>(() =>
+    mapServerSubmissionsToState(initialSubmissions)
+  );
   const [retakeStates, setRetakeStates] = useState<Record<number, boolean>>({});
   const [expandedOverviews, setExpandedOverviews] = useState<Record<number, boolean>>({});
   const [overflows, setOverflows] = useState<Record<number, boolean>>({});
   const contentBoxRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
+  // Compute counts and filtered/paginated studies once per dependency change
+  const { totalCount, completedCount, todoCount } = useMemo(() => {
+    let completed = 0;
+    for (const cs of studiesList) {
+      if (submissions[cs.id]?.passedBenchmark) {
+        completed += 1;
+      }
+    }
+    return {
+      totalCount: studiesList.length,
+      completedCount: completed,
+      todoCount: studiesList.length - completed,
+    };
+  }, [studiesList, submissions]);
+
+  const filteredStudies = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return studiesList.filter((cs) => {
+      const isCompleted = Boolean(submissions[cs.id]?.passedBenchmark);
+      if (statusFilter === "completed" && !isCompleted) return false;
+      if (statusFilter === "todo" && isCompleted) return false;
+      if (!q) return true;
+      return (
+        (cs.title || "").toLowerCase().includes(q) ||
+        (cs.description || "").toLowerCase().includes(q) ||
+        (cs.course || "").toLowerCase().includes(q) ||
+        (cs.category || "").toLowerCase().includes(q)
+      );
+    });
+  }, [studiesList, submissions, statusFilter, searchQuery]);
+
+  const totalPages = Math.ceil(filteredStudies.length / PAGE_SIZE) || 1;
+  const paginatedStudies = useMemo(
+    () => filteredStudies.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filteredStudies, currentPage]
+  );
+
   const updateOverflows = useCallback(() => {
     setOverflows((prev) => {
       let changed = false;
       const next = { ...prev };
-      studiesList.forEach((cs) => {
+      for (const cs of paginatedStudies) {
         const el = contentBoxRefs.current[cs.id];
         if (el) {
           const hasOverflow = el.scrollHeight > 195;
@@ -444,21 +526,27 @@ export default function CompetitionsView({
             changed = true;
           }
         }
-      });
+      }
       return changed ? next : prev;
     });
-  }, [studiesList]);
+  }, [paginatedStudies]);
 
   useEffect(() => {
-    updateOverflows();
-    const timer = setTimeout(updateOverflows, 150);
-    const handleResize = () => updateOverflows();
-    window.addEventListener("resize", handleResize);
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      clearTimeout(timer);
+    const rafId = window.requestAnimationFrame(updateOverflows);
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    const handleResize = () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        window.requestAnimationFrame(updateOverflows);
+      }, 140);
     };
-  }, [updateOverflows, activeTabs, searchQuery, statusFilter]);
+    window.addEventListener("resize", handleResize, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (resizeTimer) clearTimeout(resizeTimer);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [updateOverflows, activeTabs]);
 
   const toggleOverviewExpand = (csId: number) => {
     setExpandedOverviews((prev) => {
@@ -513,56 +601,36 @@ export default function CompetitionsView({
     return `datadrix_cs_sub_${csId}_${userId}`;
   }
 
-  // Load localStorage and database submissions on mount
+  // Hydrate localStorage fallback and only fetch DB submissions if SSR didn't supply them
   useEffect(() => {
-    const loadedSubs: Record<number, StoredSubmission> = {};
+    const serverSubs = mapServerSubmissionsToState(initialSubmissions);
+    const merged: Record<number, StoredSubmission> = { ...serverSubs };
     studiesList.forEach((cs) => {
       try {
         const raw = localStorage.getItem(getSubmissionKey(cs.id));
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.submitted) {
-            loadedSubs[cs.id] = parsed;
+            merged[cs.id] = parsed;
           }
         }
       } catch {}
     });
 
-    // Also fetch saved submissions from backend database
+    setSubmissions(merged);
+
+    if (initialSubmissions !== undefined) return;
+
     fetch(withBasePath("/api/case-study/submissions"))
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.submissions)) {
-          data.submissions.forEach((sub: any) => {
-            if (!loadedSubs[sub.case_study_id]) {
-              const isPassed = Boolean(sub.passed_benchmark);
-              loadedSubs[sub.case_study_id] = {
-                submitted: isPassed,
-                model: sub.model_name,
-                accuracy: sub.formatted_score,
-                attempts: 1,
-                rank: sub.rank || 2,
-                history: [
-                  {
-                    attempt: 1,
-                    file: sub.model_name,
-                    accuracy: sub.formatted_score,
-                    timestamp: sub.created_at,
-                  },
-                ],
-                problemType: sub.problem_type,
-                targetMetric: sub.target_metric,
-                passedBenchmark: isPassed,
-              };
-            }
-          });
-          setSubmissions({ ...loadedSubs });
+          const remoteSubs = mapServerSubmissionsToState(data.submissions);
+          setSubmissions((prev) => ({ ...remoteSubs, ...prev }));
         }
       })
       .catch(() => {});
-
-    setSubmissions(loadedSubs);
-  }, [userId]);
+  }, [userId, initialSubmissions, studiesList]);
 
   function getActiveTab(csId: number) {
     return activeTabs[csId] || "overview";
@@ -718,31 +786,9 @@ export default function CompetitionsView({
     }
   }
 
-  const totalCount = studiesList.length;
-  const completedCount = studiesList.filter((cs) => Boolean(submissions[cs.id]?.passedBenchmark)).length;
-  const todoCount = totalCount - completedCount;
-
-  // Filter studies based on status filter and search query
-  const filteredStudies = studiesList.filter((cs) => {
-    const isCompleted = Boolean(submissions[cs.id]?.passedBenchmark);
-    if (statusFilter === "completed" && !isCompleted) return false;
-    if (statusFilter === "todo" && isCompleted) return false;
-
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    const title = (cs.title || "").toLowerCase();
-    const desc = (cs.description || "").toLowerCase();
-    const course = (cs.course || "").toLowerCase();
-    const category = (cs.category || "").toLowerCase();
-    return title.includes(q) || desc.includes(q) || course.includes(q) || category.includes(q);
-  });
-
   useEffect(() => {
     setCurrentPage(1);
   }, [statusFilter, searchQuery]);
-
-  const totalPages = Math.ceil(filteredStudies.length / PAGE_SIZE) || 1;
-  const paginatedStudies = filteredStudies.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function resolveImageUrl(url: string | null) {
     if (!url) return "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg";
@@ -761,509 +807,24 @@ export default function CompetitionsView({
 
   return (
     <>
-      {/* 1:1 Complete Inline Style Block from Python competitions.html */}
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-  /* Kaggle-style Search Bar */
-  .case-study-search-box {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 0.55rem 0.95rem;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
-    transition: all 0.2s ease;
-  }
-  .case-study-search-box:focus-within {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-  .case-study-search-input {
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    font-size: 0.92rem;
-    color: #1e293b;
-    background: transparent;
-  }
-  .case-study-search-input::placeholder {
-    color: #94a3b8;
-    font-size: 0.885rem;
-  }
-
-  /* Centered Case Study Status Filter Segmented Control */
-  .case-study-segmented-control {
-    display: inline-flex !important;
-    align-items: center !important;
-    background-color: #f1f5f9 !important;
-    padding: 4px !important;
-    border-radius: 50rem !important;
-    border: 1px solid #e2e8f0 !important;
-    gap: 4px !important;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  .case-study-filter-pill {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 7px !important;
-    padding: 0.42rem 1.05rem !important;
-    font-size: 0.84rem !important;
-    font-weight: 600 !important;
-    line-height: 1 !important;
-    border-radius: 50rem !important;
-    color: #64748b !important;
-    white-space: nowrap !important;
-    border: 1px solid transparent !important;
-    background-color: transparent !important;
-    transition: all 0.18s ease-in-out !important;
-    cursor: pointer !important;
-    outline: none !important;
-    user-select: none;
-  }
-  .case-study-filter-pill:hover {
-    color: #1e293b !important;
-    background-color: rgba(255, 255, 255, 0.65) !important;
-  }
-  .case-study-filter-pill.active {
-    background-color: #ffffff !important;
-    color: #0f172a !important;
-    border-color: rgba(0, 0, 0, 0.05) !important;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-  }
-  .case-study-filter-count {
-    font-size: 0.72rem !important;
-    padding: 0.18rem 0.5rem !important;
-    border-radius: 50rem !important;
-    font-weight: 700 !important;
-    background-color: #e2e8f0;
-    color: #475569;
-    transition: all 0.18s ease-in-out;
-  }
-  .case-study-filter-pill.active .case-study-filter-count {
-    background-color: #e0e7ff;
-    color: #4338ca;
-  }
-
-  /* Single Featured Competition Tile */
-  .competition-featured-card {
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 16px !important;
-  }
-  .competition-hero-header {
-    display: flex;
-    flex-direction: column;
-    gap: 1.1rem;
-    align-items: stretch;
-    margin-bottom: 1.25rem;
-  }
-  .case-study-hero-img-wrap {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0 auto;
-    flex-shrink: 0;
-  }
-  .case-study-hero-img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 10;
-    max-height: 240px;
-    object-fit: cover;
-    object-position: center;
-    margin: 0 auto;
-    border-radius: 14px;
-    flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  }
-  @media (min-width: 768px) {
-    .competition-hero-header {
-      flex-direction: row;
-      gap: 1.75rem;
-      align-items: flex-start;
-    }
-    .case-study-hero-img-wrap {
-      width: auto;
-      display: inline-block;
-      margin: 0;
-    }
-    .case-study-hero-img {
-      width: 220px;
-      height: 140px;
-      max-height: none;
-      aspect-ratio: auto;
-      margin: 0;
-    }
-  }
-  @media (max-width: 480px) {
-    .case-study-filter-pill {
-      padding: 0.38rem 0.7rem !important;
-      font-size: 0.78rem !important;
-      gap: 5px !important;
-    }
-  }
-
-  /* Competition Navigation Tabs */
-  .competition-nav-tabs {
-    border-bottom: none !important;
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-  .competition-nav-tabs .nav-link {
-    border: none !important;
-    background: transparent !important;
-    color: #64748b !important;
-    font-size: 0.875rem !important;
-    font-weight: 600 !important;
-    padding: 0.6rem 1rem !important;
-    border-bottom: 2.5px solid transparent !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 0.4rem !important;
-    transition: all 0.15s ease !important;
-    cursor: pointer;
-  }
-  .competition-nav-tabs .nav-link:hover {
-    color: #4f46e5 !important;
-  }
-  .competition-nav-tabs .nav-link.active {
-    color: #4f46e5 !important;
-    border-bottom-color: #4f46e5 !important;
-    font-weight: 700 !important;
-  }
-
-  /* Kaggle-style Leaderboard Row */
-  .leaderboard-current-user-row {
-    background-color: #eff6ff !important;
-    border-left: 4px solid #4f46e5 !important;
-    transition: background-color 0.4s ease;
-  }
-  .leaderboard-current-user-row:hover {
-    background-color: #e0e7ff !important;
-  }
-  .leaderboard-divider-row td {
-    background-color: #f8fafc !important;
-    color: #94a3b8 !important;
-    text-align: center !important;
-    padding: 0.3rem 0.5rem !important;
-    letter-spacing: 5px !important;
-    font-size: 0.8rem !important;
-    border-top: 1px dashed #e2e8f0 !important;
-    border-bottom: 1px dashed #e2e8f0 !important;
-  }
-  .badge-you {
-    background: linear-gradient(135deg, #6366f1, #4f46e5);
-    color: #ffffff;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    padding: 0.2rem 0.45rem;
-    border-radius: 4px;
-    vertical-align: middle;
-  }
-
-  /* Quick Actions Buttons */
-  .btn-competition-action {
-    background-color: #f0f7ff !important;
-    border: 1px solid #c7d2fe !important;
-    color: #1e40af !important;
-    font-weight: 600 !important;
-    font-size: 0.84rem !important;
-    border-radius: 9px !important;
-    padding: 0.58rem 0.95rem !important;
-    text-decoration: none !important;
-    transition: all 0.2s ease !important;
-  }
-  .btn-competition-action:hover {
-    background-color: #e0e7ff !important;
-    border-color: #a5b4fc !important;
-    color: #312e81 !important;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 6px rgba(99, 102, 241, 0.12);
-  }
-  .btn-competition-submit {
-    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
-    border: 1px solid #4338ca !important;
-    color: #ffffff !important;
-    font-weight: 600 !important;
-    font-size: 0.885rem !important;
-    border-radius: 9px !important;
-    padding: 0.65rem 1rem !important;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28) !important;
-    transition: all 0.2s ease !important;
-    cursor: pointer;
-  }
-  .btn-competition-submit:hover {
-    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%) !important;
-    color: #ffffff !important;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.38) !important;
-  }
-  .btn-competition-submit:active {
-    transform: scale(0.98);
-  }
-
-  /* CSV Upload Dropzone in Modal */
-  .csv-dropzone {
-    border: 2px dashed #cbd5e1;
-    border-radius: 12px;
-    background-color: #f8fafc;
-    padding: 2.2rem 1.5rem;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-  .csv-dropzone:hover, .csv-dropzone.dragover {
-    border-color: #6366f1;
-    background-color: #eef2ff;
-  }
-
-  /* Black Metallic Shade Badge for Datadrix Arena */
-  .badge-black-metallic {
-    background: linear-gradient(135deg, #2b313e 0%, #141720 40%, #262c39 75%, #0c0e14 100%) !important;
-    color: #f8fafc !important;
-    border: 1px solid #475569 !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.25) !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
-    font-weight: 700 !important;
-    letter-spacing: 0.035em;
-    padding: 0.32rem 0.85rem !important;
-    border-radius: 8px !important;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-size: 0.76rem;
-    vertical-align: middle;
-  }
-  .badge-black-metallic i {
-    color: #cbd5e1;
-    font-size: 0.8rem;
-  }
-
-  /* Already Completed & Retake Badges/Buttons */
-  .badge-already-completed {
-    background-color: #dcfce7 !important;
-    border: 1px solid #86efac !important;
-    color: #15803d !important;
-    font-size: 0.825rem !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.01em;
-    user-select: none;
-  }
-  .btn-retake-case-study {
-    background-color: #ffffff !important;
-    border: 1.5px solid #cbd5e1 !important;
-    color: #334155 !important;
-    font-size: 0.825rem !important;
-    letter-spacing: 0.01em;
-    cursor: pointer;
-    transition: all 0.22s ease-in-out !important;
-    outline: none !important;
-    user-select: none;
-  }
-  .btn-retake-case-study:hover {
-    background-color: #f0fdf4 !important;
-    border-color: #10b981 !important;
-    color: #047857 !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.18) !important;
-  }
-  .btn-retake-case-study:active {
-    transform: scale(0.97);
-  }
-  .btn-retake-case-study.active {
-    background-color: #eef2ff !important;
-    border-color: #6366f1 !important;
-    color: #4338ca !important;
-  }
-
-  /* Smooth & Light Unhide Animation */
-  @keyframes csUnhideFadeSlide {
-    0% {
-      opacity: 0;
-      transform: translateY(-8px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  .cs-animated-unhide {
-    animation: csUnhideFadeSlide 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-  }
-
-  /* Prestigious Achievement Styling for Completed Case Study Card */
-  .competition-featured-card.case-study-completed {
-    background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 48%, #f8fafc 100%) !important;
-    border: 1.5px solid #86efac !important;
-    border-left: 6px solid #10b981 !important;
-    box-shadow: 0 12px 28px -6px rgba(16, 185, 129, 0.16), 0 4px 10px -2px rgba(16, 185, 129, 0.08) !important;
-    margin-bottom: 2rem !important;
-    transition: all 0.3s ease;
-  }
-  .competition-featured-card.case-study-completed .card-body {
-    background: transparent !important;
-    padding: 1.35rem 1.6rem !important;
-  }
-  .competition-featured-card.case-study-completed .competition-hero-header {
-    margin-bottom: 0 !important;
-  }
-  .competition-featured-card.case-study-completed .case-study-hero-img {
-    border: 2.5px solid #10b981 !important;
-    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25) !important;
-  }
-
-  /* Top-Right Completed Ribbon Badge */
-  .badge-completed-ribbon {
-    background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
-    color: #ffffff !important;
-    font-size: 0.74rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.04em !important;
-    padding: 0.35rem 0.85rem !important;
-    border-radius: 9999px !important;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32) !important;
-    display: inline-flex;
-    align-items: center;
-  }
-
-  /* Confetti and Celebration Animations */
-  @keyframes confetti-fall {
-    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
-    100% { transform: translateY(380px) rotate(720deg); opacity: 0; }
-  }
-  .confetti-particle {
-    position: absolute;
-    width: 9px;
-    height: 9px;
-    border-radius: 2px;
-    animation: confetti-fall 2.8s ease-out forwards;
-    z-index: 1056;
-    pointer-events: none;
-  }
-  @keyframes score-zoom-pulse {
-    0% { transform: scale(0.65); opacity: 0; }
-    60% { transform: scale(1.06); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
-  }
-  .animate-score-reveal {
-    animation: score-zoom-pulse 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-  }
-  @keyframes glowing-border {
-    0% { box-shadow: 0 0 6px rgba(16, 185, 129, 0.3); }
-    50% { box-shadow: 0 0 22px rgba(16, 185, 129, 0.7); }
-    100% { box-shadow: 0 0 6px rgba(16, 185, 129, 0.3); }
-  }
-  .glowing-success-card {
-    border: 1.5px solid #10b981 !important;
-    animation: glowing-border 2.5s infinite ease-in-out;
-  }
-
-  .completed-achievement-card {
-    background: #ffffff !important;
-    border: 1.5px solid #bbf7d0 !important;
-    border-radius: 12px !important;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08) !important;
-    padding: 0.85rem 1.15rem;
-  }
-  @media (max-width: 576px) {
-    .completed-achievement-card {
-      border-radius: 14px !important;
-      padding: 0.75rem !important;
-    }
-  }
-
-  /* Expandable Case Study Overview Description Cell (Professional LMS UI/UX) */
-  .case-study-expandable-wrapper {
-    position: relative;
-  }
-  .case-study-content-box {
-    transition: max-height 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
-    overflow: hidden;
-    position: relative;
-  }
-  .case-study-content-box.cs-collapsed {
-    max-height: 180px; /* Default compact height balanced with Quick Actions */
-  }
-  .case-study-content-box.cs-expanded {
-    max-height: 5000px; /* Smoothly unrolls to full vertical length */
-    overflow-y: visible;
-  }
-  /* Soft fade-out overlay when collapsed */
-  .case-study-content-fade {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 85px;
-    background: linear-gradient(to bottom, rgba(248, 250, 252, 0) 0%, rgba(248, 250, 252, 0.85) 45%, #f8fafc 100%);
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding-bottom: 0.55rem;
-    border-bottom-left-radius: 0.5rem;
-    border-bottom-right-radius: 0.5rem;
-    pointer-events: none;
-    z-index: 2;
-  }
-  .btn-expand-case-study {
-    pointer-events: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
-    color: #4338ca !important;
-    font-size: 0.81rem !important;
-    font-weight: 600 !important;
-    padding: 0.32rem 0.95rem !important;
-    border-radius: 50rem !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-    cursor: pointer !important;
-    transition: all 0.2s ease !important;
-    outline: none !important;
-    user-select: none;
-  }
-  .btn-expand-case-study:hover {
-    background: #eef2ff !important;
-    border-color: #6366f1 !important;
-    color: #3730a3 !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2) !important;
-  }
-  .btn-expand-case-study:active {
-    transform: translateY(0);
-  }
-  .cs-expand-header-btn {
-    font-size: 0.77rem !important;
-    font-weight: 600 !important;
-    color: #64748b !important;
-    border-color: #cbd5e1 !important;
-    transition: all 0.18s ease;
-  }
-  .cs-expand-header-btn:hover, .cs-expand-header-btn.active {
-    background-color: #e0e7ff !important;
-    border-color: #a5b4fc !important;
-    color: #4338ca !important;
-  }
-          `,
-        }}
-      />
-
       {/* Page Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
         <div>
-          <div className="d-flex align-items-center gap-2 mb-1">
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
             <h1 className="d-inline-block mb-0">
               <span className="badge-black-metallic">
                 <i className="bi bi-briefcase-fill"></i> Datadrix Arena Case Study
               </span>
             </h1>
+            {isFree ? (
+              <span className="badge badge-free-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
+                <i className="bi bi-gift-fill me-1"></i> Free Plan (Limited Access)
+              </span>
+            ) : (
+              <span className="badge badge-professional-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
+                <i className="bi bi-patch-check-fill me-1"></i> Professional Plan
+              </span>
+            )}
           </div>
           <p className="text-muted mb-0">
             Work on industry-grade case studies, explore datasets, build predictive Machine Learning models, and upload your results.
@@ -1343,7 +904,7 @@ export default function CompetitionsView({
 
       {/* Case Study Cards */}
       <div id="caseStudiesWrapper"></div>
-      {paginatedStudies.map((cs) => {
+      {paginatedStudies.map((cs, csIndex) => {
         const sub = submissions[cs.id];
         const isSubmitted = Boolean(sub?.passedBenchmark);
         const isRetakeOpen = Boolean(retakeStates[cs.id]);
@@ -1379,6 +940,9 @@ export default function CompetitionsView({
                     src={resolveImageUrl(cs.image_url)}
                     alt={cs.title}
                     className="case-study-hero-img"
+                    loading={csIndex < 2 ? "eager" : "lazy"}
+                    decoding="async"
+                    fetchPriority={csIndex === 0 ? "high" : undefined}
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg";
                     }}
@@ -1442,7 +1006,6 @@ export default function CompetitionsView({
                     <div className="completion-status-container mt-3 mb-2">
                       <div
                         className="completed-achievement-card d-flex align-items-center justify-content-start flex-wrap"
-                        style={{ gap: "16px", padding: "0.85rem 1.25rem" }}
                       >
                         {/* 1. View LeaderBoard */}
                         <button
@@ -2017,15 +1580,15 @@ export default function CompetitionsView({
 
       {/* Case Study Pagination Controls */}
       {totalPages > 1 && (
-        <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 py-3 px-4 bg-white border rounded-4 shadow-sm mb-5">
-          <div className="text-muted small">
+        <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 gap-sm-3 py-2.5 px-3 py-sm-3 px-sm-4 bg-white border rounded-4 shadow-sm mb-5">
+          <div className="text-muted small text-center text-sm-start">
             Showing <span className="fw-semibold text-dark">{(currentPage - 1) * PAGE_SIZE + 1}</span> to{" "}
             <span className="fw-semibold text-dark">
               {Math.min(currentPage * PAGE_SIZE, filteredStudies.length)}
             </span>{" "}
             of <span className="fw-semibold text-dark">{filteredStudies.length}</span> case studies
           </div>
-          <div className="d-flex align-items-center gap-1.5">
+          <div className="d-flex align-items-center flex-wrap justify-content-center gap-1.5">
             <button
               type="button"
               className="btn btn-sm btn-outline-secondary px-2.5 py-1 d-flex align-items-center gap-1"
@@ -2070,6 +1633,57 @@ export default function CompetitionsView({
               <i className="bi bi-chevron-right"></i>
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Free Plan Notice Banner & Locked Case Studies */}
+      {isFree && filteredStudies.length > 0 && (
+        <div className="mb-5">
+          <div className="mt-2 rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-2 lm-free-notice is-visible">
+            <span>
+              <i className="bi bi-lock-fill text-warning me-1"></i>
+              Free Plan allows the top <strong>{FREE_PLAN_CASE_STUDY_LIMIT}</strong> in{" "}
+              <strong>Case Studies</strong>
+              {(totalCaseStudiesCount ?? studiesList.length) > FREE_PLAN_CASE_STUDY_LIMIT
+                ? ` (${(totalCaseStudiesCount ?? studiesList.length) - FREE_PLAN_CASE_STUDY_LIMIT} more locked).`
+                : "."}
+            </span>
+            <a
+              href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+              className="lm-free-notice-cta"
+            >
+              Unlock with Professional Plan &rarr;
+            </a>
+          </div>
+
+          {lockedCaseStudies.length > 0 && (
+            <div className="row g-3 mt-1">
+              {lockedCaseStudies.map((lockedStudy, idx) => (
+                <div key={`locked-cs-${lockedStudy.id}`} className="col-12">
+                  <div className="card border rounded-4 p-3 p-sm-4 bg-light shadow-xs lm-locked-tile">
+                    <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+                      <div className="min-w-0">
+                        <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                          <span className="badge bg-secondary-subtle text-secondary border">
+                            Case Study #{FREE_PLAN_CASE_STUDY_LIMIT + idx + 1}
+                          </span>
+                          <span className="badge bg-light text-muted border">
+                            <i className="bi bi-lock-fill me-1"></i> Professional Plan
+                          </span>
+                        </div>
+                        <h3 className="h6 fw-bold text-secondary mb-0">
+                          {lockedStudy.title}
+                        </h3>
+                      </div>
+                      <span className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2 fw-medium disabled flex-shrink-0">
+                        <i className="bi bi-lock-fill"></i> Locked Case Study
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
