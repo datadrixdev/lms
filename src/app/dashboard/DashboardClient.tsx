@@ -479,8 +479,8 @@ export default function DashboardClient({
                     <i className="bi bi-pie-chart-fill"></i>
                   </div>
                   <div>
-                    <div className="fw-bold small">Kaggle Datasets Hub</div>
-                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Real-world datasets for practice</div>
+                    <div className="fw-bold small">Kaggle Dataset</div>
+                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Dataset for Practice</div>
                   </div>
                 </div>
                 <i className="bi bi-box-arrow-up-right text-muted small"></i>
