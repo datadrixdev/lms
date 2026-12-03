@@ -316,6 +316,9 @@ export default function LearningMaterialsView({
           const initialNotes = cat.notes.slice(0, 3);
           const extraNotes = cat.notes.slice(3);
           const hasMoreNotes = extraNotes.length > 0;
+          const actualRemainingCount = hasSearch
+            ? extraNotes.length
+            : Math.max(extraNotes.length, cat.totalInCategory - initialNotes.length);
           return (
             <div key={cat.id} className="datadrix-card category-section category-dropdown-card">
               {/* Category Header */}
@@ -444,7 +447,7 @@ export default function LearningMaterialsView({
                             }`}
                           >
                             <span>
-                              {isSectionExpanded ? "Show Less" : `See More (${extraNotes.length} more)`}
+                              {isSectionExpanded ? "Show Less" : `See More (${actualRemainingCount} more)`}
                             </span>
                             <i className="bi bi-chevron-down lm-toggle-chevron"></i>
                           </button>
