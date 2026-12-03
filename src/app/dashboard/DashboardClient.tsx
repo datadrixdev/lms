@@ -421,14 +421,14 @@ export default function DashboardClient({
             <p className="text-secondary small mb-3">One-click cloud runtimes and coding playgrounds:</p>
 
             <div className="launchpad-grid">
-              <a href="https://colab.research.google.com" target="_blank" rel="noopener noreferrer" className="launchpad-item">
+              <a href="https://www.datadrix.com/verify-certificate" target="_blank" rel="noopener noreferrer" className="launchpad-item">
                 <div className="d-flex align-items-center gap-2.5">
-                  <div className="launchpad-icon-box" style={{ backgroundColor: "#fef3c7", color: "#d97706" }}>
-                    <i className="bi bi-gpu-card"></i>
+                  <div className="launchpad-icon-box" style={{ backgroundColor: "#dcfce7", color: "#15803d" }}>
+                    <i className="bi bi-patch-check-fill"></i>
                   </div>
                   <div>
-                    <div className="fw-bold small">Google Colab (GPU/CPU)</div>
-                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Instant cloud Jupyter notebook</div>
+                    <div className="fw-bold small">Verification</div>
+                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Verify your Datadrix certificate</div>
                   </div>
                 </div>
                 <i className="bi bi-box-arrow-up-right text-muted small"></i>
