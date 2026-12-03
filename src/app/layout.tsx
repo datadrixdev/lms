@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s | Datadrix LMS",
   },
   description:
-    "Official Datadrix Learning Management System (LMS) featuring structured Data Science & Machine Learning roadmaps, interactive PDF notes, Google Colab labs, Knowledge Hub coding tracks, and the Case Study Arena.",
+    "Datadrix LMS: 6-month Data Science & Machine Learning portal with interactive PDF notes, Google Colab labs, Knowledge Hub coding tracks & Case Study Arena.",
   applicationName: "Datadrix LMS",
   authors: [{ name: "Datadrix", url: "https://www.datadrix.com" }],
   creator: "Datadrix",

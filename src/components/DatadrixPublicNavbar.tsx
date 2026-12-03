@@ -29,7 +29,7 @@ const OUR_COURSES = [
   },
   {
     title: "Data Analytics",
-    href: "https://www.datadrix.com/courses/data-analytics-training-in-delhi",
+    href: "https://www.datadrix.com/courses/data-analyst-training-in-delhi",
     description: "SQL queries, Power BI reports, Advanced Excel, and business intelligence.",
   },
   {
@@ -107,7 +107,7 @@ const TRENDING_COURSES = [
   },
   {
     title: "Data Analytics",
-    href: "https://www.datadrix.com/courses/data-analytics-training-in-delhi",
+    href: "https://www.datadrix.com/courses/data-analyst-training-in-delhi",
     description: "Excel, SQL, and Power BI skills to excel in business intelligence and reporting.",
   },
   {

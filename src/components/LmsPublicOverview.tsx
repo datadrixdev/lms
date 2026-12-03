@@ -43,7 +43,7 @@ const FEATURED_TRACKS = [
   { label: "Java Full Stack", href: "https://www.datadrix.com/courses/java-fullstack-training-in-delhi" },
   { label: "Apache PySpark", href: "https://www.datadrix.com/courses/apache-pyspark-training-in-delhi" },
   { label: "MySQL Database", href: "https://www.datadrix.com/courses/mysql-training-in-delhi" },
-  { label: "Data Analytics & Power BI", href: "https://www.datadrix.com/courses/data-analytics-training-in-delhi" },
+  { label: "Data Analytics & Power BI", href: "https://www.datadrix.com/courses/data-analyst-training-in-delhi" },
   { label: "Verify Certificate", href: "https://www.datadrix.com/verify-certificate" },
 ];
 
@@ -120,6 +120,18 @@ export default function LmsPublicOverview() {
         ],
       },
       {
+        "@type": "WebPage",
+        "@id": "https://www.datadrix.com/lms/#webpage",
+        url: "https://www.datadrix.com/lms",
+        name: "Datadrix LMS — Data Science, AI & Software Learning Portal",
+        isPartOf: { "@id": "https://www.datadrix.com/lms/#website" },
+        about: { "@id": "https://www.datadrix.com/lms/#application" },
+        speakable: {
+          "@type": "SpeakableSpecification",
+          cssSelector: ["#lms-seo-overview-heading", ".lms-aeo-summary"],
+        },
+      },
+      {
         "@type": "Course",
         "@id": "https://www.datadrix.com/lms/#featured-course",
         name: syllabus.title || "Data Science & Machine Learning Course",
@@ -127,7 +139,12 @@ export default function LmsPublicOverview() {
           syllabus.summary ||
           "Comprehensive 6-month instructor-led Data Science and Machine Learning training featuring 19 modules, Google Colab practicals, and real-world Case Studies.",
         provider: { "@id": "https://www.datadrix.com/#organization" },
-        educationalCredentialAwarded: syllabus.certification || "Datadrix Verified Certificate",
+        educationalCredentialAwarded: {
+          "@type": "EducationalOccupationalCredential",
+          credentialCategory: "certificate",
+          name: syllabus.certification || "Datadrix Verified Certificate",
+          url: "https://www.datadrix.com/verify-certificate",
+        },
         teaches: toolsList,
         timeRequired: "P6M",
         hasCourseInstance: {
@@ -194,7 +211,7 @@ export default function LmsPublicOverview() {
               >
                 Datadrix LMS — Data Science, AI &amp; Software Engineering Learning Portal
               </h1>
-              <p className="text-secondary mb-3" style={{ fontSize: "0.98rem", lineHeight: 1.65 }}>
+              <p className="text-secondary mb-3 lms-aeo-summary" style={{ fontSize: "0.98rem", lineHeight: 1.65 }}>
                 <strong>Datadrix LMS</strong> is Datadrix&apos;s interactive learning platform built to guide
                 learners from foundational coding to production Machine Learning and software engineering. Inside
                 one unified portal, students access a{" "}

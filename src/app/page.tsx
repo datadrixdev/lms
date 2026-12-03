@@ -7,7 +7,7 @@ import LmsPublicOverview from "@/components/LmsPublicOverview";
 export const metadata: Metadata = {
   title: "Datadrix LMS — Data Science, AI & Software Learning Portal",
   description:
-    "Sign in to Datadrix LMS for the 6-month Data Science & Machine Learning roadmap, interactive PDF lecture decks, Google Colab labs, Knowledge Hub tracks, and Case Study Arena.",
+    "Datadrix LMS: Data Science, Machine Learning & AI portal with PDF notes, Google Colab labs, Knowledge Hub tracks, and Case Study Arena benchmarks.",
   alternates: {
     canonical: "https://www.datadrix.com/lms",
   },

@@ -37,7 +37,7 @@ Datadrix LMS combines structured instructor-led curriculum delivery with hands-o
 - Data Science: https://www.datadrix.com/courses/data-science-training-in-delhi
 - Generative AI: https://www.datadrix.com/courses/generative-ai-training-in-delhi
 - Agentic AI: https://www.datadrix.com/courses/agentic-ai-training-in-delhi
-- Data Analytics: https://www.datadrix.com/courses/data-analytics-training-in-delhi
+- Data Analytics: https://www.datadrix.com/courses/data-analyst-training-in-delhi
 - Data Engineering: https://www.datadrix.com/courses/data-engineering-training-in-delhi
 - Java Full Stack: https://www.datadrix.com/courses/java-fullstack-training-in-delhi
 - DSA Training: https://www.datadrix.com/courses/data-structure-and-algorithm-training
