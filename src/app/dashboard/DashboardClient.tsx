@@ -454,7 +454,7 @@ export default function DashboardClient({
                   </div>
                   <div>
                     <div className="fw-bold small">Sql Playground</div>
-                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Query MySQL &amp; PostgreSQL live</div>
+                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Query MySQL Live</div>
                   </div>
                 </div>
                 <i className="bi bi-box-arrow-up-right text-muted small"></i>
