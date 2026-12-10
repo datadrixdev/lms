@@ -146,8 +146,12 @@ function ResetPasswordForm() {
       <div className="auth-header text-center mb-4">
         <Link href="/login" className="d-inline-block mb-3">
           <img
-            src={withBasePath("/images/datadrix-logo.png")}
+            src={withBasePath("/images/datadrix-logo.webp")}
             alt="Datadrix Logo"
+            width={243}
+            height={46}
+            fetchPriority="high"
+            decoding="async"
             className="auth-logo"
             style={{ height: "46px" }}
           />

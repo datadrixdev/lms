@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: true,
   experimental: {
     cssChunking: "graph",
+    inlineCss: true,
   },
   images: {
     formats: ["image/avif", "image/webp"],

@@ -154,8 +154,8 @@ export default function ChangePasswordView({ forceFirstLogin = false }: ChangePa
                   <label className="form-label text-dark fw-semibold small mb-1">Current Password</label>
                   <div className="position-relative">
                     <div className="input-group">
-                      <span className="input-group-text bg-light border-end-0 text-muted py-1.5">
-                        <i className="bi bi-lock"></i>
+                      <span className="input-group-text bg-light border-end-0 text-secondary py-1.5">
+                        <i className="bi bi-lock" aria-hidden="true"></i>
                       </span>
                       <input
                         type={showCurrent ? "text" : "password"}
@@ -168,12 +168,13 @@ export default function ChangePasswordView({ forceFirstLogin = false }: ChangePa
                     </div>
                     <button
                       type="button"
-                      className="btn btn-link position-absolute top-50 end-0 translate-middle-y text-muted text-decoration-none pe-3"
+                      className="btn btn-link position-absolute top-50 end-0 translate-middle-y text-secondary text-decoration-none pe-3"
                       onClick={() => setShowCurrent(!showCurrent)}
                       style={{ zIndex: 5 }}
+                      aria-label={showCurrent ? "Hide current password" : "Show current password"}
                       tabIndex={-1}
                     >
-                      <i className={`bi ${showCurrent ? "bi-eye-slash" : "bi-eye"}`}></i>
+                      <i className={`bi ${showCurrent ? "bi-eye-slash" : "bi-eye"}`} aria-hidden="true"></i>
                     </button>
                   </div>
                 </div>
@@ -186,8 +187,8 @@ export default function ChangePasswordView({ forceFirstLogin = false }: ChangePa
                 </label>
                 <div className="position-relative">
                   <div className="input-group">
-                    <span className="input-group-text bg-light border-end-0 text-muted py-1.5">
-                      <i className="bi bi-key"></i>
+                    <span className="input-group-text bg-light border-end-0 text-secondary py-1.5">
+                      <i className="bi bi-key" aria-hidden="true"></i>
                     </span>
                     <input
                       type={showNew ? "text" : "password"}
@@ -200,12 +201,13 @@ export default function ChangePasswordView({ forceFirstLogin = false }: ChangePa
                   </div>
                   <button
                     type="button"
-                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y text-muted text-decoration-none pe-3"
+                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y text-secondary text-decoration-none pe-3"
                     onClick={() => setShowNew(!showNew)}
                     style={{ zIndex: 5 }}
+                    aria-label={showNew ? "Hide new password" : "Show new password"}
                     tabIndex={-1}
                   >
-                    <i className={`bi ${showNew ? "bi-eye-slash" : "bi-eye"}`}></i>
+                    <i className={`bi ${showNew ? "bi-eye-slash" : "bi-eye"}`} aria-hidden="true"></i>
                   </button>
                 </div>
               </div>
@@ -282,8 +284,8 @@ export default function ChangePasswordView({ forceFirstLogin = false }: ChangePa
                 </label>
                 <div className="position-relative">
                   <div className="input-group">
-                    <span className="input-group-text bg-light border-end-0 text-muted py-1.5">
-                      <i className="bi bi-check2-circle"></i>
+                    <span className="input-group-text bg-light border-end-0 text-secondary py-1.5">
+                      <i className="bi bi-check2-circle" aria-hidden="true"></i>
                     </span>
                     <input
                       type={showConfirm ? "text" : "password"}
@@ -296,12 +298,13 @@ export default function ChangePasswordView({ forceFirstLogin = false }: ChangePa
                   </div>
                   <button
                     type="button"
-                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y text-muted text-decoration-none pe-3"
+                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y text-secondary text-decoration-none pe-3"
                     onClick={() => setShowConfirm(!showConfirm)}
                     style={{ zIndex: 5 }}
+                    aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
                     tabIndex={-1}
                   >
-                    <i className={`bi ${showConfirm ? "bi-eye-slash" : "bi-eye"}`}></i>
+                    <i className={`bi ${showConfirm ? "bi-eye-slash" : "bi-eye"}`} aria-hidden="true"></i>
                   </button>
                 </div>
               </div>

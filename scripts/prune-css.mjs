@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const postcss = require("postcss");
+const ts = require("typescript");
 
 const rootDir = process.cwd();
 const srcDir = path.join(rootDir, "src");
@@ -35,24 +36,44 @@ const tokens = new Set();
 const dynamicPrefixes = new Set(["bi-chevron-", "col-", "bg-", "text-", "border-", "btn-"]);
 let usesDarkTheme = false;
 
+function addTokensFromText(content) {
+  for (const tok of content.matchAll(/[A-Za-z_-][A-Za-z0-9_-]*/g)) {
+    tokens.add(tok[0]);
+  }
+}
+
 for (const filePath of scanFiles) {
   const text = fs.readFileSync(filePath, "utf8");
   if (text.includes("data-bs-theme")) {
     usesDarkTheme = true;
   }
-  // Extract tokens inside string & template literals
-  for (const match of text.matchAll(/(["'`])((?:\\.|(?!\1)[\s\S])*)\1/g)) {
-    const content = match[2];
-    for (const tok of content.matchAll(/[A-Za-z_-][A-Za-z0-9_-]*/g)) {
-      tokens.add(tok[0]);
-    }
-  }
-  // Also scan CSS selector tokens in route-level stylesheets
   if (filePath.endsWith(".css")) {
-    for (const tok of text.matchAll(/[A-Za-z_-][A-Za-z0-9_-]*/g)) {
-      tokens.add(tok[0]);
-    }
+    addTokensFromText(text);
+    continue;
   }
+
+  // Parse TS/JS/JSX AST so regex literals containing quotes never swallow subsequent strings
+  const scriptKind = filePath.endsWith(".tsx")
+    ? ts.ScriptKind.TSX
+    : filePath.endsWith(".jsx")
+      ? ts.ScriptKind.JSX
+      : filePath.endsWith(".ts")
+        ? ts.ScriptKind.TS
+        : ts.ScriptKind.JS;
+  const sourceFile = ts.createSourceFile(filePath, text, ts.ScriptTarget.Latest, false, scriptKind);
+  function visit(node) {
+    if (
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node)
+    ) {
+      addTokensFromText(node.text);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(sourceFile);
 }
 
 const safelist = [
@@ -196,6 +217,7 @@ const biRaw = fs.readFileSync(
   "utf8"
 );
 const biPruned = pruneAndMinifyCss(biRaw)
+  .replace(/font-display\s*:\s*block/g, "font-display:swap")
   .replace(/url\(["']?\.\/fonts\/bootstrap-icons\.woff2[^)"']*["']?\)/g, 'url("/lms/fonts/bootstrap-icons.woff2")')
   .replace(/url\(["']?\.\/fonts\/bootstrap-icons\.woff[^)"']*["']?\)/g, 'url("/lms/fonts/bootstrap-icons.woff")');
 fs.writeFileSync(path.join(srcDir, "app/vendor-bootstrap-icons.css"), biPruned, "utf8");

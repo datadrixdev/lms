@@ -66,8 +66,12 @@ export default function Navbar({
 
           <Link className="navbar-brand d-flex align-items-center gap-2 m-0" href={homeUrl}>
             <img
-              src={withBasePath("/images/datadrix-logo.png")}
+              src={withBasePath("/images/datadrix-logo.webp")}
               alt="Datadrix"
+              width={190}
+              height={36}
+              fetchPriority="high"
+              decoding="async"
               className="brand-logo"
               style={{ maxHeight: "36px" }}
             />
