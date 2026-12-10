@@ -79,3 +79,39 @@
   will-change: transform;
   pointer-events: none;
 }
+
+.mcq-mark-done-btn {
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  border-radius: 0 !important;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mcq-mark-done-btn .bi {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.mcq-mark-done-btn.is-pending {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 52%, #cbd5e1 100%);
+  color: #0f172a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.45);
+}
+
+.mcq-mark-done-btn.is-pending .bi {
+  color: #15803d;
+}
+
+.mcq-mark-done-btn.is-pending:hover,
+.mcq-mark-done-btn.is-pending:focus-visible {
+  background: #198754;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.mcq-mark-done-btn.is-pending:hover .bi,
+.mcq-mark-done-btn.is-pending:focus-visible .bi {
+  color: #ffffff;
+}

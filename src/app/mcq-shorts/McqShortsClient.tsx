@@ -395,16 +395,6 @@ export default function McqShortsClient({
             <span
               className="badge border px-2.5 py-1 fw-semibold"
               style={{
-                backgroundColor: "#fef2f2",
-                color: "#991b1b",
-                borderColor: "#fecaca",
-              }}
-            >
-              <i className="bi bi-play-btn-fill me-1"></i> 60-Sec Practice Bites
-            </span>
-            <span
-              className="badge border px-2.5 py-1 fw-semibold"
-              style={{
                 backgroundColor: "#f8fafc",
                 color: "#334155",
                 borderColor: "#cbd5e1",
@@ -692,21 +682,20 @@ export default function McqShortsClient({
                         </div>
 
                         {/* Card Footer: Mark Done */}
-                        <div className="bg-white border-top mt-auto rounded-bottom-0">
+                        <div className="border-top mt-auto rounded-bottom-0" style={{ backgroundColor: isDone ? "#198754" : "#e2e8f0" }}>
                           <button
                             type="button"
                             onClick={() => handleToggleDone(short.id)}
-                            className={`btn btn-sm w-100 py-2 border-0 rounded-0 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 ${
-                              isDone ? "btn-success text-white" : "btn-outline-success"
+                            className={`btn btn-sm w-100 py-2 border-0 rounded-0 fw-semibold d-inline-flex align-items-center justify-content-center mcq-mark-done-btn ${
+                              isDone ? "btn-success text-white" : "is-pending"
                             }`}
-                            style={{ fontSize: "0.78rem", borderRadius: 0 }}
                             title={
                               isDone
                                 ? "Marked done (moved to last). Click to undo."
                                 : "Mark Done and move to last"
                             }
                           >
-                            <i className={`bi ${isDone ? "bi-check-circle-fill" : "bi-check2-circle"}`}></i>
+                            <i className="bi bi-check-circle-fill" aria-hidden="true"></i>
                             <span>{isDone ? "Already Done" : "Mark Done"}</span>
                           </button>
                         </div>
