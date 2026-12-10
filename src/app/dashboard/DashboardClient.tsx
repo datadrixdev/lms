@@ -251,12 +251,17 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
         >
           <div className="d-flex align-items-start align-items-sm-center gap-3 min-w-0">
             <i className="bi bi-gift-fill text-warning fs-5 flex-shrink-0"></i>
-            <span className="small">
-              You are exploring the <strong>Free Plan ( Limited Access )</strong> preview tier. To unlock full 1-on-1 mentorship, live project code reviews, and placement assistance,
+            <div
+              className="min-w-0"
+              style={{ fontSize: "clamp(0.66rem, 0.79vw, 0.78rem)", lineHeight: 1.45 }}
+            >
+              <span className="d-block dash-free-line1">
+                You are exploring the <strong>Free Plan ( Limited Access )</strong> preview tier. To unlock full 1-on-1 mentorship, live project code reviews, and placement assistance,
+              </span>
               <span className="d-block">
                 contact administration for a <strong>Professional Plan</strong> account.
               </span>
-            </span>
+            </div>
           </div>
           <a
             href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
