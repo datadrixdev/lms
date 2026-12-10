@@ -245,44 +245,43 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
       </div>
 
       {student.is_free && (
-        <div
-          className="lm-free-notice is-visible rounded-3 px-3 py-2 mb-4 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-3"
-          style={{ transitionDelay: "0s" }}
-        >
-          <div className="d-flex align-items-start align-items-sm-center gap-3 min-w-0">
-            <i className="bi bi-gift-fill text-warning fs-5 flex-shrink-0"></i>
-            <div
-              className="min-w-0"
-              style={{ fontSize: "clamp(0.66rem, 0.79vw, 0.78rem)", lineHeight: 1.45 }}
-            >
-              <span className="d-block dash-free-line1">
-                You are exploring the <strong>Free Plan ( Limited Access )</strong> preview tier. To unlock full 1-on-1 mentorship, live project code reviews, and placement assistance,
-              </span>
-              <span className="d-block">
-                contact administration for a <strong>Professional Plan</strong> account.
-              </span>
-            </div>
-          </div>
-          <a
-            href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
-            className="lm-free-notice-cta flex-shrink-0 text-center"
+        <div className="dash-free-banner-host mb-4">
+          <div
+            className="lm-free-notice dash-free-notice is-visible rounded-3 px-3 py-2 d-flex flex-column flex-sm-row flex-sm-wrap align-items-stretch align-items-sm-center justify-content-between gap-2 gap-sm-3"
+            style={{ transitionDelay: "0s" }}
           >
-            <svg
-              className="crown-icon me-1"
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ verticalAlign: "-0.15em" }}
+            <div className="dash-free-left d-flex align-items-start align-items-sm-center gap-3 min-w-0">
+              <i className="bi bi-gift-fill text-warning fs-5 flex-shrink-0"></i>
+              <div className="dash-free-text min-w-0">
+                <span className="dash-free-line1">
+                  You are exploring the <strong>Free Plan ( Limited Access )</strong> preview tier. To unlock full 1-on-1 mentorship, live project code reviews, and placement assistance,{" "}
+                </span>
+                <span className="dash-free-line2">
+                  contact administration for a <strong>Professional Plan</strong> account.
+                </span>
+              </div>
+            </div>
+            <a
+              href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+              className="lm-free-notice-cta dash-free-cta flex-shrink-0 text-center"
             >
-              <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
-            </svg>
-            <span>Upgrade to Professional</span>
-          </a>
+              <svg
+                className="crown-icon me-1"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ verticalAlign: "-0.15em" }}
+              >
+                <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
+              </svg>
+              <span>Upgrade to Professional</span>
+            </a>
+          </div>
         </div>
       )}
 
