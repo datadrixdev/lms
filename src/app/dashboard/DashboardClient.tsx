@@ -2,8 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { AssignmentRecord } from "@/lib/db";
-import { SyllabusData, SyllabusModule } from "@/lib/syllabus";
+import "./dashboard.css";
 
 interface DashboardStudent {
   username: string;
@@ -16,14 +15,18 @@ interface DashboardStudent {
   is_professional: boolean;
 }
 
+interface DashboardProgressStats {
+  caseStudiesCompleted: number;
+  caseStudiesTotal: number;
+  mcqShortsCompleted: number;
+  mcqShortsTotal: number;
+  assignmentsCompleted: number;
+  assignmentsTotal: number;
+}
+
 interface DashboardClientProps {
   student: DashboardStudent;
-  syllabus: SyllabusData;
-  modules: SyllabusModule[];
-  totalModules: number;
-  activeModule: SyllabusModule | null;
-  assignments: AssignmentRecord[];
-  totalAssignments: number;
+  stats: DashboardProgressStats;
 }
 
 function formatDateLong(dateStr: string | null | undefined): string {
@@ -44,110 +47,197 @@ function formatDateLong(dateStr: string | null | undefined): string {
   return dateStr;
 }
 
-function formatDateShort(dateStr: string | null | undefined): string {
-  if (!dateStr) return "";
-  const parts = dateStr.split("-");
-  if (parts.length === 3) {
-    const year = parts[0];
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    const day = parts[2].padStart(2, "0");
-    const months = [
-      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-    ];
-    if (months[monthIndex]) {
-      return `${day} ${months[monthIndex]} ${year}`;
-    }
-  }
-  return dateStr;
+function calcPercent(completed: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.min(100, Math.round((completed / total) * 100));
 }
 
-function formatPhase(phase: string | undefined): string {
-  if (!phase) return "Phase 1";
-  return phase
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
+const FRIDAY_DOUBT_SLOTS = Array.from({ length: 13 }, (_, idx) => {
+  const hour24 = 10 + idx;
+  const suffix = hour24 >= 12 ? "PM" : "AM";
+  const hour12 = hour24 > 12 ? hour24 - 12 : hour24;
+  return {
+    value: `fri-${hour12}${suffix.toLowerCase()}`,
+    label: `Friday, ${hour12}:00 ${suffix} IST`,
+  };
+});
 
-export default function DashboardClient({
-  student,
-  syllabus,
-  modules,
-  totalModules,
-  activeModule,
-  assignments,
-  totalAssignments,
-}: DashboardClientProps) {
-  const [activeModal, setActiveModal] = useState<"live" | "timetable" | "doubt" | null>(null);
+export default function DashboardClient({ student, stats }: DashboardClientProps) {
+  const [activeModal, setActiveModal] = useState<"doubt" | null>(null);
   const [doubtBooked, setDoubtBooked] = useState(false);
-  const [doubtSlot, setDoubtSlot] = useState("wed-1");
+  const [doubtSlot, setDoubtSlot] = useState(FRIDAY_DOUBT_SLOTS[0].value);
   const [doubtQuestion, setDoubtQuestion] = useState("");
 
   const closeModal = () => {
     setActiveModal(null);
   };
 
+  const progressCards = [
+    {
+      key: "case-studies",
+      title: "Case Studies Done",
+      subtitle: "Benchmarks passed",
+      completed: stats.caseStudiesCompleted,
+      total: stats.caseStudiesTotal,
+      icon: "bi-briefcase-fill",
+      accentColor: "#d97706",
+      badgeTextColor: "#92400e",
+      glowColor: "rgba(217, 119, 6, 0.2)",
+      borderHover: "#fcd34d",
+      bgTint: "#fef3c7",
+      barGradient: "linear-gradient(90deg, #f59e0b 0%, #d97706 100%)",
+      href: "/case-study",
+      ctaLabel: "Open Case Studies",
+    },
+    {
+      key: "mcq-shorts",
+      title: "MCQ Shorts Done",
+      subtitle: "Shorts marked done",
+      completed: stats.mcqShortsCompleted,
+      total: stats.mcqShortsTotal,
+      icon: "bi-play-btn-fill",
+      accentColor: "#e11d48",
+      badgeTextColor: "#9f1239",
+      glowColor: "rgba(225, 29, 72, 0.18)",
+      borderHover: "#fda4af",
+      bgTint: "#ffe4e6",
+      barGradient: "linear-gradient(90deg, #f43f5e 0%, #e11d48 100%)",
+      href: "/mcq-shorts",
+      ctaLabel: "Watch MCQ Shorts",
+    },
+    {
+      key: "assignments",
+      title: "Assignments Completed",
+      subtitle: "Submitted & graded",
+      completed: stats.assignmentsCompleted,
+      total: stats.assignmentsTotal,
+      icon: "bi-clipboard-check-fill",
+      accentColor: "#2563eb",
+      badgeTextColor: "#1e40af",
+      glowColor: "rgba(37, 99, 235, 0.2)",
+      borderHover: "#93c5fd",
+      bgTint: "#dbeafe",
+      barGradient: "linear-gradient(90deg, #3b82f6 0%, #2563eb 100%)",
+      href: "/assignments",
+      ctaLabel: "Open Assignments",
+    },
+  ];
+
+  const overallCompleted =
+    stats.caseStudiesCompleted + stats.mcqShortsCompleted + stats.assignmentsCompleted;
+  const overallTotal = stats.caseStudiesTotal + stats.mcqShortsTotal + stats.assignmentsTotal;
+  const overallPercent = calcPercent(overallCompleted, overallTotal);
+  const ringRadius = 24;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (overallPercent / 100) * ringCircumference;
+
   return (
     <>
-      {/* Welcome Section */}
-      <div className="welcome-banner">
-        <div className="welcome-avatar-wrapper">
-          <div className="welcome-avatar">
-            <span>{student.username ? student.username.charAt(0).toUpperCase() : "S"}</span>
-            <span className="verified-ring" title="Verified Enrolled Student">
-              <i className="bi bi-patch-check-fill"></i>
-            </span>
-          </div>
-          <div>
-            <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
-              <h1 className="welcome-title mb-0">Welcome back, {student.username}!</h1>
-              {student.is_professional ? (
-                <span className="badge badge-professional-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.75rem" }}>
-                  <svg
-                    className="crown-icon me-1"
-                    viewBox="0 0 24 24"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    style={{ verticalAlign: "-0.15em" }}
-                  >
-                    <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
-                  </svg>
-                  Professional Plan
-                </span>
-              ) : (
-                <span className="badge badge-free-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.75rem" }}>
-                  <i className="bi bi-gift-fill me-1"></i> Free Plan ( Limited Access )
-                </span>
-              )}
+      {/* Hero Welcome Banner + Overall Readiness Ring */}
+      <div className="dash-hero-card">
+        <div className="d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3">
+          <div className="welcome-avatar-wrapper">
+            <div className="welcome-avatar">
+              <span>{student.username ? student.username.charAt(0).toUpperCase() : "S"}</span>
+              <span className="verified-ring" title="Verified Enrolled Student">
+                <i className="bi bi-patch-check-fill"></i>
+              </span>
             </div>
-            {student.is_professional ? (
-              <p className="welcome-subtitle mb-2">
-                Enrolled in <strong className="course-name text-dark-orange" style={{ color: "#c2410c" }}>{student.course}</strong> &bull; Cohort Batch 2026
-              </p>
-            ) : (
-              <p className="welcome-subtitle mb-2">
-                Enrolled in <strong className="course-name text-dark-orange" style={{ color: "#c2410c" }}>{student.course}</strong>
-              </p>
-            )}
-            <div className="welcome-meta-chips">
-              <div className="meta-chip">
-                <i className="bi bi-person-vcard text-primary"></i>
-                <span>Student ID: <strong>{student.student_id}</strong></span>
+            <div>
+              <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                <h1 className="welcome-title mb-0">Welcome back, {student.username}!</h1>
+                {student.is_professional ? (
+                  <span className="badge badge-professional-plan rounded-pill px-3 py-1" style={{ fontSize: "0.75rem" }}>
+                    <svg
+                      className="crown-icon me-1"
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      style={{ verticalAlign: "-0.15em" }}
+                    >
+                      <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
+                    </svg>
+                    Professional Plan
+                  </span>
+                ) : (
+                  <span className="badge badge-free-plan rounded-pill px-3 py-1" style={{ fontSize: "0.75rem" }}>
+                    <i className="bi bi-gift-fill me-1"></i> Free Plan ( Limited Access )
+                  </span>
+                )}
               </div>
-              {!student.is_free && student.start_date && (
-                <div className="meta-chip">
-                  <i className="bi bi-calendar-event text-primary"></i>
-                  <span>Batch Start: {formatDateLong(student.start_date)}</span>
-                </div>
+              {student.is_professional ? (
+                <p className="welcome-subtitle mb-2">
+                  Enrolled in <strong className="course-name text-dark-orange" style={{ color: "#c2410c" }}>{student.course}</strong> &bull; Cohort Batch 2026
+                </p>
+              ) : (
+                <p className="welcome-subtitle mb-2">
+                  Enrolled in <strong className="course-name text-dark-orange" style={{ color: "#c2410c" }}>{student.course}</strong>
+                </p>
               )}
-              <div className="meta-chip">
-                <i className="bi bi-clock-history text-primary"></i>
-                <span>Duration: {student.duration}</span>
+              <div className="welcome-meta-chips">
+                <div className="meta-chip">
+                  <i className="bi bi-person-vcard text-primary"></i>
+                  <span>Student ID: <strong>{student.student_id}</strong></span>
+                </div>
+                {!student.is_free && student.start_date && (
+                  <div className="meta-chip">
+                    <i className="bi bi-calendar-event text-primary"></i>
+                    <span>Batch Start: {formatDateLong(student.start_date)}</span>
+                  </div>
+                )}
+                <div className="meta-chip">
+                  <i className="bi bi-clock-history text-primary"></i>
+                  <span>Duration: {student.duration}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="dash-ring-box">
+            <div className="position-relative d-inline-flex align-items-center justify-content-center" style={{ width: "60px", height: "60px" }}>
+              <svg width="60" height="60" viewBox="0 0 60 60" style={{ transform: "rotate(-90deg)" }}>
+                <circle
+                  cx="30"
+                  cy="30"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#e2e8f0"
+                  strokeWidth="6"
+                />
+                <circle
+                  cx="30"
+                  cy="30"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={overallPercent >= 100 ? "#16a34a" : "#2563eb"}
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  style={{ transition: "stroke-dashoffset 0.5s ease" }}
+                />
+              </svg>
+              <span
+                className="position-absolute fw-bold text-dark"
+                style={{ fontSize: "0.78rem", fontVariantNumeric: "tabular-nums" }}
+              >
+                {overallPercent}%
+              </span>
+            </div>
+            <div>
+              <div className="text-uppercase fw-bold text-muted" style={{ fontSize: "0.66rem", letterSpacing: "0.06em" }}>
+                Course Progress
+              </div>
+              <div className="fw-bold text-dark fs-6" style={{ fontVariantNumeric: "tabular-nums" }}>
+                {overallCompleted} <span className="text-muted fw-normal small">/ {overallTotal} done</span>
+              </div>
+              <div className="text-primary fw-semibold" style={{ fontSize: "0.72rem" }}>
+                Case Studies &bull; MCQs &bull; Labs
               </div>
             </div>
           </div>
@@ -155,16 +245,22 @@ export default function DashboardClient({
       </div>
 
       {student.is_free && (
-        <div className="alert alert-warning border border-warning-subtle rounded-3 py-2.5 px-3 mb-4 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
-          <div className="d-flex align-items-start align-items-sm-center gap-2 min-w-0">
+        <div
+          className="lm-free-notice is-visible rounded-3 px-3 py-2 mb-4 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-3"
+          style={{ transitionDelay: "0s" }}
+        >
+          <div className="d-flex align-items-start align-items-sm-center gap-3 min-w-0">
             <i className="bi bi-gift-fill text-warning fs-5 flex-shrink-0"></i>
-            <span className="small text-dark">
-              You are exploring the <strong>Free Plan ( Limited Access )</strong> preview tier. To unlock full 1-on-1 mentorship, live project code reviews, and placement assistance, contact administration for a <strong>Professional Plan</strong> account.
+            <span className="small">
+              You are exploring the <strong>Free Plan ( Limited Access )</strong> preview tier. To unlock full 1-on-1 mentorship, live project code reviews, and placement assistance,
+              <span className="d-block">
+                contact administration for a <strong>Professional Plan</strong> account.
+              </span>
             </span>
           </div>
           <a
             href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
-            className="btn btn-sm btn-dark text-white fw-semibold flex-shrink-0 text-center"
+            className="lm-free-notice-cta flex-shrink-0 text-center"
           >
             <svg
               className="crown-icon me-1"
@@ -180,236 +276,268 @@ export default function DashboardClient({
             >
               <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
             </svg>
-            Upgrade to Professional
+            <span>Upgrade to Professional</span>
           </a>
         </div>
       )}
 
       {/* Main 2-Column Academic Grid */}
       <div className="row g-4">
-        {/* Left Main Column (8 cols): Learning & Academic Flow */}
+        {/* Left Main Column (8 cols): Student Completion Dashboard */}
         <div className="col-lg-8">
-          {/* 1. Continue Learning: Active Module Spotlight */}
-          {activeModule && (
-            <div className="spotlight-card">
-              <div className="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                <div className="d-flex align-items-center gap-2">
-                  <span className="badge bg-primary text-white fw-bold px-2 py-1" style={{ fontSize: "0.725rem" }}>
-                    CONTINUE LEARNING
-                  </span>
-                  <span className="badge bg-light text-secondary border">
-                    {formatPhase(activeModule.phase)}
-                  </span>
-                </div>
-                <span className="text-muted small">
-                  <i className="bi bi-clock me-1"></i> Module {activeModule.num} of {totalModules}
-                </span>
-              </div>
-
-              <h2 className="fs-5 fw-bold text-dark mb-2">
-                Module {activeModule.num}: {activeModule.title}
-              </h2>
-              <p className="text-secondary small mb-3">
-                {activeModule.desc}
-              </p>
-
-              {/* Key Topics Checklist */}
-              <div className="bg-light p-3 rounded-3 border mb-3">
-                <div className="fw-semibold text-dark small mb-2">
-                  <i className="bi bi-list-check text-primary me-1"></i> Core Learning Competencies:
-                </div>
-                <div className="row g-2">
-                  {activeModule.topics &&
-                    activeModule.topics.slice(0, 4).map((topic, idx) => (
-                      <div key={idx} className="col-md-6">
-                        <div className="d-flex align-items-start gap-2 small text-secondary">
-                          <i
-                            className="bi bi-check-circle-fill text-success flex-shrink-0 mt-0.5"
-                            style={{ fontSize: "0.85rem" }}
-                          ></i>
-                          <span>{topic}</span>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
-
-              {/* Hands-on Lab Highlight */}
-              {activeModule.labs && activeModule.labs.length > 0 && (
-                <div className="p-2.5 px-3 bg-white rounded-3 border mb-3 d-flex align-items-center gap-2">
-                  <i className="bi bi-terminal-fill text-primary fs-5"></i>
-                  <div className="small">
-                    <strong className="text-dark">Current Practical Lab:</strong>{" "}
-                    <span className="text-muted">{activeModule.labs[0]}</span>
-                  </div>
-                </div>
-              )}
-
-              <div className="d-flex gap-2 flex-wrap pt-1">
-                <Link href="/my-course" className="btn btn-primary-datadrix btn-sm px-3 py-2 fw-semibold">
-                  <i className="bi bi-play-circle-fill me-1"></i> Open Module in Syllabus
-                </Link>
-                <a
-                  href="https://colab.research.google.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold"
+          {/* 1. Overall Progress Summary */}
+          <div className="dash-summary-card mb-4">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div className="d-flex align-items-center gap-3">
+                <div
+                  className="dash-stat-icon"
+                  style={{
+                    width: "40px",
+                    height: "40px",
+                    fontSize: "1.05rem",
+                    backgroundColor: "#ecfdf5",
+                    color: "#059669",
+                  }}
                 >
-                  <i className="bi bi-box-arrow-up-right me-1"></i> Launch Google Colab Lab
-                </a>
+                  <i className="bi bi-bar-chart-line-fill"></i>
+                </div>
+                <div>
+                  <h2 className="card-title mb-0 fs-6 fw-bold text-dark">Overall Progress Summary</h2>
+                  <small className="text-muted">
+                    {overallCompleted} of {overallTotal} total items completed across {student.course}
+                  </small>
+                </div>
               </div>
-            </div>
-          )}
-
-          {/* 2. Upcoming Live Batch Lecture & Timetable Card */}
-          <div className="schedule-hero-card">
-            <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-              <div>
-                <span className="pulsing-live-badge mb-1">
-                  <span className="pulsing-dot"></span> NEXT UPCOMING LIVE LECTURE
-                </span>
-                <h2 className="fs-5 fw-bold text-white mb-0 mt-1">
-                  Session 04: Vectorized Computing with NumPy &amp; Array Operations
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-light px-3 py-1.5"
-                onClick={() => setActiveModal("timetable")}
-                data-bs-toggle="modal"
-                data-bs-target="#timetableModal"
+              <span
+                className="badge rounded-pill px-3 py-1 fw-bold"
+                style={{
+                  backgroundColor: "#dcfce7",
+                  color: "#15803d",
+                  border: "1px solid #bbf7d0",
+                  fontSize: "0.76rem",
+                  fontVariantNumeric: "tabular-nums",
+                }}
               >
-                <i className="bi bi-calendar3 me-1"></i> Full Timetable
-              </button>
+                {overallPercent}% Complete
+              </span>
             </div>
 
-            <div className="row g-2 mb-3">
-              <div className="col-sm-6 col-md-3">
-                <div className="schedule-pill w-100">
-                  <i className="bi bi-calendar-check text-warning"></i>
-                  <span>This Saturday</span>
-                </div>
-              </div>
-              <div className="col-sm-6 col-md-3">
-                <div className="schedule-pill w-100">
-                  <i className="bi bi-clock text-info"></i>
-                  <span>10:00 AM – 1:00 PM IST</span>
-                </div>
-              </div>
-              <div className="col-sm-6 col-md-3">
-                <div className="schedule-pill w-100">
-                  <i className="bi bi-camera-video text-success"></i>
-                  <span>Google Meet / Zoom HD</span>
-                </div>
-              </div>
-              <div className="col-sm-6 col-md-3">
-                <div className="schedule-pill w-100">
-                  <i className="bi bi-person-badge text-primary-subtle"></i>
-                  <span>Lead Data Scientist</span>
-                </div>
-              </div>
-            </div>
-
-            <p className="small text-light text-opacity-75 mb-3">
-              Interactive live classroom session featuring step-by-step code walkthroughs, array broadcasting rules, memory strides, and live doubt resolution.
-            </p>
-
-            <div className="d-flex gap-2 flex-wrap">
-              <button
-                type="button"
-                className="btn btn-light fw-bold btn-sm px-3 py-2"
-                onClick={() => setActiveModal("live")}
-                data-bs-toggle="modal"
-                data-bs-target="#liveClassModal"
-              >
-                <i className="bi bi-broadcast text-danger me-1"></i> View Live Classroom Details
-              </button>
-              <a
-                href="https://calendar.google.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-outline-light btn-sm px-3 py-2"
-              >
-                <i className="bi bi-calendar-plus me-1"></i> Add to Google Calendar
-              </a>
-            </div>
-
-            <div className="mt-3 pt-2 border-top border-secondary border-opacity-25 small text-light text-opacity-50">
-              <i className="bi bi-info-circle me-1"></i> Cloud lecture recordings and slide transcripts are published to Learning Materials within 4 hours.
+            <div
+              className="rounded-pill overflow-hidden"
+              style={{ height: "10px", backgroundColor: "#e2e8f0" }}
+            >
+              <div
+                className="h-100 rounded-pill"
+                style={{
+                  width: `${overallPercent}%`,
+                  background: "linear-gradient(90deg, #10b981 0%, #2563eb 100%)",
+                  transition: "width 0.45s ease",
+                }}
+              />
             </div>
           </div>
 
-          {/* 3. Active Coursework & Problem Sets (Live from Database) */}
-          <div className="datadrix-card mb-4">
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <div className="d-flex align-items-center gap-2">
-                <div className="card-icon-wrapper mb-0" style={{ width: "36px", height: "36px", fontSize: "1rem" }}>
-                  <i className="bi bi-terminal-check"></i>
-                </div>
-                <div>
-                  <h2 className="card-title mb-0 fs-6">Active Coursework &amp; Assignments</h2>
-                  <small className="text-muted">Problem sets and coding labs for {student.course}</small>
-                </div>
-              </div>
-              <Link href="/assignments" className="btn btn-sm btn-outline-primary fw-semibold">
-                View All ({totalAssignments}) <i className="bi bi-arrow-right ms-1"></i>
-              </Link>
-            </div>
-
-            {assignments && assignments.length > 0 ? (
-              <div className="d-flex flex-column gap-3">
-                {assignments.map((a) => (
-                  <div key={a.id} className="p-3 bg-light rounded-3 border assignment-item-card">
-                    <div className="d-flex justify-content-between align-items-start gap-2 mb-1 flex-wrap">
-                      <span className="fw-bold text-dark fs-6">{a.title}</span>
-                      <div className="d-flex gap-1.5 align-items-center">
-                        <span className="badge bg-primary-subtle text-primary border border-primary-subtle">
-                          <i className="bi bi-star-fill text-warning me-1"></i> {a.total_points} Pts
+          {/* 2. Completion Metrics Grid (Case Studies, MCQ Shorts, Assignments) */}
+          <div className="row g-3 mb-4">
+            {progressCards.map((card) => {
+              const pct = calcPercent(card.completed, card.total);
+              const remaining = Math.max(0, card.total - card.completed);
+              return (
+                <div key={card.key} className="col-md-4">
+                  <div
+                    className="dash-stat-card h-100 d-flex flex-column justify-content-between"
+                    style={{
+                      ["--stat-accent" as any]: card.accentColor,
+                      ["--stat-glow" as any]: card.glowColor,
+                      ["--stat-border-hover" as any]: card.borderHover,
+                    }}
+                  >
+                    <div>
+                      <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <div
+                          className="dash-stat-icon"
+                          style={{
+                            backgroundColor: card.bgTint,
+                            color: card.accentColor,
+                          }}
+                        >
+                          <i className={`bi ${card.icon}`}></i>
+                        </div>
+                        <span
+                          className="badge rounded-pill fw-bold"
+                          style={{
+                            backgroundColor: card.bgTint,
+                            color: card.badgeTextColor,
+                            fontSize: "0.75rem",
+                            fontVariantNumeric: "tabular-nums",
+                            padding: "0.35rem 0.65rem",
+                          }}
+                        >
+                          {pct}%
                         </span>
-                        <span className="badge bg-warning-subtle text-dark border border-warning-subtle">
-                          <i className="bi bi-calendar-event me-1"></i> Due {formatDateShort(a.due_date)}
+                      </div>
+
+                      <h2 className="h6 fw-bold text-dark mb-1">{card.title}</h2>
+                      <p className="text-muted small mb-3" style={{ fontSize: "0.76rem" }}>
+                        {card.subtitle}
+                      </p>
+
+                      <div
+                        className="d-flex align-items-baseline gap-2 mb-2"
+                        style={{ fontVariantNumeric: "tabular-nums" }}
+                      >
+                        <span
+                          className="fw-bold text-dark"
+                          style={{ fontSize: "1.9rem", lineHeight: 1, letterSpacing: "-0.02em" }}
+                        >
+                          {card.completed}
+                        </span>
+                        <span className="text-muted fw-semibold small">/ {card.total} total</span>
+                      </div>
+
+                      <div
+                        className="rounded-pill overflow-hidden mb-2"
+                        style={{ height: "7px", backgroundColor: "#e2e8f0" }}
+                      >
+                        <div
+                          className="h-100 rounded-pill"
+                          style={{
+                            width: `${pct}%`,
+                            background: card.barGradient,
+                            transition: "width 0.45s ease",
+                          }}
+                        />
+                      </div>
+
+                      <div className="d-flex align-items-center justify-content-between text-muted mb-3" style={{ fontSize: "0.74rem" }}>
+                        <span>
+                          {remaining === 0 && card.total > 0 ? (
+                            <span className="text-success fw-semibold">
+                              <i className="bi bi-check-circle-fill me-1"></i>All completed!
+                            </span>
+                          ) : (
+                            `${remaining} remaining`
+                          )}
                         </span>
                       </div>
                     </div>
-                    <p className="text-secondary small mb-3">{a.description}</p>
-                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top">
-                      <span className="small text-muted">
-                        <i className="bi bi-tag me-1"></i> {a.course}
-                      </span>
-                      <div className="d-flex gap-2">
-                        {a.resource_link && (
-                          <a
-                            href={a.resource_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn-xs btn-outline-secondary px-2.5 py-1 small"
-                          >
-                            <i className="bi bi-github me-1"></i> Starter Code
-                          </a>
-                        )}
-                        <Link href="/assignments" className="btn btn-xs btn-primary px-3 py-1 small fw-semibold">
-                          Submit Solution <i className="bi bi-upload ms-1"></i>
-                        </Link>
+
+                    <Link href={card.href} className="dash-stat-cta mt-auto">
+                      <span>{card.ctaLabel}</span>
+                      <i className="bi bi-arrow-right"></i>
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* 3. Academic Helpdesk Card */}
+          <div className="dash-helpdesk-card mb-4">
+            <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
+              <div className="d-flex align-items-center gap-3">
+                <div
+                  className="dash-stat-icon"
+                  style={{ width: "38px", height: "38px", fontSize: "1rem", backgroundColor: "#eff6ff", color: "#2563eb" }}
+                >
+                  <i className="bi bi-life-preserver"></i>
+                </div>
+                <div>
+                  <span
+                    className="d-block fw-bold text-primary text-uppercase"
+                    style={{ fontSize: "0.68rem", letterSpacing: "0.05em" }}
+                  >
+                    Academic Helpdesk
+                  </span>
+                  <h2 className="card-title mb-0 fs-6 fw-bold" style={{ color: "#0f172a" }}>
+                    Need Scheduling or Portal Help?
+                  </h2>
+                </div>
+              </div>
+              <span
+                className="badge rounded-pill d-inline-flex align-items-center gap-2 fw-semibold flex-shrink-0"
+                style={{
+                  backgroundColor: "#dcfce7",
+                  color: "#15803d",
+                  border: "1px solid #bbf7d0",
+                  fontSize: "0.7rem",
+                  padding: "0.32rem 0.68rem",
+                }}
+              >
+                <span className="dash-pulse-dot"></span>
+                Active
+              </span>
+            </div>
+
+            <p className="mb-3" style={{ color: "#475569", fontSize: "0.84rem", lineHeight: 1.5 }}>
+              Reach our administration desk for batch rescheduling, portal credentials, or academic assistance.
+            </p>
+
+            <div className="row g-3">
+              <div className="col-md-6">
+                <a href="mailto:support@datadrix.com" className="helpdesk-channel h-100 bg-white">
+                  <div className="d-flex align-items-center gap-2 min-w-0">
+                    <div
+                      className="launchpad-icon-box"
+                      style={{ backgroundColor: "#dbeafe", color: "#1d4ed8" }}
+                    >
+                      <i className="bi bi-envelope-fill"></i>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="fw-bold text-nowrap" style={{ color: "#0f172a", fontSize: "0.84rem" }}>
+                        Email Support
+                      </div>
+                      <div className="text-truncate" style={{ color: "#475569", fontSize: "0.76rem" }}>
+                        support@datadrix.com
                       </div>
                     </div>
                   </div>
-                ))}
+                  <i className="bi bi-arrow-up-right flex-shrink-0" style={{ color: "#64748b", fontSize: "0.85rem" }}></i>
+                </a>
               </div>
-            ) : (
-              <div className="empty-state-notice">
-                <i className="bi bi-check2-circle fs-3 text-success d-block mb-1"></i>
-                <span className="fw-semibold text-dark d-block">No pending assignments at this time</span>
-                New problem sets will be assigned by your instructor following upcoming lecture modules.
+
+              <div className="col-md-6">
+                <a href="tel:+919310936989" className="helpdesk-channel h-100 bg-white">
+                  <div className="d-flex align-items-center gap-2 min-w-0">
+                    <div
+                      className="launchpad-icon-box"
+                      style={{ backgroundColor: "#dcfce7", color: "#15803d" }}
+                    >
+                      <i className="bi bi-telephone-fill"></i>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="fw-bold text-nowrap" style={{ color: "#0f172a", fontSize: "0.84rem" }}>
+                        Admission Line
+                      </div>
+                      <div className="text-nowrap" style={{ color: "#475569", fontSize: "0.76rem", whiteSpace: "nowrap" }}>
+                        +91 93109 36989
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className="badge flex-shrink-0"
+                    style={{
+                      backgroundColor: "#f8fafc",
+                      color: "#334155",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "0.66rem",
+                      fontWeight: 600,
+                      padding: "0.22rem 0.48rem",
+                    }}
+                  >
+                    Mon–Sat
+                  </span>
+                </a>
               </div>
-            )}
+            </div>
           </div>
         </div>
 
         {/* Right Sidebar Column (4 cols): Academic Tools, Support, Announcements */}
         <div className="col-lg-4">
           {/* 1. Cloud Labs & Dev Launchpad (Super Useful) */}
-          <div className="datadrix-card mb-4">
-            <div className="d-flex align-items-center gap-2 mb-2">
+          <div className="datadrix-card dash-sidebar-card mb-4">
+            <div className="d-flex align-items-center gap-3 mb-2">
               <div
                 className="card-icon-wrapper mb-0"
                 style={{ width: "34px", height: "34px", fontSize: "0.95rem", backgroundColor: "#eff6ff", color: "#2563eb" }}
@@ -422,7 +550,7 @@ export default function DashboardClient({
 
             <div className="launchpad-grid">
               <a href="https://www.datadrix.com/verify-certificate" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-2.5">
+                <div className="d-flex align-items-center gap-3">
                   <div className="launchpad-icon-box" style={{ backgroundColor: "#dcfce7", color: "#15803d" }}>
                     <i className="bi bi-patch-check-fill"></i>
                   </div>
@@ -435,7 +563,7 @@ export default function DashboardClient({
               </a>
 
               <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-2.5">
+                <div className="d-flex align-items-center gap-3">
                   <div className="launchpad-icon-box" style={{ backgroundColor: "#f1f5f9", color: "#0f172a" }}>
                     <i className="bi bi-github"></i>
                   </div>
@@ -448,7 +576,7 @@ export default function DashboardClient({
               </a>
 
               <a href="https://sqliteonline.com" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-2.5">
+                <div className="d-flex align-items-center gap-3">
                   <div className="launchpad-icon-box" style={{ backgroundColor: "#ecfdf5", color: "#059669" }}>
                     <i className="bi bi-database-fill-gear"></i>
                   </div>
@@ -461,7 +589,7 @@ export default function DashboardClient({
               </a>
 
               <a href="https://docs.python.org/3.12/" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-2.5">
+                <div className="d-flex align-items-center gap-3">
                   <div className="launchpad-icon-box" style={{ backgroundColor: "#e0f2fe", color: "#0284c7" }}>
                     <i className="bi bi-code-slash"></i>
                   </div>
@@ -474,7 +602,7 @@ export default function DashboardClient({
               </a>
 
               <a href="https://www.kaggle.com/datasets" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-2.5">
+                <div className="d-flex align-items-center gap-3">
                   <div className="launchpad-icon-box" style={{ backgroundColor: "#fae8ff", color: "#a21caf" }}>
                     <i className="bi bi-pie-chart-fill"></i>
                   </div>
@@ -489,8 +617,8 @@ export default function DashboardClient({
           </div>
 
           {/* 2. 1-on-1 Academic & Doubt Clearing Support */}
-          <div className="datadrix-card mb-4">
-            <div className="d-flex align-items-center gap-2 mb-2">
+          <div className="datadrix-card dash-sidebar-card mb-4">
+            <div className="d-flex align-items-center gap-3 mb-2">
               <div
                 className="card-icon-wrapper mb-0"
                 style={{ width: "34px", height: "34px", fontSize: "0.95rem", backgroundColor: "#ecfdf5", color: "#059669" }}
@@ -509,7 +637,7 @@ export default function DashboardClient({
                 <span className="badge bg-success-subtle text-success border border-success-subtle">Online</span>
               </div>
               <div className="small text-secondary">
-                <i className="bi bi-clock me-1 text-primary"></i> <strong>Wed &amp; Fri:</strong> 7:00 PM – 8:30 PM IST
+                <i className="bi bi-clock me-1 text-primary"></i> <strong>Friday:</strong> 10:00 AM – 10:00 PM IST
               </div>
               <div className="small text-secondary mt-1">
                 <i className="bi bi-person-check me-1 text-primary"></i> <strong>Faculty:</strong> Datadrix Academic Leads
@@ -523,8 +651,6 @@ export default function DashboardClient({
                 setDoubtBooked(false);
                 setActiveModal("doubt");
               }}
-              data-bs-toggle="modal"
-              data-bs-target="#doubtModal"
             >
               <i className="bi bi-calendar-event me-1"></i> Book 1-on-1 Doubt Slot
             </button>
@@ -540,346 +666,77 @@ export default function DashboardClient({
           </div>
 
           {/* 3. Active Competitions & Hackathons */}
-          <div className="datadrix-card mb-4">
-            <div className="d-flex align-items-center justify-content-between mb-3">
-              <div className="d-flex align-items-center gap-2">
+          <div className="datadrix-card dash-sidebar-card mb-4">
+            <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
+              <div className="d-flex align-items-center gap-3 min-w-0">
                 <div
-                  className="card-icon-wrapper mb-0"
+                  className="card-icon-wrapper mb-0 flex-shrink-0"
                   style={{ width: "34px", height: "34px", fontSize: "0.95rem", backgroundColor: "#fef3c7", color: "#d97706" }}
                 >
                   <i className="bi bi-briefcase-fill"></i>
                 </div>
                 <h2 className="card-title mb-0 fs-6">Case Study</h2>
               </div>
-              <Link href="/case-study" className="small text-primary text-decoration-none fw-semibold">
+              <Link href="/case-study" className="small text-primary text-decoration-none fw-semibold flex-shrink-0">
                 All <i className="bi bi-arrow-right"></i>
               </Link>
             </div>
 
-            <div className="d-flex flex-column gap-2.5">
+            <div className="d-flex flex-column gap-3">
               {/* Notice 1 */}
-              <div className="p-2.5 px-3 bg-light rounded-3 border">
-                <div className="d-flex justify-content-between align-items-center mb-1">
+              <div className="p-3 bg-light rounded-3 border">
+                <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
                   <span className="badge bg-primary-subtle text-primary fw-bold" style={{ fontSize: "0.675rem" }}>
                     HACKATHON
                   </span>
-                  <span className="text-muted" style={{ fontSize: "0.725rem" }}>
+                  <span className="text-muted text-nowrap" style={{ fontSize: "0.725rem" }}>
                     Starts Dec 1
                   </span>
                 </div>
-                <div className="fw-semibold text-dark small">Datadrix Winter ML Hackathon 2026</div>
-                <p className="text-secondary small mb-0 mt-1" style={{ fontSize: "0.775rem" }}>
+                <div className="fw-semibold text-dark small mb-1">Datadrix Winter ML Hackathon 2026</div>
+                <p className="text-secondary small mb-0" style={{ fontSize: "0.775rem", lineHeight: 1.45 }}>
                   Predictive healthcare models competition with a ₹50,000 prize pool and certificates.
                 </p>
               </div>
 
               {/* Notice 2 */}
-              <div className="p-2.5 px-3 bg-light rounded-3 border">
-                <div className="d-flex justify-content-between align-items-center mb-1">
+              <div className="p-3 bg-light rounded-3 border">
+                <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
                   <span className="badge bg-success-subtle text-success fw-bold" style={{ fontSize: "0.675rem" }}>
                     PLACEMENT DRIVE
                   </span>
-                  <span className="text-muted" style={{ fontSize: "0.725rem" }}>
+                  <span className="text-muted text-nowrap" style={{ fontSize: "0.725rem" }}>
                     Upcoming
                   </span>
                 </div>
-                <div className="fw-semibold text-dark small">Mock Technical Interviews</div>
-                <p className="text-secondary small mb-0 mt-1" style={{ fontSize: "0.775rem" }}>
+                <div className="fw-semibold text-dark small mb-1">Mock Technical Interviews</div>
+                <p className="text-secondary small mb-0" style={{ fontSize: "0.775rem", lineHeight: 1.45 }}>
                   Weekend slots for 1-on-1 resume reviews and live coding mock rounds with hiring partners.
                 </p>
               </div>
 
               {/* Notice 3 */}
-              <div className="p-2.5 px-3 bg-light rounded-3 border">
-                <div className="d-flex justify-content-between align-items-center mb-1">
+              <div className="p-3 bg-light rounded-3 border">
+                <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
                   <span className="badge bg-warning-subtle text-dark fw-bold" style={{ fontSize: "0.675rem" }}>
                     CERTIFICATION
                   </span>
-                  <span className="text-muted" style={{ fontSize: "0.725rem" }}>
+                  <span className="text-muted text-nowrap" style={{ fontSize: "0.725rem" }}>
                     Mandatory
                   </span>
                 </div>
-                <div className="fw-semibold text-dark small">DCDSP Credential Eligibility</div>
-                <p className="text-secondary small mb-0 mt-1" style={{ fontSize: "0.775rem" }}>
+                <div className="fw-semibold text-dark small mb-1">DCDSP Credential Eligibility</div>
+                <p className="text-secondary small mb-0" style={{ fontSize: "0.775rem", lineHeight: 1.45 }}>
                   Requires 80% attendance in live lectures and at least 5 completed hands-on lab submissions.
                 </p>
               </div>
             </div>
           </div>
-
-          {/* 4. Academic Helpdesk Card */}
-          <div className="datadrix-card mb-4">
-            <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
-              <div className="d-flex align-items-center gap-2">
-                <div
-                  className="card-icon-wrapper mb-0"
-                  style={{ width: "34px", height: "34px", fontSize: "0.95rem", backgroundColor: "#eff6ff", color: "#2563eb" }}
-                >
-                  <i className="bi bi-life-preserver"></i>
-                </div>
-                <div>
-                  <span
-                    className="d-block fw-bold text-primary text-uppercase"
-                    style={{ fontSize: "0.68rem", letterSpacing: "0.05em" }}
-                  >
-                    Academic Helpdesk
-                  </span>
-                  <h2 className="card-title mb-0 fs-6" style={{ color: "#0f172a" }}>
-                    Need Scheduling or Portal Help?
-                  </h2>
-                </div>
-              </div>
-              <span
-                className="badge rounded-pill d-inline-flex align-items-center gap-1 fw-semibold flex-shrink-0"
-                style={{
-                  backgroundColor: "#dcfce7",
-                  color: "#15803d",
-                  border: "1px solid #bbf7d0",
-                  fontSize: "0.7rem",
-                  padding: "0.3rem 0.6rem",
-                }}
-              >
-                <span className="rounded-circle" style={{ width: "6px", height: "6px", backgroundColor: "#16a34a" }}></span>
-                Active
-              </span>
-            </div>
-
-            <p className="mb-3" style={{ color: "#475569", fontSize: "0.84rem", lineHeight: 1.5 }}>
-              Reach our administration desk for batch rescheduling, portal credentials, or academic assistance.
-            </p>
-
-            <div className="d-flex flex-column gap-2">
-              <a href="mailto:support@datadrix.com" className="helpdesk-channel">
-                <div className="d-flex align-items-center gap-2 min-w-0">
-                  <div
-                    className="launchpad-icon-box"
-                    style={{ backgroundColor: "#dbeafe", color: "#1d4ed8" }}
-                  >
-                    <i className="bi bi-envelope-fill"></i>
-                  </div>
-                  <div className="min-w-0">
-                    <div className="fw-bold text-nowrap" style={{ color: "#0f172a", fontSize: "0.84rem" }}>
-                      Email Support
-                    </div>
-                    <div className="text-truncate" style={{ color: "#475569", fontSize: "0.76rem" }}>
-                      support@datadrix.com
-                    </div>
-                  </div>
-                </div>
-                <i className="bi bi-arrow-up-right flex-shrink-0" style={{ color: "#64748b", fontSize: "0.85rem" }}></i>
-              </a>
-
-              <a href="tel:+919310936989" className="helpdesk-channel">
-                <div className="d-flex align-items-center gap-2 min-w-0">
-                  <div
-                    className="launchpad-icon-box"
-                    style={{ backgroundColor: "#dcfce7", color: "#15803d" }}
-                  >
-                    <i className="bi bi-telephone-fill"></i>
-                  </div>
-                  <div className="min-w-0">
-                    <div className="fw-bold text-nowrap" style={{ color: "#0f172a", fontSize: "0.84rem" }}>
-                      Admission Line
-                    </div>
-                    <div className="text-nowrap" style={{ color: "#475569", fontSize: "0.76rem", whiteSpace: "nowrap" }}>
-                      +91 93109 36989
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className="badge flex-shrink-0"
-                  style={{
-                    backgroundColor: "#ffffff",
-                    color: "#334155",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "0.66rem",
-                    fontWeight: 600,
-                    padding: "0.22rem 0.48rem",
-                  }}
-                >
-                  Mon–Sat
-                </span>
-              </a>
-            </div>
-          </div>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* MODAL 1: Live Classroom Details                                            */}
-      {/* ========================================================================= */}
-      <div
-        className={`modal fade ${activeModal === "live" ? "show d-block" : ""}`}
-        id="liveClassModal"
-        tabIndex={-1}
-        aria-labelledby="liveClassModalLabel"
-        aria-hidden={activeModal === "live" ? "false" : "true"}
-        style={{
-          display: activeModal === "live" ? "block" : "none",
-          zIndex: 1055,
-          backgroundColor: activeModal === "live" ? "rgba(0, 0, 0, 0.5)" : undefined,
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) closeModal();
-        }}
-      >
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg">
-            <div className="modal-header bg-dark text-white">
-              <h5 className="modal-title fs-6 fw-bold" id="liveClassModalLabel">
-                <i className="bi bi-camera-video-fill text-danger me-2"></i> Datadrix Live Classroom
-              </h5>
-              <button
-                type="button"
-                className="btn-close btn-close-white"
-                onClick={closeModal}
-                data-bs-dismiss="modal"
-                aria-label="Close"
-              ></button>
-            </div>
-            <div className="modal-body p-4">
-              <div className="text-center mb-3">
-                <span className="pulsing-live-badge mb-2">
-                  <span className="pulsing-dot"></span> BATCH 2026 LIVE SESSION
-                </span>
-                <h6 className="fw-bold text-dark mt-2 mb-1">Session 04: Vectorized Computing with NumPy</h6>
-                <p className="text-muted small mb-0">Enrolled Course: {student.course}</p>
-              </div>
-
-              <div className="bg-light p-3 rounded-3 border mb-3">
-                <div className="row g-2 small">
-                  <div className="col-6">
-                    <span className="text-muted d-block">Batch Schedule:</span>
-                    <strong className="text-dark">Saturday, 10:00 AM IST</strong>
-                  </div>
-                  <div className="col-6">
-                    <span className="text-muted d-block">Platform:</span>
-                    <strong className="text-dark">Google Meet / Zoom HD</strong>
-                  </div>
-                  <div className="col-6 mt-2">
-                    <span className="text-muted d-block">Meeting ID:</span>
-                    <code className="text-primary fw-bold">849 2039 1102</code>
-                  </div>
-                  <div className="col-6 mt-2">
-                    <span className="text-muted d-block">Passcode:</span>
-                    <code className="text-primary fw-bold">Datadrix@2026</code>
-                  </div>
-                </div>
-              </div>
-
-              <div className="alert alert-info py-2 small mb-3">
-                <i className="bi bi-mic-mute-fill me-1"></i> Please join 5 minutes early with your microphone muted. Have VS Code and JupyterLab open for live coding exercises.
-              </div>
-
-              <div className="d-grid gap-2">
-                <a
-                  href="https://meet.google.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-primary-datadrix py-2.5 fw-bold text-center"
-                >
-                  <i className="bi bi-box-arrow-up-right me-1"></i> Launch Live Classroom
-                </a>
-                <button type="button" className="btn btn-outline-secondary py-2 small" onClick={closeModal} data-bs-dismiss="modal">
-                  Close Window
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* MODAL 2: Batch Timetable                                                  */}
-      {/* ========================================================================= */}
-      <div
-        className={`modal fade ${activeModal === "timetable" ? "show d-block" : ""}`}
-        id="timetableModal"
-        tabIndex={-1}
-        aria-labelledby="timetableModalLabel"
-        aria-hidden={activeModal === "timetable" ? "false" : "true"}
-        style={{
-          display: activeModal === "timetable" ? "block" : "none",
-          zIndex: 1055,
-          backgroundColor: activeModal === "timetable" ? "rgba(0, 0, 0, 0.5)" : undefined,
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) closeModal();
-        }}
-      >
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg">
-            <div className="modal-header">
-              <h5 className="modal-title fs-6 fw-bold" id="timetableModalLabel">
-                <i className="bi bi-calendar3 text-primary me-2"></i> Weekly Batch Schedule &amp; Timetable
-              </h5>
-              <button type="button" className="btn-close" onClick={closeModal} data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div className="modal-body p-4">
-              <p className="text-muted small mb-3">Standard schedule for {student.course} (Regular Cohort):</p>
-
-              <div className="list-group list-group-flush mb-3">
-                <div className="list-group-item d-flex justify-content-between align-items-center px-0">
-                  <div>
-                    <div className="fw-bold small text-dark">
-                      <i className="bi bi-calendar2-day text-primary me-1"></i> Saturday Session
-                    </div>
-                    <div className="text-muted" style={{ fontSize: "0.775rem" }}>
-                      Theory, Concepts &amp; Live Implementation
-                    </div>
-                  </div>
-                  <span className="badge bg-primary-subtle text-primary">10:00 AM – 1:00 PM IST</span>
-                </div>
-
-                <div className="list-group-item d-flex justify-content-between align-items-center px-0">
-                  <div>
-                    <div className="fw-bold small text-dark">
-                      <i className="bi bi-calendar2-day text-primary me-1"></i> Sunday Session
-                    </div>
-                    <div className="text-muted" style={{ fontSize: "0.775rem" }}>
-                      Hands-on Coding Labs &amp; Case Studies
-                    </div>
-                  </div>
-                  <span className="badge bg-primary-subtle text-primary">10:00 AM – 1:00 PM IST</span>
-                </div>
-
-                <div className="list-group-item d-flex justify-content-between align-items-center px-0">
-                  <div>
-                    <div className="fw-bold small text-dark">
-                      <i className="bi bi-chat-dots text-success me-1"></i> Wednesday Office Hours
-                    </div>
-                    <div className="text-muted" style={{ fontSize: "0.775rem" }}>
-                      1-on-1 Faculty Doubt Clearing
-                    </div>
-                  </div>
-                  <span className="badge bg-success-subtle text-success">7:00 PM – 8:30 PM IST</span>
-                </div>
-
-                <div className="list-group-item d-flex justify-content-between align-items-center px-0">
-                  <div>
-                    <div className="fw-bold small text-dark">
-                      <i className="bi bi-check2-circle text-warning me-1"></i> Friday Lab Review
-                    </div>
-                    <div className="text-muted" style={{ fontSize: "0.775rem" }}>
-                      Code Review &amp; Assignment Solutions
-                    </div>
-                  </div>
-                  <span className="badge bg-warning-subtle text-dark">7:00 PM – 8:30 PM IST</span>
-                </div>
-              </div>
-
-              <div className="text-end">
-                <button type="button" className="btn btn-secondary btn-sm" onClick={closeModal} data-bs-dismiss="modal">
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* MODAL 3: Book 1-on-1 Doubt Slot                                           */}
+      {/* MODAL: Book 1-on-1 Doubt Slot                                             */}
       {/* ========================================================================= */}
       <div
         className={`modal fade ${activeModal === "doubt" ? "show d-block" : ""}`}
@@ -902,7 +759,7 @@ export default function DashboardClient({
               <h5 className="modal-title fs-6 fw-bold" id="doubtModalLabel">
                 <i className="bi bi-headset text-primary me-2"></i> Book 1-on-1 Faculty Doubt Session
               </h5>
-              <button type="button" className="btn-close" onClick={closeModal} data-bs-dismiss="modal" aria-label="Close"></button>
+              <button type="button" className="btn-close" onClick={closeModal} aria-label="Close"></button>
             </div>
             <div className="modal-body p-4">
               {!doubtBooked ? (
@@ -912,12 +769,19 @@ export default function DashboardClient({
                   </p>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">Course &amp; Module</label>
+                    <label className="form-label small fw-semibold">Course</label>
                     <input
                       type="text"
                       className="form-control form-control-sm"
-                      value={`${student.course} — Module ${activeModule?.num || "01"}`}
+                      value={student.course}
                       readOnly
+                      disabled
+                      tabIndex={-1}
+                      style={{
+                        backgroundColor: "#f1f5f9",
+                        color: "#475569",
+                        cursor: "not-allowed",
+                      }}
                     />
                   </div>
 
@@ -929,10 +793,11 @@ export default function DashboardClient({
                       value={doubtSlot}
                       onChange={(e) => setDoubtSlot(e.target.value)}
                     >
-                      <option value="wed-1">Wednesday, 7:00 PM – 7:20 PM IST</option>
-                      <option value="wed-2">Wednesday, 7:30 PM – 7:50 PM IST</option>
-                      <option value="fri-1">Friday, 7:00 PM – 7:20 PM IST</option>
-                      <option value="fri-2">Friday, 7:30 PM – 7:50 PM IST</option>
+                      {FRIDAY_DOUBT_SLOTS.map((slot) => (
+                        <option key={slot.value} value={slot.value}>
+                          {slot.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -966,7 +831,7 @@ export default function DashboardClient({
                   <p className="text-secondary small mb-3">
                     A Google Meet invitation has been dispatched to <strong>{student.email}</strong>.
                   </p>
-                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={closeModal} data-bs-dismiss="modal">
+                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={closeModal}>
                     Close
                   </button>
                 </div>

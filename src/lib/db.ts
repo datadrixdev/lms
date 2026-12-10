@@ -58,6 +58,8 @@ export const ALL_SYNC_TABLES = [
   "case_study_submissions",
   "password_reset_tokens",
   "app_settings",
+  "mcq_shorts",
+  "mcq_short_progress",
 ] as const;
 
 export const AUTH_SYNC_TABLES = ["students", "lms_accounts", "user_devices"];
@@ -67,7 +69,7 @@ export const RESET_SYNC_TABLES = ["students", "lms_accounts", "password_reset_to
 const tableLastSyncAt: Record<string, number> = {};
 const tableSyncInFlight = new Map<string, Promise<boolean>>();
 const tableColumnsCache = new Map<string, string[]>();
-const CATALOG_SWR_TABLES = new Set(["assignments", "class_notes", "knowledge_problems", "case_studies"]);
+const CATALOG_SWR_TABLES = new Set(["assignments", "class_notes", "knowledge_problems", "case_studies", "mcq_shorts"]);
 
 function getCachedTableColumns(table: string): string[] {
   const cached = tableColumnsCache.get(table);
@@ -344,6 +346,28 @@ db.exec(`
     value TEXT NOT NULL,
     updated_at DATETIME NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS mcq_shorts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    youtube_url TEXT NOT NULL,
+    video_id TEXT NOT NULL,
+    description TEXT,
+    order_index INTEGER NOT NULL DEFAULT 0,
+    created_by_id INTEGER,
+    created_at DATETIME NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_mcq_shorts_cat_order ON mcq_shorts(category, order_index, id);
+
+  CREATE TABLE IF NOT EXISTS mcq_short_progress (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL,
+    short_id INTEGER NOT NULL,
+    completed_at DATETIME NOT NULL,
+    UNIQUE(account_id, short_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_mcq_short_progress_account ON mcq_short_progress(account_id);
 `);
 
 // Ensure hot lookup indexes exist for fast SQLite reads on SSR & API routes
@@ -1284,6 +1308,158 @@ export async function deleteClassNote(id: number) {
   return db.prepare("DELETE FROM class_notes WHERE id = ?").run(id);
 }
 
+export interface McqShortRecord {
+  id: number;
+  title: string;
+  category: string;
+  youtube_url: string;
+  video_id: string;
+  description: string | null;
+  order_index: number;
+  created_by_id: number | null;
+  created_at: string;
+}
+
+export function getMcqShorts(category?: string): McqShortRecord[] {
+  if (category && category.trim()) {
+    return db
+      .prepare("SELECT * FROM mcq_shorts WHERE LOWER(category) = LOWER(?) ORDER BY order_index ASC, id DESC")
+      .all(category.trim()) as McqShortRecord[];
+  }
+  return db
+    .prepare("SELECT * FROM mcq_shorts ORDER BY order_index ASC, id DESC")
+    .all() as McqShortRecord[];
+}
+
+export async function createMcqShort(data: {
+  title: string;
+  category: string;
+  youtube_url: string;
+  video_id: string;
+  description?: string | null;
+  created_by_id?: number | null;
+}) {
+  const maxOrder = db
+    .prepare("SELECT MAX(order_index) as max_ord FROM mcq_shorts WHERE LOWER(category) = LOWER(?)")
+    .get(data.category) as { max_ord: number | null } | undefined;
+  const nextOrder = (maxOrder?.max_ord ?? 0) + 1;
+  const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+
+  const res = db
+    .prepare(
+      `INSERT INTO mcq_shorts (title, category, youtube_url, video_id, description, order_index, created_by_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      data.title,
+      data.category,
+      data.youtube_url,
+      data.video_id,
+      data.description || null,
+      nextOrder,
+      data.created_by_id || null,
+      now
+    );
+
+  await mongoInsert("mcq_shorts", {
+    id: Number(res.lastInsertRowid),
+    title: data.title,
+    category: data.category,
+    youtube_url: data.youtube_url,
+    video_id: data.video_id,
+    description: data.description || null,
+    order_index: nextOrder,
+    created_by_id: data.created_by_id || null,
+    created_at: now,
+  });
+
+  return res;
+}
+
+export async function updateMcqShort(
+  id: number,
+  data: {
+    title: string;
+    category: string;
+    youtube_url: string;
+    video_id: string;
+    description?: string | null;
+  }
+) {
+  await mongoUpdate(
+    "mcq_shorts",
+    { id },
+    {
+      title: data.title,
+      category: data.category,
+      youtube_url: data.youtube_url,
+      video_id: data.video_id,
+      description: data.description || null,
+    }
+  );
+  return db
+    .prepare(
+      `UPDATE mcq_shorts
+       SET title = ?, category = ?, youtube_url = ?, video_id = ?, description = ?
+       WHERE id = ?`
+    )
+    .run(data.title, data.category, data.youtube_url, data.video_id, data.description || null, id);
+}
+
+export async function deleteMcqShort(id: number) {
+  await Promise.all([
+    mongoDelete("mcq_shorts", { id }),
+    mongoDelete("mcq_short_progress", { short_id: id }),
+  ]);
+  db.prepare("DELETE FROM mcq_short_progress WHERE short_id = ?").run(id);
+  return db.prepare("DELETE FROM mcq_shorts WHERE id = ?").run(id);
+}
+
+export function getMcqShortDoneMap(accountId: number): Record<number, string> {
+  const rows = db
+    .prepare("SELECT short_id, completed_at FROM mcq_short_progress WHERE account_id = ?")
+    .all(accountId) as { short_id: number; completed_at: string }[];
+  const map: Record<number, string> = {};
+  for (const row of rows) {
+    map[row.short_id] = row.completed_at;
+  }
+  return map;
+}
+
+export async function setMcqShortDone(accountId: number, shortId: number, done: boolean): Promise<string | null> {
+  if (!done) {
+    await mongoDelete("mcq_short_progress", { account_id: accountId, short_id: shortId });
+    db.prepare("DELETE FROM mcq_short_progress WHERE account_id = ? AND short_id = ?").run(
+      accountId,
+      shortId
+    );
+    return null;
+  }
+
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO mcq_short_progress (account_id, short_id, completed_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(account_id, short_id) DO UPDATE SET completed_at = excluded.completed_at`
+  ).run(accountId, shortId, now);
+
+  const row = db
+    .prepare("SELECT id, completed_at FROM mcq_short_progress WHERE account_id = ? AND short_id = ?")
+    .get(accountId, shortId) as { id: number; completed_at: string } | undefined;
+
+  if (row) {
+    await mongoDelete("mcq_short_progress", { account_id: accountId, short_id: shortId });
+    await mongoInsert("mcq_short_progress", {
+      id: row.id,
+      account_id: accountId,
+      short_id: shortId,
+      completed_at: row.completed_at,
+    });
+    return row.completed_at;
+  }
+  return now;
+}
+
 export async function moveClassNote(id: number, direction: "up" | "down", course?: string) {
   let items = db.prepare(
     "SELECT id, order_index FROM class_notes " +
@@ -1497,7 +1673,7 @@ export async function createCaseStudy(data: {
   const info = stmt.run(
     data.title,
     data.description,
-    data.image_url || "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrixhttps://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
+    data.image_url || "/images/ecommerce-churn-banner.jpg",
     data.dataset_gdrive_url,
     data.sample_submission_gdrive_url || null,
     data.output_file_url || null,
@@ -1518,7 +1694,7 @@ export async function createCaseStudy(data: {
     id: newId,
     title: data.title,
     description: data.description,
-    image_url: data.image_url || "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrixhttps://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
+    image_url: data.image_url || "/images/ecommerce-churn-banner.jpg",
     dataset_gdrive_url: data.dataset_gdrive_url,
     sample_submission_gdrive_url: data.sample_submission_gdrive_url || null,
     output_file_url: data.output_file_url || null,

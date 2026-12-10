@@ -23,7 +23,7 @@ const DEFAULT_FALLBACK_STUDIES: CaseStudyRecord[] = [
     title: "E-Commerce Customer Churn Prediction – Case Study",
     description:
       "Build a predictive model to identify customers who are likely to churn from an e-commerce platform. Analyze customer behavior, purchase patterns, and engagement metrics to create a churn prediction solution.",
-    image_url: "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
+    image_url: "/images/ecommerce-churn-banner.jpg",
     dataset_gdrive_url: "/datasets/ecommerce_churn_dataset.csv",
     sample_submission_gdrive_url: "/datasets/sample_submission.csv",
     dataset_metadata: null,
@@ -791,7 +791,9 @@ export default function CompetitionsView({
   }, [statusFilter, searchQuery]);
 
   function resolveImageUrl(url: string | null) {
-    if (!url) return "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg";
+    if (!url) return withBasePath("/images/ecommerce-churn-banner.jpg");
+    const localCloudinaryMatch = url.match(/^https:\/\/res\.cloudinary\.com\/dellsmpan\/.*?\/datadrix\/images\/([^/?#]+)$/);
+    if (localCloudinaryMatch) return withBasePath(`/images/${localCloudinaryMatch[1]}`);
     if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
     const normalized = url.startsWith("/static/") ? url.replace(/^\/static/, "") : url;
     return withBasePath(normalized);
@@ -944,7 +946,7 @@ export default function CompetitionsView({
                     decoding="async"
                     fetchPriority={csIndex === 0 ? "high" : undefined}
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg";
+                      (e.target as HTMLImageElement).src = withBasePath("/images/ecommerce-churn-banner.jpg");
                     }}
                   />
                   {isSubmitted && (

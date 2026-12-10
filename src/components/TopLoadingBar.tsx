@@ -55,9 +55,19 @@ export default function TopLoadingBar() {
       }
     };
 
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        clearTimers();
+        setVisible(false);
+        setProgress(0);
+      }
+    };
+
     document.addEventListener("click", handleClick, { capture: true, passive: true });
+    window.addEventListener("pageshow", handlePageShow);
     return () => {
       document.removeEventListener("click", handleClick, { capture: true });
+      window.removeEventListener("pageshow", handlePageShow);
       clearTimers();
     };
   }, []);

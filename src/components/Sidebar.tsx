@@ -73,6 +73,12 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
         icon: "bi-plus-circle-fill",
         matchPaths: ["/admin/case-study/add", "/admin/case-studies/add"],
       },
+      {
+        href: "/admin/mcq-shorts",
+        label: "MCQ Shorts",
+        icon: "bi-play-btn-fill",
+        matchPaths: ["/admin/mcq-shorts", "/mcq-shorts"],
+      },
     ],
   },
   {
@@ -109,6 +115,12 @@ const STUDENT_NAV_GROUPS: NavGroup[] = [
         label: "Case Study",
         icon: "bi-briefcase-fill",
         matchPaths: ["/case-study", "/competitions"],
+        lockable: true,
+      },
+      {
+        href: "/mcq-shorts",
+        label: "MCQ Shorts",
+        icon: "bi-play-btn-fill",
         lockable: true,
       },
     ],
@@ -196,6 +208,9 @@ export default function Sidebar({
                   }
                   if (item.href === "/assignments" && typeof window !== "undefined") {
                     window.dispatchEvent(new CustomEvent("assignments:reset"));
+                  }
+                  if (item.href === "/mcq-shorts" && typeof window !== "undefined") {
+                    window.dispatchEvent(new CustomEvent("mcq-shorts:reset"));
                   }
                 }}
                 className={`nav-link-datadrix ${active ? "active" : ""} ${lockedStyle}`}

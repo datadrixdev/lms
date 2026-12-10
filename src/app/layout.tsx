@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Inter, Mulish } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 import TopLoadingBar from "@/components/TopLoadingBar";
@@ -79,18 +78,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${mulish.variable}`}>
       <head>
-        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://www.datadrix.com/lms/llms.txt" />
       </head>
       <body>
         <TopLoadingBar />
         <AppShell>{children}</AppShell>
-        <Script
-          src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-          strategy="lazyOnload"
-        />
       </body>
     </html>
   );

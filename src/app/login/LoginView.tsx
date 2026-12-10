@@ -106,7 +106,7 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
           <div className="col-lg-6 d-none d-lg-flex align-items-center justify-content-center pe-lg-4">
             <div className="datadrix-hero-glow-card">
               <img
-                src={withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974822/datadrix/images/datadrix-hero.png")}
+                src={withBasePath("/images/datadrix-hero.png")}
                 alt="Datadrix"
                 className="datadrix-hero-img img-fluid"
               />
@@ -118,7 +118,7 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
             <div className="auth-card mx-auto">
               <div className="auth-header">
                 <img
-                  src={withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974823/datadrix/images/datadrix-logo.png")}
+                  src={withBasePath("/images/datadrix-logo.png")}
                   alt="Datadrix Logo"
                   className="auth-logo"
                 />

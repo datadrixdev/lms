@@ -12,6 +12,7 @@ const DISALLOWED_PATHS = [
   "/lms/assignments",
   "/lms/case-study",
   "/lms/competitions",
+  "/lms/mcq-shorts",
   "/lms/knowledge-hub",
   "/lms/change-password",
   "/lms/reset-password",

@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   basePath: "/lms",
   compress: true,
+  productionBrowserSourceMaps: true,
+  experimental: {
+    cssChunking: "graph",
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
@@ -20,6 +24,19 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./data/**/*", "./public/**/*"],
     "/**": ["./data/**/*", "./public/**/*"],
+  },
+  async headers() {
+    return [
+      {
+        source: "/((?!api|_next/static|_next/image|fonts|images|favicon.ico).*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-cache, max-age=0, must-revalidate",
+          },
+        ],
+      },
+    ];
   },
   async redirects() {
     return [

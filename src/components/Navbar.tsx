@@ -66,7 +66,7 @@ export default function Navbar({
 
           <Link className="navbar-brand d-flex align-items-center gap-2 m-0" href={homeUrl}>
             <img
-              src={withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974823/datadrix/images/datadrix-logo.png")}
+              src={withBasePath("/images/datadrix-logo.png")}
               alt="Datadrix"
               className="brand-logo"
               style={{ maxHeight: "36px" }}
@@ -82,51 +82,39 @@ export default function Navbar({
           </Link>
         </div>
 
-        {/* Moving Ticker Marquee (Hidden on smaller mobile screens for cleaner header) */}
-        <div className="navbar-ticker-wrapper d-none d-md-flex align-items-center flex-grow-1 mx-2 overflow-hidden position-relative">
-          <div className="ticker-marquee-container">
-            <div className="ticker-track">
-              <span className="ticker-item">
-                <i className="bi bi-mortarboard-fill text-primary me-1"></i> Admissions Open for Winter 2026 Data Science &amp; AI Cohort
-              </span>
-              <span className="ticker-divider">&bull;</span>
-              <span className="ticker-item">
-                <i className="bi bi-lightning-charge-fill text-warning me-1"></i> Live Masterclass: Production MLOps with Docker &amp; PyTorch
-              </span>
-              <span className="ticker-divider">&bull;</span>
-              <span className="ticker-item">
-                <i className="bi bi-briefcase-fill text-success me-1"></i> 100% Placement Support with 50+ Top Tech Hiring Partners
-              </span>
-              <span className="ticker-divider">&bull;</span>
-              <span className="ticker-item">
-                <i className="bi bi-trophy-fill text-info me-1"></i> Datadrix Annual Hackathon Registrations Live
-              </span>
-              <span className="ticker-divider">&bull;</span>
-              <span className="ticker-item">
-                <i className="bi bi-patch-check-fill text-primary me-1"></i> Industry-Accredited Certifications Verifiable via datadrix.com/verify
-              </span>
-              {/* Duplicate for seamless loop */}
-              <span className="ticker-divider">&bull;</span>
-              <span className="ticker-item">
-                <i className="bi bi-mortarboard-fill text-primary me-1"></i> Admissions Open for Winter 2026 Data Science &amp; AI Cohort
-              </span>
-              <span className="ticker-divider">&bull;</span>
-              <span className="ticker-item">
-                <i className="bi bi-lightning-charge-fill text-warning me-1"></i> Live Masterclass: Production MLOps with Docker &amp; PyTorch
-              </span>
-              <span className="ticker-divider">&bull;</span>
-              <span className="ticker-item">
-                <i className="bi bi-briefcase-fill text-success me-1"></i> 100% Placement Support with 50+ Top Tech Hiring Partners
-              </span>
-              <span className="ticker-divider">&bull;</span>
-              <span className="ticker-item">
-                <i className="bi bi-trophy-fill text-info me-1"></i> Datadrix Annual Hackathon Registrations Live
-              </span>
-              <span className="ticker-divider">&bull;</span>
-              <span className="ticker-item">
-                <i className="bi bi-patch-check-fill text-primary me-1"></i> Industry-Accredited Certifications Verifiable via datadrix.com/verify
-              </span>
-            </div>
+        {/* Single Career Tagline Pill (Hidden on smaller mobile screens for cleaner header) */}
+        <div className="navbar-ticker-wrapper d-none d-md-flex align-items-center justify-content-center flex-grow-1 mx-3 overflow-hidden min-w-0">
+          <div
+            className="d-inline-flex align-items-center gap-2 rounded-pill px-3 py-1 mw-100"
+            style={{
+              background: "linear-gradient(90deg, #eff6ff 0%, #f8fafc 50%, #ecfdf5 100%)",
+              border: "1px solid #bfdbfe",
+              boxShadow: "0 1px 4px rgba(37, 99, 235, 0.08)",
+            }}
+          >
+            <span
+              className="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+              style={{
+                width: "22px",
+                height: "22px",
+                background: "linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)",
+                color: "#ffffff",
+                fontSize: "0.7rem",
+              }}
+            >
+              <i className="bi bi-rocket-takeoff-fill"></i>
+            </span>
+            <span
+              className="text-truncate fw-medium"
+              style={{
+                fontSize: "clamp(0.75rem, 0.96vw, 0.84rem)",
+                color: "#1e293b",
+                letterSpacing: "-0.01em",
+              }}
+            >
+              Gain practical skills, build your confidence, and prepare yourself for{" "}
+              <strong style={{ color: "#1d4ed8" }}>tomorrow&rsquo;s career opportunities.</strong>
+            </span>
           </div>
         </div>
 

@@ -48,7 +48,7 @@ export default function ForgotPasswordPage() {
               <div className="auth-header text-center mb-4">
                 <Link href="/login" className="d-inline-block mb-3">
                   <img
-                    src={withBasePath("https://res.cloudinary.com/dellsmpan/image/upload/v1795974823/datadrix/images/datadrix-logo.png")}
+                    src={withBasePath("/images/datadrix-logo.png")}
                     alt="Datadrix Logo"
                     className="auth-logo"
                     style={{ height: "46px" }}

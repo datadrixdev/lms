@@ -7,6 +7,8 @@
     "dev:5000": "next dev -p 5000",
     "dev:8800": "next dev -p 8800",
     "build": "next build",
+    "prebuild": "node scripts/prune-css.mjs",
+    "prune-css": "node scripts/prune-css.mjs",
     "start": "next start",
     "start:5000": "next start -p 5000",
     "start:8800": "next start -p 8800"

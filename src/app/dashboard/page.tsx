@@ -1,8 +1,17 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { ensureMongoSynced, getAssignments } from "@/lib/db";
-import { getCourseSyllabus } from "@/lib/syllabus";
+import {
+  ensureMongoSynced,
+  getAssignments,
+  getAssignmentSubmissionsForAccount,
+  getCaseStudies,
+  getMcqShortDoneMap,
+  getMcqShorts,
+  getUserCaseStudySubmissions,
+} from "@/lib/db";
 import DashboardClient from "./DashboardClient";
+
+export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -24,19 +33,43 @@ export default async function DashboardPage() {
     redirect("/admin/dashboard");
   }
 
-  await ensureMongoSynced({ tables: ["students", "assignments", "case_studies"], maxAgeMs: 60000 });
+  await ensureMongoSynced({
+    tables: [
+      "students",
+      "assignments",
+      "assignment_submissions",
+      "case_studies",
+      "case_study_submissions",
+      "mcq_shorts",
+      "mcq_short_progress",
+    ],
+    maxAgeMs: 15000,
+  });
+
   const course = student?.course || "Data Science & Machine Learning";
-  const syllabus = getCourseSyllabus(course);
-  const modules = syllabus.modules || [];
-  const totalModules = modules.length;
-  const activeModule = modules[0] || null;
 
   const allAssignments = getAssignments(course);
-  const totalAssignments = allAssignments.length;
-  const sortedAssignments = [...allAssignments].sort((a, b) =>
-    (a.due_date || "").localeCompare(b.due_date || "")
+  const assignmentSubs = getAssignmentSubmissionsForAccount(account.id);
+  const completedAssignmentIds = new Set(
+    assignmentSubs
+      .filter((s) => s.status === "submitted" || s.status === "graded")
+      .map((s) => s.assignment_id)
   );
-  const assignments = sortedAssignments.slice(0, 3);
+  const totalAssignments = allAssignments.length;
+  const completedAssignments = allAssignments.filter((a) => completedAssignmentIds.has(a.id)).length;
+
+  const allCaseStudies = getCaseStudies();
+  const caseStudySubs = getUserCaseStudySubmissions(account.id);
+  const passedCaseStudyIds = new Set(
+    caseStudySubs.filter((s) => Boolean(s.passed_benchmark)).map((s) => s.case_study_id)
+  );
+  const totalCaseStudies = allCaseStudies.length;
+  const completedCaseStudies = allCaseStudies.filter((cs) => passedCaseStudyIds.has(cs.id)).length;
+
+  const allMcqShorts = getMcqShorts();
+  const mcqDoneMap = getMcqShortDoneMap(account.id);
+  const totalMcqShorts = allMcqShorts.length;
+  const completedMcqShorts = allMcqShorts.filter((s) => Boolean(mcqDoneMap[s.id])).length;
 
   const isFree = student?.student_type === "free";
   const isProfessional = !isFree;
@@ -66,12 +99,14 @@ export default async function DashboardPage() {
               is_professional: true,
             }
       }
-      syllabus={syllabus}
-      modules={modules}
-      totalModules={totalModules}
-      activeModule={activeModule}
-      assignments={assignments}
-      totalAssignments={totalAssignments}
+      stats={{
+        caseStudiesCompleted: completedCaseStudies,
+        caseStudiesTotal: totalCaseStudies,
+        mcqShortsCompleted: completedMcqShorts,
+        mcqShortsTotal: totalMcqShorts,
+        assignmentsCompleted: completedAssignments,
+        assignmentsTotal: totalAssignments,
+      }}
     />
   );
 }

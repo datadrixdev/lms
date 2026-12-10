@@ -1,0 +1,180 @@
+/* Modern, polished styling for Student Dashboard */
+
+.dash-hero-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  background:
+    radial-gradient(circle at 92% 14%, rgba(37, 99, 235, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 8% 92%, rgba(16, 185, 129, 0.06) 0%, transparent 38%),
+    #ffffff;
+  padding: 1.65rem 1.85rem;
+  margin-bottom: 1.5rem;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 10px 28px rgba(15, 23, 42, 0.04);
+}
+
+.dash-hero-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #2563eb 0%, #6366f1 45%, #0ea5e9 100%);
+}
+
+.dash-ring-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 0.9rem 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  flex-shrink: 0;
+}
+
+.dash-stat-card {
+  position: relative;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.3rem 1.35rem;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 8px 20px rgba(15, 23, 42, 0.03);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.dash-stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: var(--stat-accent, #2563eb);
+}
+
+.dash-stat-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--stat-border-hover, #cbd5e1);
+  box-shadow:
+    0 14px 30px -10px var(--stat-glow, rgba(37, 99, 235, 0.18)),
+    0 4px 10px rgba(15, 23, 42, 0.04);
+}
+
+.dash-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.18rem;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+
+.dash-stat-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: #f8fafc;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  transition: all 0.18s ease;
+}
+
+.dash-stat-cta:hover {
+  background: var(--stat-accent, #2563eb);
+  border-color: var(--stat-accent, #2563eb);
+  color: #ffffff;
+}
+
+.dash-summary-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.45rem 1.5rem;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 8px 22px rgba(15, 23, 42, 0.035);
+}
+
+.dash-breakdown-row {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.9rem 1.05rem;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.dash-breakdown-row:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  transform: translateX(2px);
+}
+
+.dash-helpdesk-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.4rem 1.5rem;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 8px 22px rgba(15, 23, 42, 0.035);
+}
+
+.dash-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: #16a34a;
+  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.65);
+  animation: dashPulseGreen 2s infinite;
+}
+
+@keyframes dashPulseGreen {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+  }
+}
+
+.dash-sidebar-card {
+  border-radius: 18px;
+  border: 1px solid #e2e8f0;
+  padding: 1.35rem 1.4rem;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 6px 18px rgba(15, 23, 42, 0.03);
+}
+
+@media (max-width: 767.98px) {
+  .dash-hero-card {
+    padding: 1.25rem 1.15rem;
+    border-radius: 16px;
+  }
+
+  .dash-ring-box {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     const newId = await createCaseStudy({
       title: data.title,
       description: data.description,
-      image_url: data.image_url || "https://res.cloudinary.com/dellsmpan/image/upload/v1795974824/datadrix/images/ecommerce-churn-banner.jpg",
+      image_url: data.image_url || "/images/ecommerce-churn-banner.jpg",
       dataset_gdrive_url: datasetUrl,
       sample_submission_gdrive_url: data.sample_submission_gdrive_url || null,
       output_file_url: data.output_file_url || null,
