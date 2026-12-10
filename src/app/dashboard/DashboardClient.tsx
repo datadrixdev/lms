@@ -428,7 +428,6 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
 
                     <Link href={card.href} className="dash-stat-cta mt-auto">
                       <span>{card.ctaLabel}</span>
-                      <i className="bi bi-arrow-right"></i>
                     </Link>
                   </div>
                 </div>

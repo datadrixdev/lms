@@ -86,10 +86,11 @@
   justify-content: center;
   gap: 0.4rem;
   width: 100%;
-  padding: 0.5rem 0.85rem;
+  padding: 0.5rem 0.65rem;
   border-radius: 10px;
-  font-size: 0.8rem;
+  font-size: clamp(0.72rem, 0.78vw, 0.8rem);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   background: #f8fafc;
   color: #0f172a;
