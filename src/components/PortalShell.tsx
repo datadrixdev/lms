@@ -1,9 +1,15 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
+import { OPEN_UPGRADE_MODAL_EVENT } from "@/lib/upgradeModal";
+
+const UpgradeProfessionalModal = dynamic(() => import("./UpgradeProfessionalModal"), {
+  ssr: false,
+});
 
 interface PortalShellProps {
   user: {
@@ -11,6 +17,8 @@ interface PortalShellProps {
     role: string;
     name?: string;
     course?: string;
+    phone?: string;
+    studentId?: string;
   };
   isAdmin: boolean;
   deviceLocked?: boolean;
@@ -25,6 +33,13 @@ export default function PortalShell({
 }: PortalShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [upgradeModalMounted, setUpgradeModalMounted] = useState(false);
+
+  useEffect(() => {
+    const onOpenUpgrade = () => setUpgradeModalMounted(true);
+    window.addEventListener(OPEN_UPGRADE_MODAL_EVENT, onOpenUpgrade);
+    return () => window.removeEventListener(OPEN_UPGRADE_MODAL_EVENT, onOpenUpgrade);
+  }, []);
 
   // Close drawer automatically after route changes
   useEffect(() => {
@@ -59,6 +74,7 @@ export default function PortalShell({
         />
         <main className="app-main">{children}</main>
       </div>
+      {upgradeModalMounted && <UpgradeProfessionalModal user={user} initialOpen={true} />}
     </>
   );
 }

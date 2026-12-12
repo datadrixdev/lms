@@ -20,12 +20,26 @@
   --transition-fast: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 /*  */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background-color: var(--bg-page);
   color: var(--text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+.btn,
+.nav-link-datadrix,
+.mobile-bottom-tab,
+.launchpad-item,
+.helpdesk-channel {
+  touch-action: manipulation;
 }
 
 /* Navbar */
@@ -134,6 +148,8 @@ body {
 
 .app-main {
   flex-grow: 1;
+  min-width: 0;
+  width: 100%;
   padding: 2rem 2.5rem;
   max-width: 1400px;
 }
@@ -2049,9 +2065,19 @@ input[type="text"]:focus,
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 0.65rem !important;
   }
+
+  .launchpad-item {
+    min-width: 0;
+    overflow: hidden;
+    padding: 0.65rem 0.75rem;
+    gap: 0.5rem;
+  }
 }
 
 @media (max-width: 575px) {
+  .launchpad-grid {
+    grid-template-columns: 1fr !important;
+  }
   .app-main {
     padding: 0.9rem 0.75rem 5.25rem;
   }
@@ -2127,6 +2153,11 @@ input[type="text"]:focus,
   min-height: 0;
 }
 
+.lm-expand-wrapper:not(.is-open) .lm-expand-inner {
+  visibility: hidden;
+  content-visibility: hidden;
+}
+
 .lm-note-card {
   cursor: pointer;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
@@ -2191,6 +2222,8 @@ input[type="text"]:focus,
   gap: 0.35rem;
   padding: 0.32rem 0.8rem;
   border-radius: 9999px;
+  cursor: pointer;
+  font-family: inherit;
   background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 45%, #cbd5e1 100%);
   color: #0f172a !important;
   border: 1px solid rgba(255, 255, 255, 0.7);
@@ -2238,7 +2271,7 @@ input[type="text"]:focus,
 
 .category-section {
   content-visibility: auto;
-  contain-intrinsic-size: 0 280px;
+  contain-intrinsic-size: auto 260px;
 }
 
 @media (max-width: 767.98px) {
@@ -2280,6 +2313,31 @@ input[type="text"]:focus,
 .lms-skeleton {
   background: #e2e8f0;
   animation: lmsSkeletonPulse 1.2s ease-in-out infinite;
+}
+
+/* WCAG AA contrast overrides for subtle/light Bootstrap badges & text */
+.badge.bg-primary-subtle.text-primary {
+  background-color: #dbeafe !important;
+  color: #1e40af !important;
+  border-color: #bfdbfe !important;
+}
+
+.badge.bg-success-subtle.text-success {
+  background-color: #dcfce7 !important;
+  color: #14532d !important;
+  border-color: #bbf7d0 !important;
+}
+
+.badge.bg-danger-subtle.text-danger {
+  background-color: #fee2e2 !important;
+  color: #991b1b !important;
+  border-color: #fecaca !important;
+}
+
+.badge.bg-light.text-secondary {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
 }
 
 

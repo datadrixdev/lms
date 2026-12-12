@@ -121,15 +121,27 @@ function LoginForm({ embed = false }: { embed?: boolean }) {
           <div className="col-lg-5 col-md-8 mx-auto d-flex justify-content-center align-items-center">
             <div className="auth-card mx-auto">
               <div className="auth-header">
-                <img
-                  src={withBasePath("/images/datadrix-logo.webp")}
-                  alt="Datadrix Logo"
-                  width={232}
-                  height={44}
-                  fetchPriority="high"
-                  decoding="async"
-                  className="auth-logo"
-                />
+                <picture className="d-inline-block">
+                  <source
+                    type="image/avif"
+                    srcSet={`${withBasePath("/images/datadrix-logo-sm.avif")} 285w, ${withBasePath("/images/datadrix-logo.avif")} 480w`}
+                    sizes="232px"
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet={`${withBasePath("/images/datadrix-logo-sm.webp")} 285w, ${withBasePath("/images/datadrix-logo.webp")} 480w`}
+                    sizes="232px"
+                  />
+                  <img
+                    src={withBasePath("/images/datadrix-logo-sm.webp")}
+                    alt="Datadrix Logo"
+                    width={232}
+                    height={44}
+                    fetchPriority="high"
+                    decoding="async"
+                    className="auth-logo"
+                  />
+                </picture>
                 <h2 className="auth-title">Welcome to Datadrix LMS</h2>
                 <p className="auth-subtitle" style={{ color: "#16a34a", fontWeight: 600 }}>
                   <em>Your learning journey starts here.</em>

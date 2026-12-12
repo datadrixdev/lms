@@ -238,12 +238,22 @@
 
 @media (max-width: 767.98px) {
   .dash-hero-card {
-    padding: 1.25rem 1.15rem;
+    padding: 1.15rem 1.05rem;
     border-radius: 16px;
+    margin-bottom: 1rem;
+  }
+
+  .dash-summary-card,
+  .dash-stat-card,
+  .dash-helpdesk-card,
+  .dash-sidebar-card {
+    padding: 1.05rem 1rem;
+    border-radius: 15px;
   }
 
   .dash-ring-box {
     width: 100%;
     justify-content: space-between;
+    padding: 0.75rem 0.95rem;
   }
 }

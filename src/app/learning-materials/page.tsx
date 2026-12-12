@@ -56,9 +56,19 @@ export default async function LearningMaterialsPage() {
     visibleNotes = allNotes.filter((n) => allowedIds.has(n.id));
   }
 
+  const slimNotes = visibleNotes.map((n) => ({
+    id: n.id,
+    title: n.title,
+    module_name: n.module_name,
+    pdf_filename: n.pdf_filename,
+    page_count: n.page_count,
+    file_size_mb: n.file_size_mb,
+    content: n.content || "",
+  }));
+
   return (
     <LearningMaterialsView
-      notes={visibleNotes}
+      notes={slimNotes}
       totalNotesCount={allNotes.length}
       categoryTotalCounts={categoryTotalCounts}
       lockedTitlesByCategory={lockedTitlesByCategory}

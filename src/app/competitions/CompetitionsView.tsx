@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { CaseStudyRecord, CaseStudySubmissionRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
+import { openUpgradeProfessionalModal } from "@/lib/upgradeModal";
 import "./competitions.css";
 
 interface CompetitionsViewProps {
@@ -1650,12 +1651,13 @@ export default function CompetitionsView({
                 ? ` (${(totalCaseStudiesCount ?? studiesList.length) - FREE_PLAN_CASE_STUDY_LIMIT} more locked).`
                 : "."}
             </span>
-            <a
-              href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+            <button
+              type="button"
+              onClick={openUpgradeProfessionalModal}
               className="lm-free-notice-cta"
             >
               Unlock with Professional Plan &rarr;
-            </a>
+            </button>
           </div>
 
           {lockedCaseStudies.length > 0 && (
@@ -1693,13 +1695,14 @@ export default function CompetitionsView({
                     Upgrade to Datadrix Professional to access every locked case study, full datasets, model scoring, and merit certificates.
                   </p>
                 </div>
-                <a
-                  href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+                <button
+                  type="button"
+                  onClick={openUpgradeProfessionalModal}
                   className="btn btn-sm btn-competition-submit d-inline-flex align-items-center justify-content-center gap-2 flex-shrink-0 text-decoration-none"
                 >
                   <i className="bi bi-unlock-fill"></i>
                   <span>Unlock Other Case Studies</span>
-                </a>
+                </button>
               </div>
             </div>
           )}

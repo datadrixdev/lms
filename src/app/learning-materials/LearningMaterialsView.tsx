@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { ClassNoteRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
+import { openUpgradeProfessionalModal } from "@/lib/upgradeModal";
 import {
   FREE_PLAN_NOTES_LIMIT_PER_SECTION,
   LEARNING_MATERIAL_CATEGORIES,
@@ -49,8 +50,13 @@ function resolvePdfViewerUrl(pdfRef?: string | null): string {
   return `${withBasePath(`/docs/notes/${raw}`)}#toolbar=0&navpanes=0&scrollbar=1`;
 }
 
+type LearningMaterialNote = Pick<
+  ClassNoteRecord,
+  "id" | "title" | "module_name" | "pdf_filename" | "page_count" | "file_size_mb" | "content"
+>;
+
 interface LearningMaterialsViewProps {
-  notes: ClassNoteRecord[];
+  notes: LearningMaterialNote[];
   totalNotesCount?: number;
   categoryTotalCounts?: Record<string, number>;
   lockedTitlesByCategory?: Record<string, { id: number; title: string }[]>;
@@ -70,7 +76,7 @@ export default function LearningMaterialsView({
 }: LearningMaterialsViewProps) {
   const displayTotalNotes = totalNotesCount ?? notes.length;
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewingDeck, setViewingDeck] = useState<ClassNoteRecord | null>(null);
+  const [viewingDeck, setViewingDeck] = useState<LearningMaterialNote | null>(null);
   const [openCategories, setOpenCategories] = useState<{ [key: string]: boolean }>({
     "python-programming": true,
     "mysql-database": true,
@@ -81,6 +87,7 @@ export default function LearningMaterialsView({
     "projects": true,
   });
   const [expandedSections, setExpandedSections] = useState<{ [key: string]: boolean }>({});
+  const [mountedExtras, setMountedExtras] = useState<{ [key: string]: boolean }>({});
 
   // Intercept print / save hotkeys when viewing protected deck
   useEffect(() => {
@@ -106,13 +113,14 @@ export default function LearningMaterialsView({
   }, []);
 
   const toggleSectionExpand = useCallback((id: string) => {
+    setMountedExtras((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
     setExpandedSections((prev) => ({
       ...prev,
       [id]: !prev[id],
     }));
   }, []);
 
-  const renderNoteCard = (note: ClassNoteRecord) => (
+  const renderNoteCard = (note: LearningMaterialNote) => (
     <div key={note.id} className="col-12 col-md-6 col-lg-4">
       <div
         className="card h-100 border rounded-3 p-3 bg-white shadow-xs lm-note-card"
@@ -180,18 +188,24 @@ export default function LearningMaterialsView({
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
         <div>
           <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-            <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 fw-semibold">
+            <span
+              className="badge px-2 py-1 fw-semibold"
+              style={{ backgroundColor: "#dbeafe", color: "#1e40af", border: "1px solid #bfdbfe" }}
+            >
               <i className="bi bi-book-half me-1"></i> Course Curriculum Decks
             </span>
-            <span className="badge bg-light text-secondary border px-2.5 py-1">
+            <span
+              className="badge px-2 py-1 fw-medium"
+              style={{ backgroundColor: "#f1f5f9", color: "#334155", border: "1px solid #cbd5e1" }}
+            >
               {course}
             </span>
             {isFree ? (
-              <span className="badge badge-free-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
+              <span className="badge badge-free-plan rounded-pill px-2 py-1" style={{ fontSize: "0.72rem" }}>
                 <i className="bi bi-gift-fill me-1"></i> Free Plan (Limited Access)
               </span>
             ) : (
-              <span className="badge badge-professional-plan rounded-pill px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
+              <span className="badge badge-professional-plan rounded-pill px-2 py-1" style={{ fontSize: "0.72rem" }}>
                 <i className="bi bi-patch-check-fill me-1"></i> Professional Plan
               </span>
             )}
@@ -217,7 +231,7 @@ export default function LearningMaterialsView({
       {/* Curriculum Overview Stats */}
       <div className="row g-2 g-sm-3 mb-4">
         <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-2.5 p-sm-3 bg-white h-100">
+          <div className="card border shadow-sm rounded-4 p-2 p-sm-3 bg-white h-100">
             <div className="d-flex align-items-center gap-2 gap-sm-3">
               <div
                 className="rounded-3 p-2 bg-primary-subtle text-primary fs-5 fs-sm-4 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -233,7 +247,7 @@ export default function LearningMaterialsView({
           </div>
         </div>
         <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-2.5 p-sm-3 bg-white h-100">
+          <div className="card border shadow-sm rounded-4 p-2 p-sm-3 bg-white h-100">
             <div className="d-flex align-items-center gap-2 gap-sm-3">
               <div
                 className="rounded-3 p-2 bg-info-subtle text-info fs-5 fs-sm-4 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -249,7 +263,7 @@ export default function LearningMaterialsView({
           </div>
         </div>
         <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-2.5 p-sm-3 bg-white h-100">
+          <div className="card border shadow-sm rounded-4 p-2 p-sm-3 bg-white h-100">
             <div className="d-flex align-items-center gap-2 gap-sm-3">
               <div
                 className="rounded-3 p-2 bg-danger-subtle text-danger fs-5 fs-sm-4 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -265,7 +279,7 @@ export default function LearningMaterialsView({
           </div>
         </div>
         <div className="col-6 col-md-3">
-          <div className="card border shadow-sm rounded-4 p-2.5 p-sm-3 bg-white h-100">
+          <div className="card border shadow-sm rounded-4 p-2 p-sm-3 bg-white h-100">
             <div className="d-flex align-items-center gap-2 gap-sm-3">
               <div
                 className="rounded-3 p-2 bg-success-subtle text-success fs-5 fs-sm-4 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -290,7 +304,7 @@ export default function LearningMaterialsView({
           </span>
           <input
             type="text"
-            className="form-control rounded-pill ps-5 pe-5 py-2.5 clean-search-input"
+            className="form-control rounded-pill ps-5 pe-5 py-2 clean-search-input"
             placeholder="Search topics, categories, or keywords..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -324,7 +338,7 @@ export default function LearningMaterialsView({
               {/* Category Header */}
               <div
                 onClick={() => toggleCategory(cat.id)}
-                className="d-flex justify-content-between align-items-center category-toggle-header py-0.5"
+                className="d-flex justify-content-between align-items-center category-toggle-header py-1"
                 style={{ cursor: "pointer", userSelect: "none" }}
               >
                 <div className="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
@@ -344,7 +358,15 @@ export default function LearningMaterialsView({
                   <div className="min-w-0">
                     <div className="d-flex align-items-center gap-2 flex-wrap">
                       <h2 className="h6 fw-bold text-dark mb-0">{cat.name}</h2>
-                      <span className="badge rounded-pill bg-light text-secondary border px-2 py-0.5" style={{ fontSize: "0.7rem" }}>
+                      <span
+                        className="badge rounded-pill px-2 py-1 fw-semibold"
+                        style={{
+                          fontSize: "0.7rem",
+                          backgroundColor: "#f1f5f9",
+                          color: "#334155",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
                         {isFree && cat.totalInCategory > FREE_PLAN_NOTES_LIMIT_PER_SECTION
                           ? `${cat.notes.length} of ${cat.totalInCategory} Unlocked`
                           : `${cat.totalInCategory} Notes Available`}
@@ -371,7 +393,7 @@ export default function LearningMaterialsView({
                         {initialNotes.map(renderNoteCard)}
                       </div>
 
-                      {hasMoreNotes && (
+                      {hasMoreNotes && (isSectionExpanded || mountedExtras[cat.id]) && (
                         <div
                           className={`lm-expand-wrapper${isSectionExpanded ? " is-open" : ""}`}
                           aria-hidden={!isSectionExpanded}
@@ -395,12 +417,13 @@ export default function LearningMaterialsView({
                                     Free Plan allows the top <strong>{FREE_PLAN_NOTES_LIMIT_PER_SECTION}</strong> in{" "}
                                     <strong>{cat.name}</strong> ({cat.totalInCategory - FREE_PLAN_NOTES_LIMIT_PER_SECTION} more locked).
                                   </span>
-                                  <a
-                                    href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+                                  <button
+                                    type="button"
+                                    onClick={openUpgradeProfessionalModal}
                                     className="lm-free-notice-cta"
                                   >
                                     Unlock with Professional Plan &rarr;
-                                  </a>
+                                  </button>
                                 </div>
 
                                 <div
@@ -483,16 +506,17 @@ export default function LearningMaterialsView({
                 <strong>{displayTotalNotes} curriculum notes</strong>, complete assignment labs, 1-on-1 faculty doubt sessions, and placement assistance.
               </p>
             </div>
-            <div className="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
-              <a
-                href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
-                className="btn btn-primary-datadrix btn-sm px-3 py-2 fw-semibold"
+            <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 flex-shrink-0 w-100 w-md-auto">
+              <button
+                type="button"
+                onClick={openUpgradeProfessionalModal}
+                className="btn btn-primary-datadrix btn-sm px-3 py-2 fw-semibold text-center"
               >
                 <i className="bi bi-award-fill me-1"></i> Upgrade to Professional
-              </a>
+              </button>
               <a
                 href="tel:+919310936989"
-                className="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold"
+                className="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold text-center"
               >
                 <i className="bi bi-telephone-fill me-1"></i> +91 93109 36989
               </a>
@@ -505,7 +529,10 @@ export default function LearningMaterialsView({
                 <span className="badge badge-professional-plan rounded-pill px-3 py-1" style={{ fontSize: "0.75rem" }}>
                   <i className="bi bi-patch-check-fill me-1"></i> Professional Account
                 </span>
-                <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style={{ fontSize: "0.72rem" }}>
+                <span
+                  className="badge px-2 py-1 fw-semibold"
+                  style={{ fontSize: "0.72rem", backgroundColor: "#dcfce7", color: "#14532d", border: "1px solid #bbf7d0" }}
+                >
                   Full Curriculum Access Unlocked
                 </span>
               </div>
@@ -560,18 +587,21 @@ export default function LearningMaterialsView({
                   </span>
                 </div>
               </div>
-              <span className="badge bg-danger-subtle text-danger border border-danger-subtle ms-2 px-2.5 py-1 small d-none d-md-inline-flex align-items-center gap-1">
+              <span
+                className="badge ms-2 px-2 py-1 small d-none d-md-inline-flex align-items-center gap-1 fw-semibold"
+                style={{ backgroundColor: "#fee2e2", color: "#991b1b", border: "1px solid #fecaca" }}
+              >
                 <i className="bi bi-shield-lock-fill"></i> Protected Material &bull; Download Disabled
               </span>
             </div>
 
             <div className="d-flex align-items-center gap-2">
               <span className="text-white-50 small d-none d-lg-inline me-1" style={{ fontSize: "0.75rem" }}>
-                Press <kbd className="bg-dark text-light border border-secondary px-1.5 py-0.5 rounded">Esc</kbd> to exit
+                Press <kbd className="bg-dark text-light border border-secondary px-2 py-0 rounded">Esc</kbd> to exit
               </span>
               <button
                 type="button"
-                className="btn btn-sm btn-outline-light d-flex align-items-center gap-1.5 px-2.5 px-sm-3 py-1.5 rounded-pill fw-medium flex-shrink-0"
+                className="btn btn-sm btn-outline-light d-flex align-items-center gap-1 px-2 px-sm-3 py-1 rounded-pill fw-medium flex-shrink-0"
                 onClick={() => setViewingDeck(null)}
               >
                 <i className="bi bi-fullscreen-exit"></i>

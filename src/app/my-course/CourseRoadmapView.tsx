@@ -69,33 +69,55 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
       <style
         dangerouslySetInnerHTML={{
           __html: `
-        /* Top Stat Tiles (Compact, Sleek Height) */
+        /* Top Stat Tiles (3D Physical Tile Look) */
         .top-stat-tile {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          padding: 0.75rem 1rem;
-          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-          transition: all 0.2s ease;
+          background: linear-gradient(165deg, #ffffff 0%, #fafcff 58%, #f1f5f9 100%);
+          border-top: 1px solid rgba(255, 255, 255, 0.98);
+          border-left: 1px solid #e2e8f0;
+          border-right: 1px solid #cbd5e1;
+          border-bottom: 1.5px solid #94a3b8;
+          border-radius: 14px;
+          padding: 0.85rem 1.05rem;
+          box-shadow:
+            inset 0 1.5px 1px rgba(255, 255, 255, 1),
+            inset 0 -1px 2px rgba(15, 23, 42, 0.04),
+            0 1px 0 #e2e8f0,
+            0 2px 0 #cbd5e1,
+            0 3px 0 #cbd5e1,
+            0 4px 0 #94a3b8,
+            0 8px 16px -3px rgba(15, 23, 42, 0.14);
+          transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
           display: flex;
           align-items: center;
           gap: 0.85rem;
           height: 100%;
+          position: relative;
         }
         .top-stat-tile:hover {
-          border-color: #cbd5e1;
-          transform: none;
-          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+          transform: translateY(-2px);
+          box-shadow:
+            inset 0 1.5px 1px rgba(255, 255, 255, 1),
+            inset 0 -1px 2px rgba(15, 23, 42, 0.04),
+            0 1px 0 #e2e8f0,
+            0 2px 0 #cbd5e1,
+            0 3px 0 #cbd5e1,
+            0 4px 0 #94a3b8,
+            0 5px 0 #94a3b8,
+            0 12px 22px -4px rgba(15, 23, 42, 0.18);
         }
         .stat-icon-circle {
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
+          width: 42px;
+          height: 42px;
+          border-radius: 11px;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
           font-size: 1.15rem;
+          border: 1px solid rgba(255, 255, 255, 0.75);
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.9),
+            0 2px 5px rgba(15, 23, 42, 0.09);
         }
         .stat-micro-label {
           font-size: 0.685rem;
@@ -237,6 +259,8 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
           overflow: hidden;
           transition: all 0.2s ease;
           box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+          content-visibility: auto;
+          contain-intrinsic-size: auto 72px;
         }
         .module-card:hover {
           border-color: #cbd5e1;
@@ -390,6 +414,49 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
           transform: none;
           box-shadow: 0 3px 6px rgba(0, 0, 0, 0.04);
         }
+        @media (max-width: 767.98px) {
+          .syllabus-hero {
+            padding: 1rem 1rem;
+          }
+          .roadmap-section-card {
+            padding: 0.85rem 0.9rem;
+          }
+          .module-header {
+            padding: 0.68rem 0.85rem;
+            gap: 0.65rem;
+          }
+          .module-body {
+            padding: 0.85rem 0.9rem;
+          }
+          .phase-milestone-line-card {
+            padding: 0.48rem 0.72rem;
+          }
+        }
+        @media (max-width: 575.98px) {
+          .top-stat-tile {
+            padding: 0.65rem 0.72rem;
+            gap: 0.55rem;
+            border-radius: 12px;
+          }
+          .stat-icon-circle {
+            width: 34px;
+            height: 34px;
+            font-size: 0.95rem;
+            border-radius: 9px;
+          }
+          .stat-main-val {
+            font-size: 0.92rem;
+          }
+          .stat-micro-label {
+            font-size: 0.62rem;
+          }
+          .stat-sub-text {
+            font-size: 0.68rem;
+          }
+          .module-title-text {
+            font-size: 0.88rem;
+          }
+        }
       `,
         }}
       />
@@ -409,6 +476,7 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
           >
             <i className="bi bi-box-arrow-up-right"></i>
             <span className="d-none d-sm-inline">Datadrix.com Syllabus</span>
+            <span className="d-sm-none">Syllabus</span>
           </a>
           <Link
             href="/dashboard"
@@ -423,43 +491,43 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
       {/* =========================================================================
            TOP 4 TILES (Clean, Proper, Full-Width 4-Column Grid)
            ========================================================================= */}
-      <div className="row g-3 mb-4">
+      <div className="row g-2 g-sm-3 mb-4">
         {/* Tile 1: Curriculum */}
-        <div className="col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <div className="top-stat-tile">
             <div className="stat-icon-circle bg-primary-subtle text-primary">
               <i className="bi bi-journal-code"></i>
             </div>
-            <div>
-              <div className="stat-micro-label">Curriculum</div>
-              <div className="stat-main-val">{syllabus.modules.length} Modules</div>
-              <div className="stat-sub-text">60+ Hands-on Topics</div>
+            <div className="min-w-0">
+              <div className="stat-micro-label text-truncate">Curriculum</div>
+              <div className="stat-main-val text-truncate">{syllabus.modules.length} Modules</div>
+              <div className="stat-sub-text text-truncate">60+ Hands-on Topics</div>
             </div>
           </div>
         </div>
 
         {/* Tile 2: Duration */}
-        <div className="col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <div className="top-stat-tile">
             <div className="stat-icon-circle bg-warning-subtle text-warning">
               <i className="bi bi-clock-history"></i>
             </div>
-            <div>
-              <div className="stat-micro-label">Duration</div>
+            <div className="min-w-0">
+              <div className="stat-micro-label text-truncate">Duration</div>
               {isFree ? (
                 <>
-                  <div className="stat-main-val">Free Plan</div>
+                  <div className="stat-main-val text-truncate">Free Plan</div>
                   <div
-                    className="stat-sub-text fw-medium"
-                    style={{ fontSize: "0.725rem", color: "#64748b" }}
+                    className="stat-sub-text fw-medium text-truncate"
+                    style={{ fontSize: "0.725rem", color: "#475569" }}
                   >
                     ( Limited Access )
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="stat-main-val">{student.duration || "6 Months"}</div>
-                  <div className="stat-sub-text">Structured Intensive Track</div>
+                  <div className="stat-main-val text-truncate">{student.duration || "6 Months"}</div>
+                  <div className="stat-sub-text text-truncate">Intensive Track</div>
                 </>
               )}
             </div>
@@ -467,31 +535,31 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
         </div>
 
         {/* Tile 3: Practical Projects (Industry Case Studies & Real-World Labs) */}
-        <div className="col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <div className="top-stat-tile">
             <div className="stat-icon-circle" style={{ background: "#f5f3ff", color: "#7c3aed" }}>
               <i className="bi bi-laptop-fill"></i>
             </div>
-            <div>
-              <div className="stat-micro-label">Practical Projects</div>
-              <div className="stat-main-val">12+ Projects</div>
-              <div className="stat-sub-text">Case Studies &amp; Labs</div>
+            <div className="min-w-0">
+              <div className="stat-micro-label text-truncate">Practical Projects</div>
+              <div className="stat-main-val text-truncate">12+ Projects</div>
+              <div className="stat-sub-text text-truncate">Case Studies &amp; Labs</div>
             </div>
           </div>
         </div>
 
         {/* Tile 4: Student Status */}
-        <div className="col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <div className="top-stat-tile">
             {isFree ? (
               <>
                 <div className="stat-icon-circle bg-danger-subtle text-danger">
                   <i className="bi bi-shield-x text-danger"></i>
                 </div>
-                <div>
-                  <div className="stat-micro-label">Student Status</div>
-                  <div className="stat-main-val text-danger">Not Enrolled</div>
-                  <div className="stat-sub-text">ID: {student.student_id}</div>
+                <div className="min-w-0">
+                  <div className="stat-micro-label text-truncate">Student Status</div>
+                  <div className="stat-main-val text-danger text-truncate">Not Enrolled</div>
+                  <div className="stat-sub-text text-truncate">ID: {student.student_id}</div>
                 </div>
               </>
             ) : (
@@ -499,10 +567,10 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
                 <div className="stat-icon-circle bg-success-subtle text-success">
                   <i className="bi bi-shield-check"></i>
                 </div>
-                <div>
-                  <div className="stat-micro-label">Student Status</div>
-                  <div className="stat-main-val text-success">Active Enrolled</div>
-                  <div className="stat-sub-text">ID: {student.student_id}</div>
+                <div className="min-w-0">
+                  <div className="stat-micro-label text-truncate">Student Status</div>
+                  <div className="stat-main-val text-success text-truncate">Active Enrolled</div>
+                  <div className="stat-sub-text text-truncate">ID: {student.student_id}</div>
                 </div>
               </>
             )}
@@ -638,8 +706,14 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
                       {ph.module_count && (
                         <div className="d-flex align-items-center flex-shrink-0">
                           <span
-                            className="badge rounded-pill bg-light text-muted border px-2 py-0.5"
-                            style={{ fontSize: "0.68rem", fontWeight: 600 }}
+                            className="badge rounded-pill border px-2 py-1"
+                            style={{
+                              fontSize: "0.68rem",
+                              fontWeight: 600,
+                              backgroundColor: "#f1f5f9",
+                              color: "#334155",
+                              borderColor: "#cbd5e1",
+                            }}
                           >
                             {ph.module_count} Modules
                           </span>
@@ -678,9 +752,9 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
                     }}
                     aria-expanded={isExpanded}
                   >
-                    <div className="d-flex align-items-center gap-3">
+                    <div className="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
                       <span className="module-num-badge">MODULE {m.num}</span>
-                      <div>
+                      <div className="min-w-0">
                         <div className="module-title-text">{m.title}</div>
                         <div className="d-flex align-items-center gap-2 mt-1 flex-wrap">
                           <span className="module-meta-pill">
@@ -702,13 +776,10 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
                     </div>
                   </div>
 
-                  {/* Module Body (Expanded View) */}
-                  <div
-                    id={`moduleCollapse${m.num}`}
-                    className={`collapse ${isExpanded ? "show" : ""}`}
-                    style={{ display: isExpanded ? "block" : "none" }}
-                  >
-                    <div className="module-body">
+                  {/* Module Body (Expanded View — mounted lazily when expanded for faster load) */}
+                  {isExpanded && (
+                    <div id={`moduleCollapse${m.num}`} className="collapse show">
+                      <div className="module-body">
                       {/* Objective Banner */}
                       <div className="module-brief-banner">
                         <strong className="text-dark d-block mb-1">
@@ -774,8 +845,9 @@ export default function CourseRoadmapView({ syllabus, student }: CourseRoadmapVi
                           ))}
                         </div>
                       </div>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               );
             })}

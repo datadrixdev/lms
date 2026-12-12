@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { AssignmentRecord, AssignmentSubmissionRecord } from "@/lib/db";
 import { withBasePath } from "@/lib/basePath";
+import { openUpgradeProfessionalModal } from "@/lib/upgradeModal";
 import {
   ASSIGNMENT_CATEGORIES,
   ASSIGNMENT_CATEGORY_META,
@@ -610,12 +611,13 @@ export default function AssignmentsClient({
                         ? ` (${totalInSelectedCategory - FREE_PLAN_ASSIGNMENTS_LIMIT_PER_CATEGORY} more locked).`
                         : "."}
                     </span>
-                    <a
-                      href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+                    <button
+                      type="button"
+                      onClick={openUpgradeProfessionalModal}
                       className="lm-free-notice-cta"
                     >
                       Unlock with Professional Plan &rarr;
-                    </a>
+                    </button>
                   </div>
 
                   {lockedAssignments.length > 0 && (

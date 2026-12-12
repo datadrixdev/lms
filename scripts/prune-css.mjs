@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import crypto from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -195,15 +197,7 @@ function pruneAndMinifyCss(rawCss, options = {}) {
     .trim();
 }
 
-// 1. Copy Bootstrap Icons fonts to public/fonts/
-const fontsSrcDir = path.join(rootDir, "node_modules/bootstrap-icons/font/fonts");
-const fontsDestDir = path.join(rootDir, "public/fonts");
-fs.mkdirSync(fontsDestDir, { recursive: true });
-for (const file of ["bootstrap-icons.woff2", "bootstrap-icons.woff"]) {
-  fs.copyFileSync(path.join(fontsSrcDir, file), path.join(fontsDestDir, file));
-}
-
-// 2. Prune Bootstrap CSS
+// 1. Prune Bootstrap CSS
 const bsRaw = fs.readFileSync(
   path.join(rootDir, "node_modules/bootstrap/dist/css/bootstrap.min.css"),
   "utf8"
@@ -211,15 +205,83 @@ const bsRaw = fs.readFileSync(
 const bsOut = pruneAndMinifyCss(bsRaw, { stripDark: true });
 fs.writeFileSync(path.join(srcDir, "app/vendor-bootstrap.css"), bsOut, "utf8");
 
-// 3. Prune Bootstrap Icons CSS and fix @font-face paths for Next.js basePath=/lms
+// 2. Prune Bootstrap Icons CSS and subset the icon font to used glyphs
 const biRaw = fs.readFileSync(
   path.join(rootDir, "node_modules/bootstrap-icons/font/bootstrap-icons.css"),
   "utf8"
 );
-const biPruned = pruneAndMinifyCss(biRaw)
-  .replace(/font-display\s*:\s*block/g, "font-display:swap")
-  .replace(/url\(["']?\.\/fonts\/bootstrap-icons\.woff2[^)"']*["']?\)/g, 'url("/lms/fonts/bootstrap-icons.woff2")')
-  .replace(/url\(["']?\.\/fonts\/bootstrap-icons\.woff[^)"']*["']?\)/g, 'url("/lms/fonts/bootstrap-icons.woff")');
+let biPruned = pruneAndMinifyCss(biRaw).replace(/font-display\s*:\s*block/g, "font-display:swap");
+
+const fontsSrcDir = path.join(rootDir, "node_modules/bootstrap-icons/font/fonts");
+const fontsDestDir = path.join(rootDir, "public/fonts");
+fs.mkdirSync(fontsDestDir, { recursive: true });
+const subsetWoffPath = path.join(fontsDestDir, "bootstrap-icons.woff");
+const subsetMetaPath = path.join(fontsDestDir, "bootstrap-icons.meta.json");
+const usedUnicodes = [
+  ...new Set([...biPruned.matchAll(/content:"\\([0-9a-fA-F]+)"/g)].map((m) => `U+${m[1].toUpperCase()}`)),
+].sort();
+const unicodeHash = crypto.createHash("sha256").update(usedUnicodes.join(",")).digest("hex").slice(0, 16);
+
+let hasMatchingSubset = false;
+try {
+  if (fs.existsSync(subsetWoffPath) && fs.existsSync(subsetMetaPath)) {
+    const meta = JSON.parse(fs.readFileSync(subsetMetaPath, "utf8"));
+    if (meta?.unicodeHash === unicodeHash && fs.statSync(subsetWoffPath).size < 60000) {
+      hasMatchingSubset = true;
+    }
+  }
+} catch {
+  // Regenerate below if metadata cannot be read
+}
+
+if (!hasMatchingSubset && usedUnicodes.length > 0) {
+  try {
+    execFileSync(
+      "python",
+      [
+        "-m",
+        "fontTools.subset",
+        path.join(fontsSrcDir, "bootstrap-icons.woff"),
+        `--output-file=${subsetWoffPath}`,
+        "--flavor=woff",
+        `--unicodes=${usedUnicodes.join(",")}`,
+      ],
+      { stdio: "pipe" }
+    );
+    const bytes = fs.statSync(subsetWoffPath).size;
+    fs.writeFileSync(
+      subsetMetaPath,
+      JSON.stringify({ unicodeHash, codepoints: usedUnicodes.length, bytes }, null, 2) + "\n",
+      "utf8"
+    );
+    hasMatchingSubset = true;
+    console.log(`Subsetted bootstrap-icons.woff (${usedUnicodes.length} glyphs): ${bytes} bytes`);
+  } catch {
+    if (!fs.existsSync(subsetWoffPath)) {
+      fs.copyFileSync(path.join(fontsSrcDir, "bootstrap-icons.woff"), subsetWoffPath);
+    }
+  }
+}
+
+const useSubsetWoffOnly = fs.existsSync(subsetWoffPath) && fs.statSync(subsetWoffPath).size < 60000;
+if (useSubsetWoffOnly) {
+  biPruned = biPruned.replace(
+    /src:url\([^)]*bootstrap-icons\.woff2[^)]*\)\s*format\(["']woff2["']\)\s*,\s*url\([^)]*bootstrap-icons\.woff[^)]*\)\s*format\(["']woff["']\)/g,
+    'src:url("/lms/fonts/bootstrap-icons.woff") format("woff")'
+  );
+  const fullWoff2 = path.join(fontsDestDir, "bootstrap-icons.woff2");
+  if (fs.existsSync(fullWoff2)) {
+    fs.unlinkSync(fullWoff2);
+  }
+} else {
+  const fullWoff2 = path.join(fontsDestDir, "bootstrap-icons.woff2");
+  if (!fs.existsSync(fullWoff2)) {
+    fs.copyFileSync(path.join(fontsSrcDir, "bootstrap-icons.woff2"), fullWoff2);
+  }
+  biPruned = biPruned
+    .replace(/url\(["']?\.\/fonts\/bootstrap-icons\.woff2[^)"']*["']?\)/g, 'url("/lms/fonts/bootstrap-icons.woff2")')
+    .replace(/url\(["']?\.\/fonts\/bootstrap-icons\.woff[^)"']*["']?\)/g, 'url("/lms/fonts/bootstrap-icons.woff")');
+}
 fs.writeFileSync(path.join(srcDir, "app/vendor-bootstrap-icons.css"), biPruned, "utf8");
 
 // 4. Prune & compact style.css into style.pruned.css (keeps src/app/style.css editable)

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { openUpgradeProfessionalModal } from "@/lib/upgradeModal";
 import "./dashboard.css";
 
 interface DashboardStudent {
@@ -107,7 +108,7 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
     },
     {
       key: "assignments",
-      title: "Assignments Completed",
+      title: "Assignments",
       subtitle: "Submitted & graded",
       completed: stats.assignmentsCompleted,
       total: stats.assignmentsTotal,
@@ -261,8 +262,9 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
                 </span>
               </div>
             </div>
-            <a
-              href="mailto:support@datadrix.com?subject=Datadrix%20Professional%20Upgrade"
+            <button
+              type="button"
+              onClick={openUpgradeProfessionalModal}
               className="lm-free-notice-cta dash-free-cta flex-shrink-0 text-center"
             >
               <svg
@@ -280,7 +282,7 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
                 <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
               </svg>
               <span>Upgrade to Professional</span>
-            </a>
+            </button>
           </div>
         </div>
       )}
@@ -437,7 +439,7 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
 
           {/* 3. Academic Helpdesk Card */}
           <div className="dash-helpdesk-card mb-4">
-            <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
               <div className="d-flex align-items-center gap-3">
                 <div
                   className="dash-stat-icon"
@@ -552,70 +554,72 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
             <p className="text-secondary small mb-3">One-click cloud runtimes and coding playgrounds:</p>
 
             <div className="launchpad-grid">
-              <a href="https://www.datadrix.com/verify-certificate" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-3">
-                  <div className="launchpad-icon-box" style={{ backgroundColor: "#dcfce7", color: "#15803d" }}>
-                    <i className="bi bi-patch-check-fill"></i>
+              {[
+                {
+                  href: "https://www.datadrix.com/verify-certificate",
+                  bg: "#dcfce7",
+                  color: "#15803d",
+                  icon: "bi-patch-check-fill",
+                  title: "Verification",
+                  desc: "Verify your Datadrix certificate",
+                },
+                {
+                  href: "https://github.com",
+                  bg: "#f1f5f9",
+                  color: "#0f172a",
+                  icon: "bi-github",
+                  title: "Github Repo",
+                  desc: "Repositories & starter code",
+                },
+                {
+                  href: "https://sqliteonline.com",
+                  bg: "#ecfdf5",
+                  color: "#059669",
+                  icon: "bi-database-fill-gear",
+                  title: "Sql Playground",
+                  desc: "Query MySQL Live",
+                },
+                {
+                  href: "https://docs.python.org/3.12/",
+                  bg: "#e0f2fe",
+                  color: "#0284c7",
+                  icon: "bi-code-slash",
+                  title: "Python 3.12 official",
+                  desc: "Standard library & API manual",
+                },
+                {
+                  href: "https://www.kaggle.com/datasets",
+                  bg: "#fae8ff",
+                  color: "#a21caf",
+                  icon: "bi-pie-chart-fill",
+                  title: "Kaggle Dataset",
+                  desc: "Dataset for Practice",
+                },
+              ].map((tool) => (
+                <a
+                  key={tool.href}
+                  href={tool.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="launchpad-item"
+                >
+                  <div className="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+                    <div
+                      className="launchpad-icon-box"
+                      style={{ backgroundColor: tool.bg, color: tool.color }}
+                    >
+                      <i className={`bi ${tool.icon}`}></i>
+                    </div>
+                    <div className="min-w-0 overflow-hidden">
+                      <div className="fw-bold small text-truncate">{tool.title}</div>
+                      <div className="text-truncate" style={{ fontSize: "0.75rem", color: "#475569" }}>
+                        {tool.desc}
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="fw-bold small">Verification</div>
-                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Verify your Datadrix certificate</div>
-                  </div>
-                </div>
-                <i className="bi bi-box-arrow-up-right text-muted small"></i>
-              </a>
-
-              <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-3">
-                  <div className="launchpad-icon-box" style={{ backgroundColor: "#f1f5f9", color: "#0f172a" }}>
-                    <i className="bi bi-github"></i>
-                  </div>
-                  <div>
-                    <div className="fw-bold small">Github Repo</div>
-                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Repositories &amp; starter code</div>
-                  </div>
-                </div>
-                <i className="bi bi-box-arrow-up-right text-muted small"></i>
-              </a>
-
-              <a href="https://sqliteonline.com" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-3">
-                  <div className="launchpad-icon-box" style={{ backgroundColor: "#ecfdf5", color: "#059669" }}>
-                    <i className="bi bi-database-fill-gear"></i>
-                  </div>
-                  <div>
-                    <div className="fw-bold small">Sql Playground</div>
-                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Query MySQL Live</div>
-                  </div>
-                </div>
-                <i className="bi bi-box-arrow-up-right text-muted small"></i>
-              </a>
-
-              <a href="https://docs.python.org/3.12/" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-3">
-                  <div className="launchpad-icon-box" style={{ backgroundColor: "#e0f2fe", color: "#0284c7" }}>
-                    <i className="bi bi-code-slash"></i>
-                  </div>
-                  <div>
-                    <div className="fw-bold small">Python 3.12 official</div>
-                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Standard library &amp; API manual</div>
-                  </div>
-                </div>
-                <i className="bi bi-box-arrow-up-right text-muted small"></i>
-              </a>
-
-              <a href="https://www.kaggle.com/datasets" target="_blank" rel="noopener noreferrer" className="launchpad-item">
-                <div className="d-flex align-items-center gap-3">
-                  <div className="launchpad-icon-box" style={{ backgroundColor: "#fae8ff", color: "#a21caf" }}>
-                    <i className="bi bi-pie-chart-fill"></i>
-                  </div>
-                  <div>
-                    <div className="fw-bold small">Kaggle Dataset</div>
-                    <div className="text-muted" style={{ fontSize: "0.75rem" }}>Dataset for Practice</div>
-                  </div>
-                </div>
-                <i className="bi bi-box-arrow-up-right text-muted small"></i>
-              </a>
+                  <i className="bi bi-box-arrow-up-right text-muted small flex-shrink-0"></i>
+                </a>
+              ))}
             </div>
           </div>
 
@@ -637,13 +641,24 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
             <div className="p-3 bg-light rounded-3 border mb-3">
               <div className="d-flex justify-content-between align-items-center mb-1">
                 <span className="small fw-bold text-dark">Weekly Doubt Hours:</span>
-                <span className="badge bg-success-subtle text-success border border-success-subtle">Online</span>
+                <span
+                  className="badge fw-semibold"
+                  style={{
+                    backgroundColor: "#dcfce7",
+                    color: "#14532d",
+                    border: "1px solid #bbf7d0",
+                  }}
+                >
+                  Online
+                </span>
               </div>
-              <div className="small text-secondary">
-                <i className="bi bi-clock me-1 text-primary"></i> <strong>Friday:</strong> 10:00 AM – 10:00 PM IST
+              <div className="small" style={{ color: "#334155" }}>
+                <i className="bi bi-clock me-1 text-primary"></i>{" "}
+                <strong style={{ color: "#0f172a" }}>Friday:</strong> 10:00 AM – 10:00 PM IST
               </div>
-              <div className="small text-secondary mt-1">
-                <i className="bi bi-person-check me-1 text-primary"></i> <strong>Faculty:</strong> Datadrix Academic Leads
+              <div className="small mt-1" style={{ color: "#334155" }}>
+                <i className="bi bi-person-check me-1 text-primary"></i>{" "}
+                <strong style={{ color: "#0f172a" }}>Faculty:</strong> Datadrix Academic Leads
               </div>
             </div>
 
@@ -662,9 +677,10 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
               href="https://chat.whatsapp.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-light border btn-sm w-100 text-muted"
+              className="btn btn-light border btn-sm w-100 fw-medium"
+              style={{ color: "#334155" }}
             >
-              <i className="bi bi-whatsapp text-success me-1"></i> Student Cohort Community
+              <i className="bi bi-whatsapp text-success me-1"></i> Official Whatsapp Channel
             </a>
           </div>
 
@@ -680,7 +696,7 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
                 </div>
                 <h2 className="card-title mb-0 fs-6">Case Study</h2>
               </div>
-              <Link href="/case-study" className="small text-primary text-decoration-none fw-semibold flex-shrink-0">
+              <Link href="/case-study" className="small text-decoration-none fw-semibold flex-shrink-0" style={{ color: "#1d4ed8" }}>
                 All <i className="bi bi-arrow-right"></i>
               </Link>
             </div>
@@ -689,15 +705,23 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
               {/* Notice 1 */}
               <div className="p-3 bg-light rounded-3 border">
                 <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                  <span className="badge bg-primary-subtle text-primary fw-bold" style={{ fontSize: "0.675rem" }}>
+                  <span
+                    className="badge fw-bold"
+                    style={{
+                      backgroundColor: "#dbeafe",
+                      color: "#1e40af",
+                      border: "1px solid #bfdbfe",
+                      fontSize: "0.675rem",
+                    }}
+                  >
                     HACKATHON
                   </span>
-                  <span className="text-muted text-nowrap" style={{ fontSize: "0.725rem" }}>
+                  <span className="text-nowrap fw-medium" style={{ fontSize: "0.725rem", color: "#475569" }}>
                     Starts Dec 1
                   </span>
                 </div>
                 <div className="fw-semibold text-dark small mb-1">Datadrix Winter ML Hackathon 2026</div>
-                <p className="text-secondary small mb-0" style={{ fontSize: "0.775rem", lineHeight: 1.45 }}>
+                <p className="small mb-0" style={{ fontSize: "0.775rem", lineHeight: 1.45, color: "#475569" }}>
                   Predictive healthcare models competition with a ₹50,000 prize pool and certificates.
                 </p>
               </div>
@@ -705,15 +729,23 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
               {/* Notice 2 */}
               <div className="p-3 bg-light rounded-3 border">
                 <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                  <span className="badge bg-success-subtle text-success fw-bold" style={{ fontSize: "0.675rem" }}>
+                  <span
+                    className="badge fw-bold"
+                    style={{
+                      backgroundColor: "#dcfce7",
+                      color: "#14532d",
+                      border: "1px solid #bbf7d0",
+                      fontSize: "0.675rem",
+                    }}
+                  >
                     PLACEMENT DRIVE
                   </span>
-                  <span className="text-muted text-nowrap" style={{ fontSize: "0.725rem" }}>
+                  <span className="text-nowrap fw-medium" style={{ fontSize: "0.725rem", color: "#475569" }}>
                     Upcoming
                   </span>
                 </div>
                 <div className="fw-semibold text-dark small mb-1">Mock Technical Interviews</div>
-                <p className="text-secondary small mb-0" style={{ fontSize: "0.775rem", lineHeight: 1.45 }}>
+                <p className="small mb-0" style={{ fontSize: "0.775rem", lineHeight: 1.45, color: "#475569" }}>
                   Weekend slots for 1-on-1 resume reviews and live coding mock rounds with hiring partners.
                 </p>
               </div>
@@ -724,12 +756,12 @@ export default function DashboardClient({ student, stats }: DashboardClientProps
                   <span className="badge bg-warning-subtle text-dark fw-bold" style={{ fontSize: "0.675rem" }}>
                     CERTIFICATION
                   </span>
-                  <span className="text-muted text-nowrap" style={{ fontSize: "0.725rem" }}>
+                  <span className="text-nowrap fw-medium" style={{ fontSize: "0.725rem", color: "#475569" }}>
                     Mandatory
                   </span>
                 </div>
                 <div className="fw-semibold text-dark small mb-1">DCDSP Credential Eligibility</div>
-                <p className="text-secondary small mb-0" style={{ fontSize: "0.775rem", lineHeight: 1.45 }}>
+                <p className="small mb-0" style={{ fontSize: "0.775rem", lineHeight: 1.45, color: "#475569" }}>
                   Requires 80% attendance in live lectures and at least 5 completed hands-on lab submissions.
                 </p>
               </div>

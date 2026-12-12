@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   basePath: "/lms",
   compress: true,
   productionBrowserSourceMaps: true,
+  turbopack: {
+    resolveAlias: {
+      "next/dist/build/polyfills/polyfill-module": "./src/lib/empty-polyfill.js",
+      "../build/polyfills/polyfill-module": "./src/lib/empty-polyfill.js",
+    },
+  },
   experimental: {
     cssChunking: "graph",
     inlineCss: true,
@@ -29,7 +35,34 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/((?!api|_next/static|_next/image|fonts|images|favicon.ico).*)",
+        source: "/fonts/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/((?!api|_next/static|_next/image|fonts|images|favicon.ico|manifest.webmanifest|robots.txt|sitemap.xml).*)",
         headers: [
           {
             key: "Cache-Control",

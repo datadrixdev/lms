@@ -47,16 +47,28 @@ export default function ForgotPasswordPage() {
             <div className="auth-card mx-auto shadow-lg border-0 rounded-4 p-4 p-md-4.5 bg-white">
               <div className="auth-header text-center mb-4">
                 <Link href="/login" className="d-inline-block mb-3">
-                  <img
-                    src={withBasePath("/images/datadrix-logo.webp")}
-                    alt="Datadrix Logo"
-                    width={243}
-                    height={46}
-                    fetchPriority="high"
-                    decoding="async"
-                    className="auth-logo"
-                    style={{ height: "46px" }}
-                  />
+                  <picture className="d-inline-block">
+                    <source
+                      type="image/avif"
+                      srcSet={`${withBasePath("/images/datadrix-logo-sm.avif")} 285w, ${withBasePath("/images/datadrix-logo.avif")} 480w`}
+                      sizes="243px"
+                    />
+                    <source
+                      type="image/webp"
+                      srcSet={`${withBasePath("/images/datadrix-logo-sm.webp")} 285w, ${withBasePath("/images/datadrix-logo.webp")} 480w`}
+                      sizes="243px"
+                    />
+                    <img
+                      src={withBasePath("/images/datadrix-logo-sm.webp")}
+                      alt="Datadrix Logo"
+                      width={243}
+                      height={46}
+                      fetchPriority="high"
+                      decoding="async"
+                      className="auth-logo"
+                      style={{ height: "46px" }}
+                    />
+                  </picture>
                 </Link>
                 <h2 className="auth-title h4 fw-bold text-dark mb-1">
                   Forgot Password?

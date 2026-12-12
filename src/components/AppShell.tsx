@@ -28,6 +28,8 @@ export default async function AppShell({ children }: AppShellProps) {
     role: account.role,
     name: isAdmin ? "Datadrix Administrator" : student?.username,
     course: student?.course,
+    phone: student?.phone,
+    studentId: student?.student_id,
   };
 
   const mustChangePassword = Boolean(account.must_change_password) && !isAdmin;

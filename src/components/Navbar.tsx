@@ -65,16 +65,28 @@ export default function Navbar({
           )}
 
           <Link className="navbar-brand d-flex align-items-center gap-2 m-0" href={homeUrl}>
-            <img
-              src={withBasePath("/images/datadrix-logo.webp")}
-              alt="Datadrix"
-              width={190}
-              height={36}
-              fetchPriority="high"
-              decoding="async"
-              className="brand-logo"
-              style={{ maxHeight: "36px" }}
-            />
+            <picture className="d-inline-flex align-items-center">
+              <source
+                type="image/avif"
+                srcSet={`${withBasePath("/images/datadrix-logo-sm.avif")} 285w, ${withBasePath("/images/datadrix-logo.avif")} 480w`}
+                sizes="190px"
+              />
+              <source
+                type="image/webp"
+                srcSet={`${withBasePath("/images/datadrix-logo-sm.webp")} 285w, ${withBasePath("/images/datadrix-logo.webp")} 480w`}
+                sizes="190px"
+              />
+              <img
+                src={withBasePath("/images/datadrix-logo-sm.webp")}
+                alt="Datadrix"
+                width={190}
+                height={36}
+                fetchPriority="high"
+                decoding="async"
+                className="brand-logo"
+                style={{ maxHeight: "36px" }}
+              />
+            </picture>
             {!needsOnboarding && isAdmin && (
               <span
                 className="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0"

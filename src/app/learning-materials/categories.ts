@@ -54,7 +54,10 @@ export const LEARNING_MATERIAL_CATEGORIES: LearningCategoryInfo[] = [
 
 export const FREE_PLAN_NOTES_LIMIT_PER_SECTION = 6;
 
-export function matchesLearningCategory(note: ClassNoteRecord, cat: LearningCategoryInfo): boolean {
+export function matchesLearningCategory(
+  note: Pick<ClassNoteRecord, "title" | "module_name">,
+  cat: LearningCategoryInfo
+): boolean {
   const catLower = cat.name.toLowerCase();
   const catIdLower = cat.id.toLowerCase().replace(/-/g, " ");
   const modLower = (note.module_name || "").toLowerCase();

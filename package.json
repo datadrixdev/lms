@@ -13,6 +13,12 @@
     "start:5000": "next start -p 5000",
     "start:8800": "next start -p 8800"
   },
+  "browserslist": [
+    "Chrome >= 120",
+    "Edge >= 120",
+    "Firefox >= 120",
+    "Safari >= 17.4"
+  ],
   "dependencies": {
     "@types/better-sqlite3": "^9.6.0",
     "better-sqlite3": "^13.2.0",

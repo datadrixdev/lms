@@ -3,11 +3,13 @@ import { Inter, Mulish } from "next/font/google";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 import TopLoadingBar from "@/components/TopLoadingBar";
+import { withBasePath } from "@/lib/basePath";
 
 const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   display: "swap",
+  preload: false,
   variable: "--font-inter",
 });
 
@@ -15,6 +17,7 @@ const mulish = Mulish({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
   display: "swap",
+  preload: false,
   variable: "--font-mulish",
 });
 
@@ -78,6 +81,13 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${mulish.variable}`}>
       <head>
+        <link
+          rel="preload"
+          href={withBasePath("/fonts/bootstrap-icons.woff")}
+          as="font"
+          type="font/woff"
+          crossOrigin="anonymous"
+        />
         <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://www.datadrix.com/lms/llms.txt" />
       </head>
       <body>

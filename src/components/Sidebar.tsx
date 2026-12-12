@@ -183,7 +183,7 @@ export default function Sidebar({
     <>
       {!isAdmin && deviceLocked && (
         <div className="px-2 mb-2">
-          <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle w-100 py-1.5 px-2 text-wrap small d-flex align-items-center justify-content-center gap-1">
+          <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle w-100 py-1 px-2 text-wrap small d-flex align-items-center justify-content-center gap-1">
             <i className="bi bi-lock-fill text-warning"></i> 3-Device Limit Lock
           </span>
         </div>
@@ -283,7 +283,7 @@ export default function Sidebar({
           >
             {/* Drawer User Header */}
             <div className="mobile-drawer-header">
-              <div className="d-flex align-items-center gap-2.5 min-w-0">
+              <div className="d-flex align-items-center gap-2 min-w-0">
                 <div className="mobile-drawer-avatar">
                   {displayName.charAt(0).toUpperCase()}
                 </div>
