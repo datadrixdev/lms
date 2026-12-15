@@ -8,6 +8,8 @@ export const MCQ_SHORT_CATEGORIES = [
   "Statistics",
   "Spark",
   "Kafka",
+  "Pandas",
+  "NumPy",
 ] as const;
 
 export type McqShortCategory = (typeof MCQ_SHORT_CATEGORIES)[number];
@@ -93,6 +95,22 @@ export const MCQ_SHORT_CATEGORY_META: Record<McqShortCategory, McqShortCategoryM
     color: "#0f766e",
     glowColor: "rgba(15, 118, 110, 0.16)",
     desc: "Bite-sized Apache Kafka MCQs covering topics, partitions, consumer groups, offsets, and event streaming.",
+  },
+  Pandas: {
+    title: "Pandas",
+    slug: "pandas",
+    icon: "bi-table",
+    color: "#4338ca",
+    glowColor: "rgba(67, 56, 202, 0.16)",
+    desc: "Rapid-fire Pandas Shorts covering DataFrames, groupby, merge, indexing, missing values, and data wrangling.",
+  },
+  NumPy: {
+    title: "NumPy",
+    slug: "numpy",
+    icon: "bi-grid-3x3-gap-fill",
+    color: "#0284c7",
+    glowColor: "rgba(2, 132, 199, 0.16)",
+    desc: "Quick NumPy Shorts on ndarrays, broadcasting, vectorization, slicing, shapes, and numerical computing.",
   },
 };
 

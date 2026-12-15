@@ -132,6 +132,8 @@ export default function McqShortsClient({
       Statistics: [],
       Spark: [],
       Kafka: [],
+      Pandas: [],
+      NumPy: [],
     };
     for (const s of initialShorts) {
       const cat = normalizeMcqCategory(s.category);

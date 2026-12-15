@@ -123,7 +123,7 @@ export default function AdminMcqShortsClient({ initialShorts }: AdminMcqShortsCl
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">Manage MCQ Shorts (YouTube Shorts)</h1>
           <p className="text-muted small mb-0">
-            Add YouTube Shorts links organized into Python, MySQL, Excel, PowerBI, Machine Learning, Deep Learning, Statistics, Spark, and Kafka.
+            Add YouTube Shorts links organized into Python, MySQL, Excel, PowerBI, Machine Learning, Deep Learning, Statistics, Spark, Kafka, Pandas, and NumPy.
           </p>
         </div>
         <div className="d-flex align-items-center gap-2 flex-wrap">
